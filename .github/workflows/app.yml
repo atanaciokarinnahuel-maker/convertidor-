@@ -69,7 +69,8 @@ jobs:
           V=$(sed -n 's/.*versionName="\([^"]*\)".*/\1/p' app/AndroidManifest.xml)
           if [ -f "construido/Convertidor-$V.apk" ]; then
             if gh release view "v$V" >/dev/null 2>&1; then echo "::notice::La versión $V ya estaba publicada. Para sacar otra, subí versionCode y versionName."; else
-              gh release create "v$V" "construido/Convertidor-$V.apk" --latest --title "Convertidor $V" --notes-file "novedades.md"; fi
+              gh release create "v$V" "construido/Convertidor-$V.apk" --latest --title "Convertidor $V" --notes-file "novedades.md"
+              gh release delete borrador-sin-firmar --cleanup-tag -y 2>/dev/null || true; fi
           else
             echo "::warning title=Falta la llave::Cargá el secreto LLAVE_FIRMA para que se publique solo."
             gh release view borrador-sin-firmar >/dev/null 2>&1 || gh release create borrador-sin-firmar --prerelease --title "Sin firmar" --notes "APK de trabajo, todavía sin firmar. No se puede instalar."
