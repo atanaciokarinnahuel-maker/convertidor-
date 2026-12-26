@@ -50,7 +50,7 @@ $('archivos').onclick = e => {
 
 // ---------- opciones ----------
 function verOpciones() {
-  marcar('clase', op.clase); $('clase').hidden = modo === 'musical';
+  marcar('clase', op.clase); $('clase').hidden = modo === 'musical'; $('destino').querySelector('h2').textContent = modo === 'musical' ? 'Formato del video' : 'Convertir a';
   const T = Object.entries(FORMATOS[op.clase]), mas = verMas || FORMATOS[op.clase][fmt()].x;
   $('formatos').innerHTML = T.filter(([, f]) => mas || !f.x).map(([k, f]) => `<button data-v="${k}" aria-pressed="${k === fmt()}">${f.n}</button>`).join('') + (mas ? '' : '<button data-mas style="grid-column:1/-1;height:46px;font-size:15px">Más formatos</button>');
   const F = FORMATOS[op.clase][fmt()], wsp = F.c && op.wsp, gif = fmt() === 'gif'; let h = '';
@@ -104,7 +104,7 @@ function pintarDisco(D) { // etiqueta con la foto (o la aurora) y surcos alreded
   const c = document.createElement('canvas'), x = c.getContext('2d'), r = D / 2; c.width = c.height = D;
   x.beginPath(); x.arc(r, r, r - 1, 0, 7); x.fillStyle = '#0a0c11'; x.fill(); x.save(); x.clip();
   for (let i = .64; i < .99; i += .018) { x.beginPath(); x.arc(r, r, r * i, 0, 7); x.strokeStyle = `rgba(255,255,255,${.035 + .035 * Math.abs(Math.sin(i * 40))})`; x.lineWidth = D * .003; x.stroke(); }
-  const b = x.createConicGradient(.6, r, r); [[0, 0], [.08, .17], [.16, 0], [.5, 0], [.58, .17], [.66, 0], [1, 0]].forEach(([p, a]) => b.addColorStop(p, `rgba(255,255,255,${a})`)); x.fillStyle = b; x.fillRect(0, 0, D, D); x.restore();
+  const b = x.createConicGradient ? x.createConicGradient(.6, r, r) : x.createLinearGradient(0, 0, D, D); [[0, 0], [.08, .17], [.16, 0], [.5, 0], [.58, .17], [.66, 0], [1, 0]].forEach(([p, a]) => b.addColorStop(p, `rgba(255,255,255,${a})`)); x.fillStyle = b; x.fillRect(0, 0, D, D); x.restore();
   x.save(); x.beginPath(); x.arc(r, r, r * .6, 0, 7); x.clip(); const im = op.fondo === 'imagen' && imagenElegida ? imagenElegida : auroraEn(512, 512, { suelo: 0, alto: .5 }); if (im) cubrir(x, im, r * .4, r * .4, r * 1.2, r * 1.2); x.restore();
   x.beginPath(); x.arc(r, r, r * .055, 0, 7); x.fillStyle = '#0a0c11'; x.fill(); return c;
 }
@@ -157,7 +157,7 @@ async function muestra() {
 function ondasSolas(ctx, W, H, t) { // dibuja solo lo que se mueve
   if (!op.ondas) return;
   const disco = op.estilo === 'disco', z = zonaOndas(op.forma, W, H), D = zonaDisco(op.forma, W, H), n = op.forma === '16:9' ? 56 : 34; ctx.fillStyle = '#' + PALETAS[op.paleta].ondas[0];
-  const q = disco ? { ...z, h: z.h * .42, y: z.y + z.h * .74 } : z;
+  const q = disco ? { ...z, h: z.h * .62, y: z.y + z.h * .5 } : z;
   if (op.estilo !== 'onda') { const paso = z.w / n, x0 = (W - z.w) / 2; for (let i = 0; i < n; i++) { const a = q.h * (.05 + .9 * Math.pow(Math.abs(Math.sin(i * .9 + t * 2.3) * Math.cos(i * .37 - t * 1.7)), 1.3) * (1 - i / n * .6)); ctx.fillRect(x0 + i * paso, q.y + q.h - a, paso * .64, a); } }
   else { const x0 = (W - z.w) / 2; for (let i = 0; i < z.w; i += 2) { const a = z.h * (.04 + .9 * Math.abs(Math.sin(i * .021 + t * 2) * Math.sin(i * .0063 + 1 + t) * (.55 + .45 * Math.sin(i * .9 + t * 9)))); ctx.fillRect(x0 + i, z.y + (z.h - a) / 2, 1.4, a); } }
   if (disco) { if (!muestraDisco) muestraDisco = pintarDisco(D.d); ctx.save(); ctx.translate(W / 2, D.y + D.d / 2); ctx.rotate(t * 2 * Math.PI / 7); ctx.drawImage(muestraDisco, -D.d / 2, -D.d / 2); ctx.restore(); }

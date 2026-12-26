@@ -30,7 +30,7 @@ function colorLut(c) {
   const m = N(b * k), cro = N(b * k * s);
   return `lutyuv=y='clip(((val-16)*${m})+${N(109.5 * (1 - k) + 16)},16,235)':u='clip((val-128)*${cro}+128,16,240)':v='clip((val-128)*${cro}+128,16,240)'`;
 }
-const cssColor = c => `brightness(${c.b / 100}) contrast(${c.c / 100}) saturate(${c.s / 100})`;
+const cssColor = c => `saturate(${c.s / 100}) brightness(${c.b / 100}) contrast(${c.c / 100})`;
 
 function tempo(v) { const r = []; while (v < .5) { r.push('atempo=0.5'); v /= .5; } while (v > 4) { r.push('atempo=4'); v /= 4; } if (Math.abs(v - 1) > .001) r.push('atempo=' + N(v)); return r; }
 

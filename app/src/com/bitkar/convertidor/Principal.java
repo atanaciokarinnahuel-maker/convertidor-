@@ -61,7 +61,7 @@ public final class Principal extends Activity {
                 boolean teclado = abajo > barra;
                 raiz.setPadding(0, 0, 0, teclado ? abajo : 0);
                 float d = getResources().getDisplayMetrics().density;
-                margenes = "margenes(" + i.getSystemWindowInsetTop() / d + "," + (teclado ? 0 : abajo / d) + ")";
+                margenes = "window.margenes&&margenes(" + i.getSystemWindowInsetTop() / d + "," + (teclado ? 0 : abajo / d) + ")";
                 correr(margenes);
                 return i.consumeSystemWindowInsets();
             }

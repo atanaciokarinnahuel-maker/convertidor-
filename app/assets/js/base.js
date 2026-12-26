@@ -1,4 +1,6 @@
 // Lo que comparten todas las pantallas: avisos del teléfono, navegación, colores, fondo y archivos.
+// Lo que les falta a los navegadores internos más viejos
+if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
 const $ = i => document.getElementById(i);
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const A = window.Android;
@@ -104,8 +106,8 @@ function ir(v) {
   const antes = vista;
   if (antes !== v && alSalir[antes]) alSalir[antes](v);
   vista = v;
-  if (document.startViewTransition && !quieto && antes !== v && document.visibilityState === 'visible') { try { document.startViewTransition(() => mostrar(v)); } catch (e) { mostrar(v); } }
   mostrar(v);
+  if (antes !== v) { const c = $(v).classList; c.remove('entra'); void $(v).offsetWidth; c.add('entra'); setTimeout(() => c.remove('entra'), 420); }
   if (alEntrar[v]) alEntrar[v](antes);
   if (quieto) cieloFijo();
 }

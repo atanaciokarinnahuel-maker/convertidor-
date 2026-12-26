@@ -27,14 +27,14 @@ function compartir(n) { const [u, t] = ids[n]; return sh(`am start -W -n ${PK}/.
 const guardados = d => sh(`content query --uri content://media/external/${d}/media --projection _display_name:_size:mime_type:duration:is_pending --where "relative_path like '%Convertidor%'"`);
 
 try {
-  sh('settings put global window_animation_scale 0'); sh('svc power stayon true'); sh('wm dismiss-keyguard');
+  sh('settings put global hide_error_dialogs 1'); sh('settings put global window_animation_scale 0'); sh('svc power stayon true'); sh('wm dismiss-keyguard');
   di(adb('install', '-r', '-g', 'construido/Convertidor-prueba.apk'));
   for (const f of fs.readdirSync(MED)) adb('push', `${MED}/${f}`, '/sdcard/Movies/' + (/\.(mp3|wav)$/.test(f) ? '../Music/' : '') + f);
   sh('content call --uri content://media --method scan_volume --arg external_primary'); await dormir(4000); indexar(); di('medios', JSON.stringify(ids));
   sh('logcat -c'); di(sh(`am start -W -n ${PK}/.Principal`)); await conectar(); await dormir(2500); foto('01_inicio');
   const ini = await js('A.inicio()'); di('inicio', ini); ok(!JSON.parse(ini).error, 'arranca sin errores');
   di('navegador', await js('navigator.userAgent')); ok(await js('!!pintar'), 'la aurora se dibuja');
-  const ver = await js(`(await consultar(['-version'])).registro + '|' + (await consultar(['-f','lavfi','-i','color=red:s=64x64:d=0.2','-c:v','libx264',trabajo('p.mp4')])).codigo`); ok(ver.endsWith('|0'), 'el motor corre', ver.slice(-200));
+  const ver = await js(`(await consultar(['-version'])).registro + '|' + (await consultar(['-filter_complex','color=red:s=64x64:d=0.2[v]','-map','[v]','-c:v','libx264',trabajo('p.mp4')])).codigo`); ok(ver.endsWith('|0'), 'el motor corre', ver.slice(-200));
 
   // Editor: ver, moverse, cortar, girar, texto y exportar
   di(compartir('Tres colores.mp4')); await hasta(`!$('hoja').hidden && mediosTodos && Object.values(mediosTodos).some(f=>f.datos)`, 'archivo compartido'); foto('02_compartido');

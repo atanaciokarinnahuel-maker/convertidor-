@@ -28,9 +28,14 @@ for A in $ABIS; do
   cp construido/ort/jni/$A/libonnxruntime.so motor/$A/libffmpeg.so "$S/apk/lib/$A/"
 done
 
-EXTRA=""; [ "$MODO" = prueba ] && EXTRA="--debug-mode"
+EXTRA=""; cp app/AndroidManifest.xml "$S/AndroidManifest.xml"
+if [ "$MODO" = prueba ]; then
+  EXTRA="--debug-mode"
+  # Solo en las pruebas: permiso para leer los medios, porque desde la consola no se puede prestar el acceso
+  sed -i 's#<application#<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" /><uses-permission android:name="android.permission.READ_MEDIA_VIDEO" /><uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />\n    <application#' "$S/AndroidManifest.xml"
+fi
 "$BT/aapt2" compile --dir app/res -o "$S/res.zip"
-"$BT/aapt2" link $EXTRA -o "$S/base.apk" -I "$JAR" --manifest app/AndroidManifest.xml -A app/assets --java "$S/gen" --auto-add-overlay "$S/res.zip"
+"$BT/aapt2" link $EXTRA -o "$S/base.apk" -I "$JAR" --manifest "$S/AndroidManifest.xml" -A app/assets --java "$S/gen" --auto-add-overlay "$S/res.zip"
 javac -nowarn -Xlint:-options -Xlint:-deprecation --release 11 -cp "$JAR" -d "$S/clases" $(find app/src "$S/gen" -name '*.java')
 "$BT/d8" --release --min-api 31 --lib "$JAR" --output "$S/apk" $(find "$S/clases" -name '*.class')
 cp "$S/base.apk" "$S/sin_firmar.apk"

@@ -164,7 +164,7 @@ function receta(f, o, s, extra) {
     const fps = esMpg(fmt) ? 25 : 30;
     let g;
     if (o.ondas) {
-      const disco = o.estilo === 'disco', n = o.forma === '16:9' ? 56 : 34, z = disco ? { ...zona, h: Math.round(zona.h * .42 / 2) * 2, y: zona.y + Math.round(zona.h * .74) } : zona;
+      const disco = o.estilo === 'disco', n = o.forma === '16:9' ? 56 : 34, z = disco ? { ...zona, h: Math.round(zona.h * .62 / 2) * 2, y: zona.y + Math.round(zona.h * .5) } : zona;
       const paso = Math.max(4, Math.round(z.w / n)), ancho = paso * n;
       const dib = o.estilo === 'onda'
         ? `showwaves=s=${z.w}x${z.h}:mode=cline:rate=${fps}:colors=0x${cols[0]}|0x${cols[1]}:scale=sqrt:draw=full,format=rgba`

@@ -20,7 +20,8 @@ esperan.compartido = (f, que) => {
   const d = f.destino; if (d) d(f, que);
 };
 function preguntarQue() {
-  const l = llegados, uno = l.length === 1; if (vista === 'editor' || vista === 'mezcla' || vista === 'fin') ir('inicio');
+  if (llegados.every(f => f.error)) { cartel(llegados[0].error); llegados = []; return; }
+  const l = llegados.filter(f => !f.error), uno = l.length === 1; if (vista === 'editor' || vista === 'mezcla' || vista === 'fin') ir('inicio');
   if (vista === 'armar') { llegados = []; return l.forEach(f => { f.destino = llegaConvertir; llegaConvertir(f, 'nuevo'); if (f.datos || f.error) llegaConvertir(f, 'listo'); }); }
   const op4 = [['convertir', 'Convertir', 'A otro formato o más liviano.'], ...(uno ? [['separar', 'Separar instrumentos', 'Quitar la voz, la batería, la guitarra.']] : []), ['editar', uno ? 'Editar' : 'Unir y editar', 'Cortar, girar, texto, música.'], ['musical', 'Video musical', 'Un audio con imagen y ondas.']];
   abrirHoja(`<h2>${uno ? esc(l[0].nombre) : l.length + ' archivos'}</h2><div style="margin-top:8px">${op4.map(([k, t, n]) => `<button class="op" data-q="${k}"><span><b>${t}</b><span class="nota">${n}</span></span>${svg('<path d="M9 5l7 7-7 7"/>')}</button>`).join('')}</div>`, b => {

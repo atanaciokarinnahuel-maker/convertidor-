@@ -191,7 +191,7 @@ let ultFondo = 0;
     if (E.pr.musica && !mus.seeking) { const f = E.medios[E.pr.musica.m], q = (E.pr.musica.desde + E.t) % f.datos.dur; if (Math.abs(mus.currentTime - q) > .3 && Math.abs(mus.currentTime - q) < f.datos.dur - 1) mus.currentTime = q; }
   }
   if (E.tipo === 'audio') return ondasVivas();
-  if (ms - ultFondo > 110 && v.readyState >= 2 && v.p != null) { ultFondo = ms; const c = $('esc-fondo'), x = c.getContext('2d'), p = E.pr.partes[v.p]; if (!p) return; x.save(); x.translate(32, 32); x.rotate(p.giro * Math.PI / 180); const k = 64 / Math.min(v.videoWidth || 1, v.videoHeight || 1); try { x.drawImage(v, -v.videoWidth * k / 2, -v.videoHeight * k / 2, v.videoWidth * k, v.videoHeight * k); } catch (e) { } x.restore(); }
+  if (ms - ultFondo > 110 && v.readyState >= 2 && v.p != null) { ultFondo = ms; const c = $('esc-fondo'), x = c.getContext('2d'), p = E.pr.partes[v.p]; if (!p) return; x.save(); x.translate(32, 32); if (p.espejo) x.scale(-1, 1); x.rotate(p.giro * Math.PI / 180); const k = 64 / Math.min(v.videoWidth || 1, v.videoHeight || 1); try { x.drawImage(v, -v.videoWidth * k / 2, -v.videoHeight * k / 2, v.videoWidth * k, v.videoHeight * k); } catch (e) { } x.restore(); }
 })(0);
 let capasVistas = ''; function verCapasSiCambian() { const s = E.pr.textos.map(o => E.t >= o.a && E.t <= o.b ? 1 : 0).join(''); if (s !== capasVistas) { capasVistas = s; verCapas(); } }
 let barrasV = []; function ondasVivas() {
