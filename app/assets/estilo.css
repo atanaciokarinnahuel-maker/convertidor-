@@ -191,9 +191,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 .abajo-mez .grande{flex:1}
 
 /* Editor */
-#editor{display:flex;flex-direction:column;padding:calc(var(--arriba) + 8px) 0 var(--abajo);overflow:hidden;background:var(--noche)}
-#editor .cabeza{padding:0 12px;gap:8px}
-#editor .cabeza .espacio{flex:1}
+#editor{display:flex;flex-direction:column;padding:calc(var(--arriba) + 8px) 0 0;overflow:hidden;background:var(--noche)}
+#editor>.cabeza{padding:0 12px;gap:8px}
+#editor>.cabeza .espacio{flex:1}
 #exportar{min-height:44px;padding:0 20px;border-radius:14px;background:var(--a1);color:var(--tinta);font:700 16px Titulos,sans-serif}
 #visor{flex:1;position:relative;margin:8px 0;min-height:120px;display:grid;place-items:center}
 #escena{position:relative;overflow:hidden;background:#000;border-radius:10px;touch-action:none}
@@ -224,13 +224,13 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 .pte .a.d{right:-30px}.pte .a.d::before{left:14px;border-radius:0 9px 9px 0}.pte .a.d::after{left:19px}
 .capa{position:absolute;height:20px;border-radius:7px;font-size:13px;font-weight:600;line-height:20px;padding:0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tinta)}
 #cursor{position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;border-radius:3px;background:var(--hielo);pointer-events:none;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
-#herr{display:flex;overflow-x:auto;gap:2px;padding:8px 10px 10px;scrollbar-width:none;border-top:1px solid var(--filo);background:var(--hoja)}
+#herr{display:flex;overflow-x:auto;gap:2px;padding:8px 10px calc(var(--abajo) + 8px);scrollbar-width:none;border-top:1px solid var(--filo);background:var(--hoja)}
 #herr::-webkit-scrollbar{display:none}
 #herr button{flex:none;width:76px;height:62px;border-radius:14px;font-size:13px;font-weight:600;display:grid;justify-items:center;align-content:center;gap:6px;color:#d7e6f0;transition:background .15s}
 #herr button:active{background:var(--toque)}
 #herr button.act{color:var(--a1)}
 #herr button:disabled{opacity:.35}
-#panel-ed{background:var(--hoja);border-top:1px solid var(--filo);border-radius:24px 24px 0 0;padding:14px 18px 16px;max-height:46vh;overflow-y:auto;animation:subir .22s cubic-bezier(.2,.9,.3,1)}
+#panel-ed{background:var(--hoja);border-top:1px solid var(--filo);border-radius:24px 24px 0 0;padding:14px 18px calc(var(--abajo) + 16px);max-height:48vh;overflow-y:auto;animation:subir .22s cubic-bezier(.2,.9,.3,1)}
 #panel-ed .cabeza h2{flex:1}
 .tonos{display:flex;gap:9px;margin-top:12px}
 .tonos button{flex:1;height:38px;border-radius:12px;border:1px solid var(--filo)}

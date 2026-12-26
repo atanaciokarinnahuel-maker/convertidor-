@@ -3,7 +3,7 @@
 set -e
 D=${1:-medios}; mkdir -p "$D"; cd "$D"; F="ffmpeg -hide_banner -loglevel error -y"
 # Canción sintética: batería, bajo, acordes y una voz de computadora
-python3 - <<'P'
+/usr/bin/python3 - <<'P'
 import numpy as np, wave
 sr=44100;T=20;n=sr*T;t=np.arange(n)/sr;L=np.zeros(n);R=np.zeros(n);g=np.random.default_rng(3)
 def pon(s,x,a=1,b=1):

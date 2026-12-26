@@ -22,7 +22,7 @@ jobs:
         run: app/construir.sh prueba
       - name: Preparar los videos y audios de prueba
         run: |
-          sudo apt-get install -y -qq ffmpeg espeak-ng >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng python3-numpy >/dev/null
           bash pruebas/medios.sh construido/medios
       - name: Acelerar el emulador
         run: |
