@@ -1,0 +1,80 @@
+// Prueba la app instalada en un emulador: comparte archivos, convierte, edita, separa y mezcla de verdad.
+import { execFileSync, spawnSync } from 'node:child_process'; import fs from 'node:fs';
+const API = +process.argv[2], PK = 'com.bitkar.convertidor', INF = 'construido/informe', MED = 'construido/medios';
+fs.mkdirSync(INF, { recursive: true }); const lin = []; const di = (...a) => { const s = a.join(' '); console.log(s); lin.push(s); fs.writeFileSync(INF + '/informe.txt', lin.join('\n')); };
+const adb = (...a) => { const r = spawnSync('adb', a, { encoding: 'utf8', maxBuffer: 1e8 }); return (r.stdout || '') + (r.stderr || ''); };
+const sh = c => adb('shell', c).trim(), dormir = ms => new Promise(r => setTimeout(r, ms));
+let mal = 0; const ok = (c, n, x = '') => { di(c ? 'ok   ' : 'FALLA', n, x); if (!c) mal++; return c; };
+const foto = n => { const r = spawnSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 }); fs.writeFileSync(`${INF}/${n}.png`, r.stdout); };
+let ws, id = 0; const esp = new Map();
+async function conectar() {
+  for (let i = 0; i < 40; i++) {
+    const pid = sh('pidof ' + PK).split(' ')[0];
+    if (pid) { adb('forward', 'tcp:9222', 'localabstract:webview_devtools_remote_' + pid); try { const l = await (await fetch('http://localhost:9222/json')).json(); const p = l.find(x => x.url.includes('convertidor.local')); if (p) {
+      ws = new WebSocket(p.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+      ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id && esp.has(d.id)) { esp.get(d.id)(d); esp.delete(d.id); } else if (d.method === 'Runtime.exceptionThrown') { di('ERROR DE PANTALLA', JSON.stringify(d.params.exceptionDetails).slice(0, 700)); mal++; } else if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error') di('aviso', d.params.entry.text, d.params.entry.url || ''); };
+      await cdp('Runtime.enable'); await cdp('Log.enable'); return; } } catch (e) { } }
+    await dormir(1000);
+  }
+  throw new Error('No se pudo conectar con la pantalla');
+}
+const cdp = (method, params = {}) => new Promise(r => { const n = ++id; esp.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
+async function js(e) { const r = await cdp('Runtime.evaluate', { expression: `(async()=>(${e}))()`, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.result.exceptionDetails) throw new Error(e.slice(0, 120) + ' -> ' + JSON.stringify(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails).slice(0, 500)); return r.result.result.value; }
+async function hasta(e, n, seg = 60) { const t = Date.now(); while (Date.now() - t < seg * 1000) { try { if (await js(e)) return true; } catch (x) { } await dormir(300); } ok(false, 'esperando ' + n, await js('JSON.stringify([vista,document.querySelector("#det-t").textContent.slice(0,900)])').catch(() => '')); return false; }
+const ids = {};
+function indexar() { for (const t of ['video', 'audio']) for (const l of sh(`content query --uri content://media/external/${t}/media --projection _id:_display_name`).split('\n')) { const m = /_id=(\d+), _display_name=(.+)/.exec(l); if (m) ids[m[2].trim()] = [`content://media/external/${t}/media/${m[1]}`, t]; } }
+function compartir(n) { const [u, t] = ids[n]; return sh(`am start -W -n ${PK}/.Principal -a android.intent.action.SEND -t ${t}/* --eu android.intent.extra.STREAM ${u} --grant-read-uri-permission`); }
+const guardados = d => sh(`content query --uri content://media/external/${d}/media --projection _display_name:_size:mime_type:duration:is_pending --where "relative_path like '%Convertidor%'"`);
+
+try {
+  sh('settings put global window_animation_scale 0'); sh('svc power stayon true'); sh('wm dismiss-keyguard');
+  di(adb('install', '-r', '-g', 'construido/Convertidor-prueba.apk'));
+  for (const f of fs.readdirSync(MED)) adb('push', `${MED}/${f}`, '/sdcard/Movies/' + (/\.(mp3|wav)$/.test(f) ? '../Music/' : '') + f);
+  sh('content call --uri content://media --method scan_volume --arg external_primary'); await dormir(4000); indexar(); di('medios', JSON.stringify(ids));
+  sh('logcat -c'); di(sh(`am start -W -n ${PK}/.Principal`)); await conectar(); await dormir(2500); foto('01_inicio');
+  const ini = await js('A.inicio()'); di('inicio', ini); ok(!JSON.parse(ini).error, 'arranca sin errores');
+  di('navegador', await js('navigator.userAgent')); ok(await js('!!pintar'), 'la aurora se dibuja');
+  const ver = await js(`(await consultar(['-version'])).registro + '|' + (await consultar(['-f','lavfi','-i','color=red:s=64x64:d=0.2','-c:v','libx264',trabajo('p.mp4')])).codigo`); ok(ver.endsWith('|0'), 'el motor corre', ver.slice(-200));
+
+  // Editor: ver, moverse, cortar, girar, texto y exportar
+  di(compartir('Tres colores.mp4')); await hasta(`!$('hoja').hidden && mediosTodos && Object.values(mediosTodos).some(f=>f.datos)`, 'archivo compartido'); foto('02_compartido');
+  await js(`$('hoja-c').querySelector('[data-q=editar]').click()`); await hasta('E && V[E.cur].readyState>=2', 'video en el editor');
+  const color = t => js(`(irA(${t}), await new Promise(r=>setTimeout(r,900)), (()=>{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(V[E.cur],0,0,8,8);return [...x.getImageData(4,4,1,1).data].slice(0,3).join()})())`);
+  const es = (c, q) => { const v = c.split(',').map(Number); return v.indexOf(Math.max(...v)) === q; };
+  let c = await color(1); ok(es(c, 0), 'cuadro en 1 s es rojo', c); c = await color(5); ok(es(c, 2), 'cuadro en 5 s es azul', c); c = await color(3); ok(es(c, 1), 'cuadro en 3 s es verde', c); await dormir(500); foto('03_editor');
+  await js(`(irA(2), $('herr').querySelector('[data-h=dividir]').click())`); await js(`(irA(4), $('herr').querySelector('[data-h=dividir]').click(), E.sel=1, herramientas(), $('herr').querySelector('[data-h=borrar]').click())`);
+  ok(await js('E.pr.partes.length===2 && Math.abs(durProyecto(E.pr)-4)<.1'), 'sacó la parte del medio');
+  await js('(irA(1.2), tocar())'); await dormir(2600); const t1 = await js('E.t'); ok(t1 > 2.4, 'se reproduce y pasa de una parte a otra', t1); c = await js(`(()=>{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(V[E.cur],0,0,8,8);return [...x.getImageData(4,4,1,1).data].slice(0,3).join()})()`); ok(es(c, 2), 'después del corte sigue el azul', c); await js('parar()');
+  await js(`(cambiar(p=>{p.forma='9:16';p.partes[0].giro=90;p.textos.push({t:'Hola Jujuy',tam:12,color:'#ffc94d',estilo:'borde',x:.5,y:.7,a:0,b:4});p.fundidos.ini=true}), irA(1.5))`); await dormir(1200); foto('04_editor_texto');
+  await js(`(ex.v='mp4',ex.solo=false,ex.lado='igual',ex.wsp=false,exportar())`); await hasta(`vista==='fin'`, 'exportar', 120); await dormir(900); foto('05_exportado');
+  ok(await js('tarea.resultados[0].ok'), 'exportó', await js('JSON.stringify(tarea.resultados).slice(0,900)')); di(guardados('video'));
+  await js(`ir('inicio')`);
+
+  // Convertir en tanda
+  compartir('Video viejo.avi'); await hasta(`!$('hoja').hidden`, 'segundo compartido'); await js(`$('hoja-c').querySelector('[data-q=convertir]').click()`); await hasta('archivos.length===1&&archivos[0].datos', 'avi leído');
+  compartir('Charla.wav'); await hasta('archivos.length===2&&archivos.every(f=>f.datos)', 'se suma otro'); await js(`(op.clase='audio',op.fmtA='mp3',op.wsp=false,op.voz=true,verOpciones(),0)`); await dormir(800); foto('06_convertir');
+  await js(`abrirCorte(archivos[0])`); await hasta(`!$('oir').disabled`, 'vista previa de un avi', 40); await js(`$('oir').click()`); await dormir(1300); ok(await js('rv.currentTime>.4'), 'el recorte reproduce el video', await js('rv.currentTime')); foto('07_recorte'); await js('cerrarCorte()');
+  await js(`$('convertir').click()`); await hasta(`vista==='fin'`, 'convertir', 90); ok(await js('tarea.resultados.length===2&&tarea.resultados.every(r=>r.ok)'), 'convirtió la tanda', await js('JSON.stringify(tarea.resultados).slice(0,700)')); di(guardados('audio'));
+  for (const [cl, f] of [['video', 'hevc'], ['video', 'webm'], ['video', 'gif'], ['video', 'wmv'], ['audio', 'opus'], ['audio', 'flac'], ['audio', 'm4r'], ['audio', 'aiff']]) {
+    await js(`(ir('armar'),op.clase='${cl}',op['${cl === 'audio' ? 'fmtA' : 'fmtV'}']='${f}',op.voz=false,op.ondas=true,op.estilo='disco',verOpciones(),0)`); await js(`$('convertir').click()`); await hasta(`vista==='fin'`, f, 120);
+    ok(await js('tarea.resultados.length>0&&tarea.resultados.every(r=>r.ok)'), 'formato ' + f, await js(`JSON.stringify(tarea.resultados.map(r=>[r.nombre,r.donde,r.mime,r.bytes,r.ok?'':(r.error||'').slice(-300)]))`));
+  }
+  await js(`(ir('armar'),volverDe.armar())`);
+
+  // Separar y mezclar
+  compartir('Cancion de prueba.mp3'); await hasta(`!$('hoja').hidden`, 'canción compartida'); await js(`$('hoja-c').querySelector('[data-q=separar]').click()`); await hasta('sepF&&sepF.datos', 'canción leída'); await dormir(700); foto('08_separar');
+  await js(`$('sep-ya').click()`); await dormir(2500); foto('09_bajando'); await hasta(`vista==='proceso'`, 'bajar el modelo', 180); const t0 = Date.now(); await dormir(6000); foto('10_separando');
+  await hasta(`vista==='mezcla'`, 'separar', 600); di('separar 20 s tardó', Math.round((Date.now() - t0) / 1000), 's');
+  if (await js(`vista==='mezcla'`)) {
+    await js(`$('mez-tocar').click()`); await dormir(3000); const p = await js('M.pos'); ok(p > 1200, 'la mezcladora suena', p + ' ms de ' + await js('M.ms')); foto('11_mezcla');
+    await js(`(A.mezIr(12000),0)`); await dormir(1200); const p2 = await js('M.pos'); ok(p2 > 12000 && p2 < 15000, 'salta a otro punto', p2); await js(`$('rapidos').children[1].click()`); await js(`(gu={que:'mezcla',fmt:'mp3'},guardarMezcla())`); await hasta(`vista==='fin'`, 'guardar sin voz', 90);
+    ok(await js('tarea.resultados[0].ok'), 'guardó el tema sin voz', await js('JSON.stringify(tarea.resultados[0]).slice(0,500)')); await js(`ir('inicio')`); await dormir(900); foto('12_inicio_con_historial');
+  }
+  // Segundo plano y cierre
+  compartir('Video musical.mp4'); await hasta(`!$('hoja').hidden`, 'video compartido'); await js(`$('hoja-c').querySelector('[data-q=convertir]').click()`); await hasta('archivos.length===1&&archivos[0].datos', 'leído'); await js(`(op.clase='video',op.fmtV='webm',op.calV='alta',op.tam='igual',verOpciones(),$('convertir').click())`); await dormir(3500);
+  sh('input keyevent HOME'); await dormir(6000); di('avisos', sh(`dumpsys notification --noredact | grep -E "android.title|android.text" | head -6`)); ok(/isForeground=true/.test(sh(`dumpsys activity services ${PK}`)), 'sigue trabajando en segundo plano'); sh(`am start -n ${PK}/.Principal`); await dormir(1500); foto('13_vuelve'); await hasta(`vista==='fin'`, 'termina después de volver', 240); ok(await js('tarea.resultados[0].ok'), 'terminó en segundo plano');
+  await js(`(ponerTema('violeta'),ir('inicio'),hojaAjustes())`); await dormir(1500); foto('14_ajustes');
+} catch (e) { ok(false, 'prueba cortada', e.stack); foto('99_error'); }
+const cr = sh(`logcat -d -b crash`); if (cr.includes(PK)) { ok(false, 'la app se cerró', cr.slice(0, 4000)); }
+fs.writeFileSync(INF + '/registro.txt', sh(`logcat -d | grep -iE "bitkar|chromium|AndroidRuntime|avc: denied|SIGSYS|libffmpeg|libseparar" | tail -400`));
+di(mal ? `${mal} fallas en Android ${API}` : `Todo bien en Android ${API}`); process.exit(mal ? 1 : 0);

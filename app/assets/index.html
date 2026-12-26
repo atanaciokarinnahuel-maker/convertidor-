@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Convertidor</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="cielo" aria-hidden="true"></canvas>
+
+<main id="inicio" class="vista">
+  <div class="arriba"><button class="redondo" id="ajustes-ab" aria-label="Ajustes"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
+  <div class="aire"></div>
+  <h1>¿Qué querés hacer?</h1>
+  <button class="nueva" id="nueva" hidden><span><b id="nueva-t"></b><span class="nota" id="nueva-n"></span></span><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 3v13m0 0 5-5m-5 5-5-5M4 21h16"/></svg></button>
+  <div class="accesos">
+    <button class="acceso" data-ir="convertir"><div class="dib conv"><i>MOV</i><i>MP4</i></div><b>Convertir</b><span>Audio y video, uno o varios a la vez</span></button>
+    <button class="acceso" data-ir="separar"><div class="dib sep"><i style="--h:62px;--k:var(--voz);--d:0s"></i><i style="--h:44px;--k:var(--bateria);--d:-.5s"></i><i style="--h:70px;--k:var(--bajo);--d:-.9s"></i><i style="--h:52px;--k:var(--guitarra);--d:-.3s"></i><i style="--h:36px;--k:var(--piano);--d:-1.1s"></i></div><b>Separar</b><span>Quitar voz, batería, guitarra y más</span></button>
+    <button class="acceso" data-ir="editar"><div class="dib edi"><i style="--f:3"></i><i style="--f:2"></i><i style="--f:4"></i><u></u></div><b>Editar</b><span>Cortar, unir, girar, texto y música</span></button>
+    <button class="acceso" data-ir="musical"><div class="dib mus"><svg viewBox="0 0 78 78"><circle cx="39" cy="39" r="35"/><circle cx="39" cy="39" r="11"/><g><path d="M39 12a27 27 0 0 1 27 27M39 66a27 27 0 0 1-27-27"/></g></svg></div><b>Video musical</b><span>Un audio con imagen y ondas</span></button>
+  </div>
+  <section id="mis-sep" class="panel" hidden><h2>Canciones separadas</h2><div id="lista-sep"></div></section>
+  <section id="ultimos" class="panel" hidden><div class="titulo"><h2>Últimos guardados</h2><button class="chico" id="limpiar">Limpiar</button></div><div id="lista-ultimos"></div></section>
+</main>
+
+<main id="armar" class="vista" hidden>
+  <header class="cabeza"><button class="redondo" data-atras aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="cuantos"></h1><button class="chico" id="mas">Agregar</button></header>
+  <section class="panel" id="archivos" style="padding-block:6px"></section>
+  <section class="panel" id="lienzo" hidden>
+    <h2>Cómo se va a ver</h2>
+    <canvas id="muestra" width="960" height="540"></canvas>
+    <div class="dos" id="forma"><button data-v="16:9">Horizontal</button><button data-v="9:16">Vertical</button><button data-v="1:1">Cuadrado</button></div>
+    <p class="rot">Fondo</p>
+    <div class="dos" id="fondo" style="margin-top:8px"><button data-v="aurora">Aurora</button><button data-v="imagen">Mi imagen</button></div>
+    <div class="colores" id="paleta"></div>
+    <button class="chico" id="otra-imagen" style="width:100%;margin-top:12px" hidden>Elegir otra imagen</button>
+    <button class="op" id="con-titulo" role="switch" style="margin-top:8px"><span><b>Mostrar un título</b></span><i class="llave"></i></button>
+    <input class="texto" id="titulo" maxlength="80" placeholder="El nombre de cada archivo" aria-label="Título del video" autocomplete="off">
+    <button class="op" id="con-ondas" role="switch" style="margin-top:6px"><span><b>Movimiento con el sonido</b></span><i class="llave"></i></button>
+    <div class="dos" id="estilo" style="margin-top:0"><button data-v="barras">Barras</button><button data-v="onda">Onda</button><button data-v="disco">Disco</button></div>
+  </section>
+  <section class="panel" id="destino">
+    <h2>Convertir a</h2>
+    <div class="dos" id="clase"><button data-v="audio">Audio</button><button data-v="video">Video</button></div>
+    <div class="fmts" id="formatos"></div>
+    <p class="nota desc" id="desc"></p>
+    <div id="calidades"></div>
+    <div id="peso"></div>
+  </section>
+  <section class="panel" id="sonido">
+    <h2>Mejorar el sonido</h2>
+    <div class="vol"><label for="vol">Volumen</label><span class="num" id="vol-n"></span></div>
+    <input type="range" id="vol" min="25" max="300" step="5">
+    <button class="op" id="nivelar" role="switch"><span><b>Emparejar el volumen</b><span class="nota">Sube lo bajo y frena lo que aturde.</span></span><i class="llave"></i></button>
+    <button class="op" id="ruido" role="switch"><span><b>Limpiar ruido de fondo</b><span class="nota">Viento, zumbido o ventilador.</span></span><i class="llave"></i></button>
+    <button class="op" id="voz" role="switch"><span><b>Realzar la voz</b><span class="nota">Para charlas, clases y notas de voz.</span></span><i class="llave"></i></button>
+  </section>
+  <div class="pie"><button class="grande" id="convertir"></button></div>
+</main>
+
+<main id="separar" class="vista" hidden>
+  <header class="cabeza"><button class="redondo" data-atras aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></header>
+  <div class="aire"></div>
+  <h1 class="t">Separar los instrumentos</h1>
+  <div class="instr"><span style="--k:var(--voz)">Voz</span><span style="--k:var(--bateria)">Batería</span><span style="--k:var(--bajo)">Bajo</span><span style="--k:var(--guitarra)">Guitarra</span><span style="--k:var(--piano)">Piano</span><span style="--k:var(--otros)">El resto</span></div>
+  <section class="panel" id="sep-arch" style="padding-block:6px"></section>
+  <p class="nota" id="sep-nota" style="margin-top:14px"></p>
+  <div id="sep-baja" hidden><div class="barra" style="height:8px"><i></i></div><p class="nota" style="margin-top:8px"></p></div>
+  <button class="grande" id="sep-ya" style="margin-top:16px"></button>
+</main>
+
+<main id="proceso" class="vista" hidden>
+  <div class="aire"></div>
+  <p class="num" id="pct" role="status">0<small>%</small></p>
+  <p id="ahora"></p>
+  <p class="nota" id="resta"></p>
+  <section class="panel" id="cola"></section>
+  <button class="chico" id="cancelar">Cancelar</button>
+  <p class="nota" style="text-align:center;margin-top:14px">Podés usar otras apps o apagar la pantalla: sigue trabajando.</p>
+</main>
+
+<main id="fin" class="vista" hidden>
+  <div class="aire"></div>
+  <h1 id="fin-t"></h1>
+  <p class="donde" id="fin-d"></p>
+  <section class="panel" id="resultados" style="padding-block:4px"></section>
+  <div class="abajo"><button class="chico" id="compartir-todo" hidden>Compartir todos</button><button class="grande" id="otros">Volver al inicio</button><button class="chico" id="volver"></button></div>
+</main>
+
+<main id="mezcla" class="vista" hidden>
+  <header class="cabeza"><button class="redondo" data-atras aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="mez-t"></h1></header>
+  <div class="medio">
+    <video id="mez-video" muted playsinline hidden></video>
+    <div class="rapidos" id="rapidos"></div>
+    <section class="panel" id="canales" style="padding-block:4px"></section>
+  </div>
+  <div class="mando"><span class="num" id="mez-a">0:00</span><input type="range" id="mez-pos" min="0" max="1000" value="0" aria-label="Posición"><span class="num" id="mez-b" style="text-align:end"></span></div>
+  <div class="abajo-mez"><button class="tocar" id="mez-tocar" aria-label="Reproducir"></button><button class="grande" id="mez-guardar">Guardar</button></div>
+</main>
+
+<main id="editor" class="vista" hidden>
+  <header class="cabeza"><button class="redondo" data-atras aria-label="Cerrar el editor"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button class="redondo" id="deshacer" aria-label="Deshacer"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="redondo" id="rehacer" aria-label="Rehacer"><svg width="21" height="21" viewBox="0 0 24 24"><path d="m16 5 4 4-4 4M20 9H10a6 6 0 0 0 0 12h3"/></svg></button><span class="espacio"></span><button id="exportar">Exportar</button></header>
+  <div id="visor"><div id="escena"><canvas id="esc-fondo" width="64" height="64"></canvas><video id="vid0" playsinline></video><video id="vid1" playsinline></video><canvas id="esc-ondas" hidden></canvas><canvas id="esc-textos"></canvas><div id="esc-negro"></div></div><div id="prep" hidden></div></div>
+  <div id="ed-mando"><span class="num"><span id="ed-t">0:00</span> <small id="ed-d"></small></span><button class="tocar" id="ed-tocar" aria-label="Reproducir"></button><div class="der"><button class="redondo" id="menos" aria-label="Alejar la línea de tiempo"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button class="redondo" id="zmas" aria-label="Acercar la línea de tiempo"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div></div>
+  <div id="linea"><div id="rollo"><div id="cinta"><div id="regla"></div></div></div><div id="cursor"></div></div>
+  <div id="panel-ed" hidden></div>
+  <nav id="herr"></nav>
+</main>
+<audio id="musica" loop></audio>
+
+<div id="recorte" class="velo" hidden><div class="hoja" role="dialog" aria-label="Recortar">
+  <h2 id="rec-t"></h2>
+  <div class="pantalla" id="rec-pant"><video id="rec-video" playsinline></video></div>
+  <div class="tira" id="tira"><div class="som" id="s0" style="left:0"></div><div class="som" id="s1" style="right:0"></div><div class="marco" id="marco"></div><div class="aguja" id="aguja"></div><div class="asa" id="asa0"></div><div class="asa" id="asa1"></div></div>
+  <div class="tiempos">
+    <div class="caja"><label class="nota" for="t0">Empieza</label><input id="t0" inputmode="decimal" autocomplete="off"><div class="pasos"><button data-a="0" data-d="-0.5">−0,5 s</button><button data-a="0" data-d="0.5">+0,5 s</button></div></div>
+    <div class="caja"><label class="nota" for="t1">Termina</label><input id="t1" inputmode="decimal" autocomplete="off"><div class="pasos"><button data-a="1" data-d="-0.5">−0,5 s</button><button data-a="1" data-d="0.5">+0,5 s</button></div></div>
+  </div>
+  <p class="nota" id="rec-n" style="text-align:center;margin-top:12px"></p>
+  <button class="chico" id="oir" style="width:100%;min-height:52px;margin-top:10px">Reproducir el tramo</button>
+  <div class="par"><button class="chico" id="sin-corte">Usar entero</button><button class="grande" id="usar-corte">Recortar</button></div>
+</div></div>
+<div id="hoja" class="velo" hidden><div class="hoja" role="dialog" id="hoja-c"></div></div>
+<div id="detalle" class="velo" hidden><div class="hoja" role="dialog" aria-label="Detalle del error">
+  <h2>Detalle del error</h2><pre id="det-t"></pre>
+  <div class="par"><button class="chico" id="det-c">Copiar</button><button class="grande" id="det-x">Cerrar</button></div>
+</div></div>
+<div id="cartel" role="status"></div>
+<script src="js/aurora.js"></script>
+<script src="js/recetas.js"></script>
+<script src="js/render.js"></script>
+<script src="js/base.js"></script>
+<script src="js/convertir.js"></script>
+<script src="js/separar.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/inicio.js"></script>
+</body>
+</html>

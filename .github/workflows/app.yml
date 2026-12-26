@@ -1,0 +1,77 @@
+# Con cada cambio: arma la app, la prueba en Android de verdad (emulador) y, si todo sale bien, publica el APK.
+name: App
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'motor/**', 'separador/**', 'pruebas/**', '.github/workflows/app.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: app, cancel-in-progress: true }
+jobs:
+  probar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        android: [31, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Armar el APK de prueba
+        run: app/construir.sh prueba
+      - name: Preparar los videos y audios de prueba
+        run: |
+          sudo apt-get install -y -qq ffmpeg espeak-ng >/dev/null
+          bash pruebas/medios.sh construido/medios
+      - name: Acelerar el emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Probar en Android ${{ matrix.android }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.android }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7_pro
+          cores: 4
+          ram-size: 6144M
+          disk-size: 8192M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: node pruebas/probar.mjs ${{ matrix.android }}
+      - name: Guardar capturas y registro
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          git config --global user.name "github-actions[bot]"; git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          D=$(mktemp -d); for i in 1 2 3 4; do
+            rm -rf "$D"; git clone -q --depth 1 -b pruebas "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" "$D" 2>/dev/null || { git init -q -b pruebas "$D"; git -C "$D" remote add origin "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}"; }
+            rm -rf "$D/android-${{ matrix.android }}"; mkdir -p "$D/android-${{ matrix.android }}"; cp -r construido/informe/. "$D/android-${{ matrix.android }}/" 2>/dev/null || true
+            echo "${{ github.sha }}" > "$D/android-${{ matrix.android }}/version.txt"
+            git -C "$D" checkout -q --orphan nuevo; git -C "$D" add -A; git -C "$D" commit -q -m "Resultado de las pruebas"
+            git -C "$D" push -q -f origin nuevo:pruebas && break; sleep $((RANDOM % 8 + 2)); done
+  publicar:
+    needs: probar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Armar el APK
+        env: { LLAVE_FIRMA: '${{ secrets.LLAVE_FIRMA }}' }
+        run: app/construir.sh final
+      - name: Publicar
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V=$(sed -n 's/.*versionName="\([^"]*\)".*/\1/p' app/AndroidManifest.xml)
+          if [ -f "construido/Convertidor-$V.apk" ]; then
+            if gh release view "v$V" >/dev/null 2>&1; then echo "::notice::La versión $V ya estaba publicada. Para sacar otra, subí versionCode y versionName."; else
+              gh release create "v$V" "construido/Convertidor-$V.apk" --latest --title "Convertidor $V" --notes-file "novedades.md"; fi
+          else
+            echo "::warning title=Falta la llave::Cargá el secreto LLAVE_FIRMA para que se publique solo."
+            gh release view borrador-sin-firmar >/dev/null 2>&1 || gh release create borrador-sin-firmar --prerelease --title "Sin firmar" --notes "APK de trabajo, todavía sin firmar. No se puede instalar."
+            gh release upload borrador-sin-firmar construido/*-sin-firmar.apk --clobber
+          fi
