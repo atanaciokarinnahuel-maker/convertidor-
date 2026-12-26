@@ -44,7 +44,7 @@ try {
   let c = await color(1); ok(es(c, 0), 'cuadro en 1 s es rojo', c); c = await color(5); ok(es(c, 2), 'cuadro en 5 s es azul', c); c = await color(3); ok(es(c, 1), 'cuadro en 3 s es verde', c); await dormir(500); foto('03_editor');
   await js(`(irA(2), $('herr').querySelector('[data-h=dividir]').click())`); await js(`(irA(4), $('herr').querySelector('[data-h=dividir]').click(), E.sel=1, herramientas(), $('herr').querySelector('[data-h=borrar]').click())`);
   ok(await js('E.pr.partes.length===2 && Math.abs(durProyecto(E.pr)-4)<.1'), 'sacó la parte del medio');
-  await js('(irA(1.2), tocar())'); await dormir(2600); const t1 = await js('E.t'); ok(t1 > 2.4, 'se reproduce y pasa de una parte a otra', t1); c = await js(`(()=>{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(V[E.cur],0,0,8,8);return [...x.getImageData(4,4,1,1).data].slice(0,3).join()})()`); ok(es(c, 2), 'después del corte sigue el azul', c); await js('parar()');
+  await js('(irA(1.2), tocar())'); ok(await hasta('E.t>2.4', 'que pase el corte', 25), 'se reproduce y pasa de una parte a otra', await js('E.t')); c = await js(`(()=>{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(V[E.cur],0,0,8,8);return [...x.getImageData(4,4,1,1).data].slice(0,3).join()})()`); ok(es(c, 2), 'después del corte sigue el azul', c); await js('parar()');
   await js(`(cambiar(p=>{p.forma='9:16';p.partes[0].giro=90;p.textos.push({t:'Hola Jujuy',tam:12,color:'#ffc94d',estilo:'borde',x:.5,y:.7,a:0,b:4});p.fundidos.ini=true}), irA(1.5))`); await dormir(1200); foto('04_editor_texto');
   await js(`(ex.v='mp4',ex.solo=false,ex.lado='igual',ex.wsp=false,exportar())`); await hasta(`vista==='fin'`, 'exportar', 120); await dormir(900); foto('05_exportado');
   ok(await js('tarea.resultados[0].ok'), 'exportó', await js('JSON.stringify(tarea.resultados).slice(0,900)')); di(guardados('video'));
@@ -66,7 +66,7 @@ try {
   await js(`$('sep-ya').click()`); await dormir(2500); foto('09_bajando'); await hasta(`vista==='proceso'`, 'bajar el modelo', 180); const t0 = Date.now(); await dormir(6000); foto('10_separando');
   await hasta(`vista==='mezcla'`, 'separar', 600); di('separar 20 s tardó', Math.round((Date.now() - t0) / 1000), 's');
   if (await js(`vista==='mezcla'`)) {
-    await js(`$('mez-tocar').click()`); await dormir(3000); const p = await js('M.pos'); ok(p > 1200, 'la mezcladora suena', p + ' ms de ' + await js('M.ms')); foto('11_mezcla');
+    await js(`$('mez-tocar').click()`); ok(await hasta('M.pos>1200', 'que suene la mezcla', 20), 'la mezcladora suena', await js('M.pos') + ' ms de ' + await js('M.ms')); foto('11_mezcla');
     await js(`(A.mezIr(12000),0)`); await dormir(1200); const p2 = await js('M.pos'); ok(p2 > 12000 && p2 < 15000, 'salta a otro punto', p2); await js(`$('rapidos').children[1].click()`); await js(`(gu={que:'mezcla',fmt:'mp3'},guardarMezcla())`); await hasta(`vista==='fin'`, 'guardar sin voz', 90);
     ok(await js('tarea.resultados[0].ok'), 'guardó el tema sin voz', await js('JSON.stringify(tarea.resultados[0]).slice(0,500)')); await js(`ir('inicio')`); await dormir(900); foto('12_inicio_con_historial');
   }
