@@ -1,0 +1,6 @@
+construido/
+*.jks
+*.p12
+llave*.txt
+firma/
+__pycache__/
