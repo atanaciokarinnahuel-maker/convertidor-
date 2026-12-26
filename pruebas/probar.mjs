@@ -71,8 +71,8 @@ try {
     ok(await js('tarea.resultados[0].ok'), 'guardó el tema sin voz', await js('JSON.stringify(tarea.resultados[0]).slice(0,500)')); await js(`ir('inicio')`); await dormir(900); foto('12_inicio_con_historial');
   }
   // Segundo plano y cierre
-  compartir('Video musical.mp4'); await hasta(`!$('hoja').hidden`, 'video compartido'); await js(`$('hoja-c').querySelector('[data-q=convertir]').click()`); await hasta('archivos.length===1&&archivos[0].datos', 'leído'); await js(`(op.clase='video',op.fmtV='webm',op.calV='alta',op.tam='igual',verOpciones(),$('convertir').click())`); await dormir(3500);
-  sh('input keyevent HOME'); await dormir(6000); di('avisos', sh(`dumpsys notification --noredact | grep -E "android.title|android.text" | head -6`)); ok(/isForeground=true/.test(sh(`dumpsys activity services ${PK}`)), 'sigue trabajando en segundo plano'); sh(`am start -n ${PK}/.Principal`); await dormir(1500); foto('13_vuelve'); await hasta(`vista==='fin'`, 'termina después de volver', 240); ok(await js('tarea.resultados[0].ok'), 'terminó en segundo plano');
+  compartir('Video musical.mp4'); await hasta(`!$('hoja').hidden`, 'video compartido'); await js(`$('hoja-c').querySelector('[data-q=convertir]').click()`); await hasta('archivos.length===1&&archivos[0].datos', 'leído'); await js(`(op.clase='video',op.fmtV='hevc',op.calV='alta',op.tam='igual',verOpciones(),$('convertir').click())`); await dormir(3500);
+  sh('input keyevent HOME'); await dormir(6000); di('avisos', sh(`dumpsys notification --noredact | grep -E "android.title|android.text" | head -6`)); ok(/isForeground=true/.test(sh(`dumpsys activity services ${PK}`)), 'sigue trabajando en segundo plano'); sh(`am start -n ${PK}/.Principal`); await dormir(1500); foto('13_vuelve'); await hasta(`vista==='fin'`, 'termina después de volver', 400); ok(await js('tarea.resultados[0].ok'), 'terminó en segundo plano');
   await js(`(ponerTema('violeta'),ir('inicio'),hojaAjustes())`); await dormir(1500); foto('14_ajustes');
 
   // Actualización: la app instala un APK encima de sí misma
