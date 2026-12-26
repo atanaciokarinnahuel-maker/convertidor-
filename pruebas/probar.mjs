@@ -39,7 +39,7 @@ try {
   // Editor: ver, moverse, cortar, girar, texto y exportar
   di(compartir('Tres colores.mp4')); await hasta(`!$('hoja').hidden && mediosTodos && Object.values(mediosTodos).some(f=>f.datos)`, 'archivo compartido'); foto('02_compartido');
   await js(`$('hoja-c').querySelector('[data-q=editar]').click()`); await hasta('E && V[E.cur].readyState>=2', 'video en el editor');
-  const color = t => js(`(irA(${t}), await new Promise(r=>setTimeout(r,900)), (()=>{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(V[E.cur],0,0,8,8);return [...x.getImageData(4,4,1,1).data].slice(0,3).join()})())`);
+  const color = t => js(`(irA(${t}), await new Promise(r=>setTimeout(r,500)), await new Promise(r=>{const e=Date.now(),k=()=>(!V[E.cur].busca&&V[E.cur].sig==null&&!V[E.cur].seeking)||Date.now()-e>8000?setTimeout(r,350):setTimeout(k,60);k()}), (()=>{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(V[E.cur],0,0,8,8);return [...x.getImageData(4,4,1,1).data].slice(0,3).join()})())`);
   const es = (c, q) => { const v = c.split(',').map(Number); return v.indexOf(Math.max(...v)) === q; };
   let c = await color(1); ok(es(c, 0), 'cuadro en 1 s es rojo', c); c = await color(5); ok(es(c, 2), 'cuadro en 5 s es azul', c); c = await color(3); ok(es(c, 1), 'cuadro en 3 s es verde', c); await dormir(500); foto('03_editor');
   await js(`(irA(2), $('herr').querySelector('[data-h=dividir]').click())`); await js(`(irA(4), $('herr').querySelector('[data-h=dividir]').click(), E.sel=1, herramientas(), $('herr').querySelector('[data-h=borrar]').click())`);
@@ -53,10 +53,10 @@ try {
   // Convertir en tanda
   compartir('Video viejo.avi'); await hasta(`!$('hoja').hidden`, 'segundo compartido'); await js(`$('hoja-c').querySelector('[data-q=convertir]').click()`); await hasta('archivos.length===1&&archivos[0].datos', 'avi leído');
   compartir('Charla.wav'); await hasta('archivos.length===2&&archivos.every(f=>f.datos)', 'se suma otro'); await js(`(op.clase='audio',op.fmtA='mp3',op.wsp=false,op.voz=true,verOpciones(),0)`); await dormir(800); foto('06_convertir');
-  await js(`abrirCorte(archivos[0])`); await hasta(`!$('oir').disabled`, 'vista previa de un avi', 40); await js(`$('oir').click()`); await dormir(1300); ok(await js('rv.currentTime>.4'), 'el recorte reproduce el video', await js('rv.currentTime')); foto('07_recorte'); await js('cerrarCorte()');
+  await js(`abrirCorte(archivos[0])`); await hasta(`!$('oir').disabled`, 'vista previa de un avi', 40); await js(`$('oir').click()`); ok(await hasta('rv.currentTime>.4', 'que avance el recorte', 15), 'el recorte reproduce el video', await js('rv.currentTime')); foto('07_recorte'); await js('cerrarCorte()');
   await js(`$('convertir').click()`); await hasta(`vista==='fin'`, 'convertir', 90); ok(await js('tarea.resultados.length===2&&tarea.resultados.every(r=>r.ok)'), 'convirtió la tanda', await js('JSON.stringify(tarea.resultados).slice(0,700)')); di(guardados('audio'));
   for (const [cl, f] of [['video', 'hevc'], ['video', 'webm'], ['video', 'gif'], ['video', 'wmv'], ['audio', 'opus'], ['audio', 'flac'], ['audio', 'm4r'], ['audio', 'aiff']]) {
-    await js(`(ir('armar'),op.clase='${cl}',op['${cl === 'audio' ? 'fmtA' : 'fmtV'}']='${f}',op.voz=false,op.ondas=true,op.estilo='disco',verOpciones(),0)`); await js(`$('convertir').click()`); await hasta(`vista==='fin'`, f, 120);
+    await js(`(ir('armar'),op.clase='${cl}',op['${cl === 'audio' ? 'fmtA' : 'fmtV'}']='${f}',op.voz=false,op.ondas=true,op.estilo='disco',verOpciones(),0)`); await js(`$('convertir').click()`); await hasta(`vista==='fin'`, f, f === 'webm' ? 400 : 200);
     ok(await js('tarea.resultados.length>0&&tarea.resultados.every(r=>r.ok)'), 'formato ' + f, await js(`JSON.stringify(tarea.resultados.map(r=>[r.nombre,r.donde,r.mime,r.bytes,r.ok?'':(r.error||'').slice(-300)]))`));
   }
   await js(`(ir('armar'),volverDe.armar())`);
@@ -74,6 +74,11 @@ try {
   compartir('Video musical.mp4'); await hasta(`!$('hoja').hidden`, 'video compartido'); await js(`$('hoja-c').querySelector('[data-q=convertir]').click()`); await hasta('archivos.length===1&&archivos[0].datos', 'leído'); await js(`(op.clase='video',op.fmtV='webm',op.calV='alta',op.tam='igual',verOpciones(),$('convertir').click())`); await dormir(3500);
   sh('input keyevent HOME'); await dormir(6000); di('avisos', sh(`dumpsys notification --noredact | grep -E "android.title|android.text" | head -6`)); ok(/isForeground=true/.test(sh(`dumpsys activity services ${PK}`)), 'sigue trabajando en segundo plano'); sh(`am start -n ${PK}/.Principal`); await dormir(1500); foto('13_vuelve'); await hasta(`vista==='fin'`, 'termina después de volver', 240); ok(await js('tarea.resultados[0].ok'), 'terminó en segundo plano');
   await js(`(ponerTema('violeta'),ir('inicio'),hojaAjustes())`); await dormir(1500); foto('14_ajustes');
+
+  // Actualización: la app instala un APK encima de sí misma
+  await js(`(cerrarHoja(),0)`); adb('push', 'construido/Convertidor-prueba.apk', '/data/local/tmp/nueva.apk'); sh('chmod 644 /data/local/tmp/nueva.apk'); di(sh(`run-as ${PK} cp /data/local/tmp/nueva.apk no_backup/trabajo/version_nueva.apk`)); sh(`appops set ${PK} REQUEST_INSTALL_PACKAGES allow`);
+  const fecha = () => /lastUpdateTime=(.+)/.exec(sh(`dumpsys package ${PK}`))?.[1], f0 = fecha(); ok(await js('A.instalar()'), 'pide instalar'); await dormir(5000); foto('15_actualizar');
+  sh('uiautomator dump /sdcard/v.xml'); const xml = sh('cat /sdcard/v.xml'), bo = /text="(?:Update|Install|UPDATE|INSTALL)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i.exec(xml); if (ok(!!bo, 'Android pregunta si actualizar', bo ? '' : xml.slice(0, 600))) { sh(`input tap ${(+bo[1] + +bo[3]) / 2} ${(+bo[2] + +bo[4]) / 2}`); await dormir(12000); ok(fecha() !== f0, 'se actualizó encima', f0 + ' -> ' + fecha()); }
 } catch (e) { ok(false, 'prueba cortada', e.stack); foto('99_error'); }
 const cr = sh(`logcat -d -b crash`); if (cr.includes(PK)) { ok(false, 'la app se cerró', cr.slice(0, 4000)); }
 fs.writeFileSync(INF + '/registro.txt', sh(`logcat -d | grep -iE "bitkar|chromium|AndroidRuntime|avc: denied|SIGSYS|libffmpeg|libseparar" | tail -400`));

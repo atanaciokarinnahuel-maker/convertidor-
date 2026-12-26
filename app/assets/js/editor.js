@@ -158,7 +158,7 @@ function cargarParte() { // pausado: muestra el cuadro donde está el cursor
   V[1 - E.cur].style.opacity = 0; v.style.opacity = 1; v.p = i; if (v.de !== u) { v.de = u; v.src = u; v.busca = false; }
   const t = Math.min(p.a + l * p.vel, p.b - .02); if (v.busca) v.sig = t; else if (Math.abs(v.currentTime - t) > .008) { v.busca = true; v.currentTime = t; } colocar(v); luces();
 }
-function irA(t) { E.t = Math.max(0, Math.min(durProyecto(E.pr), t)); if (E.suena) parar(); cargarParte(); moverRollo(); reloj2(); verCapas(); }
+function irA(t) { E.t = Math.max(0, Math.min(durProyecto(E.pr), t)); if (E.suena) parar(); cargarParte(); moverRollo(); reloj2(); verCapas(); marcarHerr(); }
 function tocar() {
   if (!E || !E.pr.partes.length) return; audio(); A.foco(); if (E.t >= durProyecto(E.pr) - .08) E.t = 0; E.suena = true;
   const [i, l] = parteEn(E.t), v = V[E.cur]; v.busca = false; v.sig = null; poner2(v, i, l); v.style.opacity = 1; V[1 - E.cur].style.opacity = 0; v.play().catch(() => parar()); siguiente(i);
@@ -166,7 +166,7 @@ function tocar() {
   botonEd();
 }
 function siguiente(i) { const o = V[1 - E.cur]; o.pause(); if (i + 1 < E.pr.partes.length) poner2(o, i + 1, 0); else o.p = null; }
-function parar() { if (E) E.suena = false; V.forEach(v => v.pause()); mus.pause(); botonEd(); if (E) verCapas(); }
+function parar() { const iba = E && E.suena; if (E) E.suena = false; V.forEach(v => v.pause()); mus.pause(); botonEd(); if (E) verCapas(); if (iba) marcarHerr(); }
 function botonEd() { const s = E && E.suena; $('ed-tocar').innerHTML = s ? IC.pausa : IC.tocar; $('ed-tocar').setAttribute('aria-label', s ? 'Pausar' : 'Reproducir'); }
 $('ed-tocar').onclick = () => { if (!E) return; if (E.suena) parar(); else tocar(); }; botonEd();
 oir('oculta', () => { if (E && E.suena) parar(); });

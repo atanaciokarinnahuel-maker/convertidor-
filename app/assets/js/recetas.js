@@ -114,7 +114,7 @@ function codecVideo(fmt, cal, kbps, quieto) {
   const t = { original: 0, alta: 1, buena: 2, liviana: 3 }[cal] ?? 1;
   const x264 = ['-c:v', 'libx264', '-preset', quieto ? 'faster' : 'veryfast', '-pix_fmt', 'yuv420p'];
   switch (fmt) {
-    case 'webm': return ['-c:v', 'libvpx-vp9', '-pix_fmt', 'yuv420p', '-deadline', 'good', '-cpu-used', '5', '-row-mt', '1', '-tile-columns', '2', '-threads', '8',
+    case 'webm': return ['-c:v', 'libvpx-vp9', '-pix_fmt', 'yuv420p', '-deadline', quieto ? 'realtime' : 'good', '-cpu-used', quieto ? '8' : '5', '-row-mt', '1', '-tile-columns', '2', '-threads', '8',
       ...(kbps ? ['-b:v', kbps + 'k', '-maxrate', Math.round(kbps * 1.2) + 'k', '-bufsize', kbps * 2 + 'k'] : ['-b:v', '0', '-crf', ['24', '28', '34', '42'][t]])];
     case 'avi': return ['-c:v', 'mpeg4', '-vtag', 'xvid', '-pix_fmt', 'yuv420p', '-q:v', ['2', '3', '5', '9'][t]];
     case 'hevc': return ['-c:v', 'libx265', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-tag:v', 'hvc1', '-x265-params', 'log-level=error',
@@ -174,7 +174,7 @@ function receta(f, o, s, extra) {
         (disco ? `[2:v]scale=${D.d}:${D.d},format=rgba,rotate=a=2*PI*t/7:c=none:bilinear=1[di];[fo][di]overlay=${D.x}:${D.y}:format=auto[f2];[f2]` : '[fo]') + `[on]overlay=${x}:${z.y}:format=auto,format=yuv420p[sv]`;
     } else g = `[1:a]${A}anull[sa];[0:v]scale=${W}:${H},format=yuv420p[sv]`;
     return { largo, intentos: [[[ '-loop', '1', '-framerate', String(fps), '-i', extra.fondo, ...corte, '-i', f.ruta, ...(o.ondas && o.estilo === 'disco' ? ['-loop', '1', '-framerate', String(fps), '-i', extra.disco || 'x'] : []), '-filter_complex', g,
-      '-map', '[sv]', '-map', '[sa]', ...codecVideo(fmt, o.calV === 'original' ? 'alta' : o.calV, kv, !o.ondas),  ...codecAudio(fmt, 'alta', ka, true), '-r', String(fps), '-t', N(largo), ...base, s ]]] };
+      '-map', '[sv]', '-map', '[sa]', ...codecVideo(fmt, o.calV === 'original' ? 'alta' : o.calV, kv, fmt === 'webm' || !o.ondas),  ...codecAudio(fmt, 'alta', ka, true), '-r', String(fps), '-t', N(largo), ...base, s ]]] };
   }
 
   // Video a video
