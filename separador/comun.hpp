@@ -1,5 +1,6 @@
 // Piezas comunes del separador: hilos, archivo de pesos y transformada de Fourier. Todo propio, sin bibliotecas ajenas.
 #pragma once
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -11,6 +12,7 @@
 #include <fcntl.h>
 #include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <sys/mman.h>
@@ -22,22 +24,24 @@
 
 // Un equipo de hilos que se reparte tareas numeradas: el que termina primero toma la siguiente, así los núcleos lentos no frenan
 class Equipo {
-    std::vector<std::thread> h; std::mutex m; std::condition_variable hay, listo;
+    std::vector<std::thread> h; std::mutex m; int usa; std::condition_variable hay, listo;
     const std::function<void(int, int)> *f = nullptr; std::atomic<int> sig{0}; int total = 0, vuelta = 0, activos = 0; bool fin = false;
     void toma(int yo) { for (int i; (i = sig.fetch_add(1, std::memory_order_relaxed)) < total;) (*f)(i, yo); }
     void vive(int yo) {
         for (int v = 0;;) {
             { std::unique_lock<std::mutex> l(m); hay.wait(l, [&] { return fin || vuelta != v; }); if (fin) return; v = vuelta; }
-            toma(yo);
+            if (yo < usa) toma(yo);
             { std::lock_guard<std::mutex> l(m); if (!--activos) listo.notify_one(); }
         }
     }
 public:
     const int n;
-    explicit Equipo(int hilos) : n(hilos < 1 ? 1 : hilos) { for (int i = 1; i < n; i++) h.emplace_back([this, i] { vive(i); }); }
+    explicit Equipo(int hilos) : usa(hilos < 1 ? 1 : hilos), n(hilos < 1 ? 1 : hilos) { for (int i = 1; i < n; i++) h.emplace_back([this, i] { vive(i); }); }
     ~Equipo() { { std::lock_guard<std::mutex> l(m); fin = true; } hay.notify_all(); for (auto &t : h) t.join(); }
+    void usar(int k) { usa = std::max(1, std::min(k, n)); } // con cuántos trabajar de acá en más
+    int usando() const { return usa; }
     void reparte(int tareas, const std::function<void(int tarea, int hilo)> &g) {
-        if (n == 1 || tareas < 2) { for (int i = 0; i < tareas; i++) g(i, 0); return; }
+        if (usa == 1 || tareas < 2) { for (int i = 0; i < tareas; i++) g(i, 0); return; }
         { std::lock_guard<std::mutex> l(m); f = &g; total = tareas; sig = 0; activos = n - 1; vuelta++; }
         hay.notify_all(); toma(0);
         std::unique_lock<std::mutex> l(m); listo.wait(l, [&] { return !activos; });

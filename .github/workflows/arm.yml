@@ -1,26 +1,35 @@
-# Prueba el motor propio en un procesador ARM de verdad: velocidad y parecido entre cuentas de 16 y de 32 bits
+# Mide el motor propio en un procesador ARM de verdad: velocidad y cuánta voz queda en himnos de coro con piano
 name: Motor propio en ARM
 on:
-  push: { branches: [oidos], paths: ['separador/**', '.github/workflows/arm.yml'] }
+  push: { branches: [oidos], paths: ['oidos/medir_motor.py', '.github/workflows/arm.yml'] }
 jobs:
   arm:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 60
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nombre: polar, voces: polar, cal: normal, casos: todos }
+          - { nombre: polar-maxima, voces: polar, cal: maxima, casos: pocos }
+          - { nombre: polar-corto, voces: polar, cal: normal, casos: pocos, cuadros: 576 }
+          - { nombre: polar-largo, voces: polar, cal: normal, casos: pocos, cuadros: 1728 }
+          - { nombre: polar-pisa-poco, voces: polar, cal: normal, casos: pocos, solape: 0.1 }
+          - { nombre: kim, voces: kim, cal: normal, casos: todos }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
-        with: { path: himnos, key: "himnos-${{ hashFiles('oidos/himnos.py') }}" }
+        with: { path: himnos, key: "himnos-${{ hashFiles('oidos/himnos.py') }}", fail-on-cache-miss: true }
       - uses: actions/cache@v4
-        id: m
-        with: { path: polar.sep, key: "polar-${{ hashFiles('modelo/pasar.py') }}" }
+        with: { path: voces.sep, key: "${{ matrix.voces }}-2-${{ hashFiles('modelo/pasar.py') }}" }
       - run: |
-          sudo apt-get update -qq; sudo apt-get install -y -qq clang >/dev/null; clang++ --version | head -1; lscpu | grep -E "Model name|^CPU\(s\)|L1d|L2|L3|Flags"
+          sudo apt-get update -qq; sudo apt-get install -y -qq clang >/dev/null
           python3 -m venv v; . v/bin/activate; pip install -q numpy soundfile scipy pyyaml
-          if [ ! -f polar.sep ]; then pip install -q torch --index-url https://download.pytorch.org/whl/cpu; U=https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.20/model_bs_polarformer_float16; curl -sSfLO $U.yaml; curl -sSfLO $U.ckpt; python modelo/pasar.py model_bs_polarformer_float16.yaml model_bs_polarformer_float16.ckpt polar.sep; fi
-          cd separador; CC=clang++ D=/tmp/arm bash armar_arm.sh
-          ./uno_arm banco x x 16 1
-          python -c "import soundfile as sf; sf.read('../himnos/LI-coro-piano/mezcla.wav', dtype='float32')[0].tofile('/tmp/x.f32')"
-          PERFIL=1 ./uno_arm ../polar.sep /tmp/x.f32 /tmp/y.f32 16 4; PERFIL=1 ./uno_arm ../polar.sep /tmp/x.f32 /tmp/z.f32 32 4
-          python -c "import numpy as np; a, b = (np.fromfile(f, np.float32) for f in ('/tmp/z.f32', '/tmp/y.f32')); print('parecido 16/32: %.1f dB' % (10 * np.log10((a ** 2).sum() / ((a - b) ** 2).sum())))"
-          curl -sSfLO https://github.com/${{ github.repository }}/releases/download/borrador/instrumentos.sep; ./uno_arm instrumentos.sep /tmp/x.f32 /tmp/y.f32 16 4 i; ./uno_arm instrumentos.sep /tmp/x.f32 /tmp/z.f32 32 4 i
-          python -c "import numpy as np; a, b = (np.fromfile(f, np.float32).reshape(6, -1) for f in ('/tmp/z.f32', '/tmp/y.f32')); print('parecido 16/32:', (10 * np.log10((a ** 2).sum(1) / ((a - b) ** 2).sum(1))).round(1))"
+          if [ ! -f voces.sep ]; then pip install -q torch --index-url https://download.pytorch.org/whl/cpu; M=https://raw.githubusercontent.com/ZFTurbo/Music-Source-Separation-Training/main/configs/KimberleyJensen/config_vocals_mel_band_roformer_kj.yaml
+            if [ ${{ matrix.voces }} = polar ]; then U=https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.20/model_bs_polarformer_float16; curl -sSfL -o c.yaml $U.yaml; curl -sSfL -o p.ckpt $U.ckpt; else pip install -q librosa; curl -sSfL -o c.yaml $M; curl -sSfL -o p.ckpt https://huggingface.co/KimberleyJSN/melbandroformer/resolve/main/MelBandRoformer.ckpt; fi
+            python modelo/pasar.py c.yaml p.ckpt voces.sep; fi; ls -l voces.sep
+          (cd separador; CC=clang++ D=/tmp/arm bash armar_arm.sh)
+          [ -n "${{ matrix.cuadros }}" ] && export CUADROS=${{ matrix.cuadros }}; [ -n "${{ matrix.solape }}" ] && export SOLAPE=${{ matrix.solape }}
+          python oidos/medir_motor.py ${{ matrix.nombre }} separador/separar_arm voces.sep ${{ matrix.cal }} ${{ matrix.casos }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "salida-${{ matrix.nombre }}", path: salidas, retention-days: 3 }
