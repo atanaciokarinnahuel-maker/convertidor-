@@ -69,7 +69,7 @@ const cuando = ms => { const h = new Date(), d = new Date(ms), a = new Date(h.ge
 const vacio = (dib, t, n, b, d) => `<div class="vacio">${svg(dib, 40)}<h2>${t}</h2><p class="nota">${n}</p>${b ? `<button class="chico" data-${d}>${b}</button>` : ''}</div>`;
 let pesProy = 'edi';
 function verProyectos() {
-  const l = proyectos(), s = separadas(); $('pro-cual').innerHTML = [['edi', 'Ediciones', l.length], ['sep', 'Canciones separadas', s.length]].map(([k, n, c]) => `<button data-v="${k}" aria-pressed="${pesProy === k}">${n}${c ? ` <i>${c}</i>` : ''}</button>`).join('');
+  const l = proyectos(), s = separadas(); $('pro-cual').innerHTML = [['edi', 'Ediciones', l.length], ['sep', 'Separadas', s.length]].map(([k, n, c]) => `<button data-v="${k}" aria-pressed="${pesProy === k}">${n}${c ? ` <i>${c}</i>` : ''}</button>`).join('');
   $('pro-lista').innerHTML = pesProy === 'edi'
     ? (l.length ? '<div class="obras">' + l.map(p => `<article class="obra"><button data-p="${p.id}" aria-label="Abrir ${esc(p.nombre)}"><span class="tapa" ${p.mini ? `style="background-image:url(${webProy(p.id, 'mini.jpg')}?${p.fecha})"` : ''}><em>${hora(p.dur)}</em></span><b>${esc(p.nombre)}</b><small>${cuando(p.fecha)}</small></button><button class="mas" data-mas="${p.id}" aria-label="Opciones de ${esc(p.nombre)}">${PUNTOS}</button></article>`).join('') + '</div>'
       : vacio(HERR.dividir[1], 'Todavía no hay ediciones', 'Lo que edites se guarda acá solo, para seguir cuando quieras.', 'Empezar una', 'nueva'))

@@ -38,7 +38,11 @@ function ortografia(t) {
   t = t.replace(/(^|[\s¿"“(])[i|l](?=[A-ZÁÉÍÓÚÑ][a-záéíóúñ])/g, '$1¡').replace(/([!?.,;:])(?=[A-Za-zÁÉÍÓÚÑáéíóúñ¿¡])/g, '$1 ').replace(/ +([,.;:!?])/g, '$1').replace(/[ \t]{2,}/g, ' ');
   t = t.replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g, w => { const b = TILDES[w.toLowerCase()]; return !b ? w : w.length > 1 && w === w.toUpperCase() ? b.toUpperCase() : w[0] === w[0].toUpperCase() ? b[0].toUpperCase() + b.slice(1) : b; });
   // Si cierra una exclamación o una pregunta que nunca se abrió, se abre donde empieza la frase
-  for (const [ab, ci] of ['¡!', '¿?']) { let i = 0; while ((i = t.indexOf(ci, i)) >= 0) { const antes = t.slice(0, i), u = Math.max(antes.lastIndexOf('!'), antes.lastIndexOf('?'), antes.lastIndexOf('.'), antes.lastIndexOf(';')); if (antes.slice(u + 1).indexOf(ab) < 0 && antes.lastIndexOf(ab) <= u) { const p = u + 1 + /^\s*/.exec(antes.slice(u + 1))[0].length; if (p < i) { t = t.slice(0, p) + ab + t.slice(p); i++; } } i++; } }
+  for (const [ab, ci] of ['¡!', '¿?']) for (let i = t.indexOf(ci); i >= 0; i = t.indexOf(ci, i + 1)) {
+    const antes = t.slice(0, i), cuenta = c => antes.split(c).length - 1; if (cuenta(ab) > cuenta(ci) || i && t[i - 1] === ci) continue; // ya estaba abierta
+    let fin = i, p; do { const u = Math.max(...['!', '?', '.', ';', ':'].map(c => antes.lastIndexOf(c, fin - 1))); p = u + 1 + /^\s*/.exec(antes.slice(u + 1))[0].length; fin = u; } while (fin > 0 && /[a-záéíóúñ]/.test(t[p] || '') && !/[!?]/.test(t[fin])); // si la frase empieza en minúscula, viene de más atrás
+    if (p < i) { t = t.slice(0, p) + ab + t.slice(p); i++; }
+  }
   return t;
 }
 // Whisper, cuando no hay voz, inventa siempre las mismas frases
@@ -114,11 +118,17 @@ function hojaLeida(n) {
 
 // ---------- de palabras sueltas a estrofas ----------
 function palabrasDe(j) { const r = []; for (const s of j.trozos) { const t = s.p.map(p => p[0]).join(' '); if (INVENTOS.test(t) || s.nada > .8) continue; const m = s.p.reduce((a, p) => a + p[3], 0) / Math.max(1, s.p.length); if (m < .3) continue; for (const p of s.p) if (/[\p{L}\p{N}]/u.test(p[0])) r.push({ t: p[0], a: p[1], b: Math.max(p[1] + .12, p[2]) }); else if (r.length) r[r.length - 1].t += p[0]; } return r; }
-function enEstrofas(pal) { // renglones por la puntuación, los silencios y el largo; estrofas por los silencios más grandes
-  const ren = []; let l = [];
-  pal.forEach((p, i) => { const sig = pal[i + 1], largo = l.reduce((a, x) => a + x.t.length + 1, 0) + p.t.length, hueco = sig ? sig.a - p.b : 9; l.push(p); if (!sig || /[.;:!?]$/.test(p.t) && largo > 10 || /,$/.test(p.t) && largo > 17 || hueco > .75 && largo > 12 || hueco > 2 || largo > 34) { ren.push({ t: l.map(x => x.t).join(' '), a: l[0].a, b: p.b, hueco }); l = []; } });
-  const r = []; let e = []; ren.forEach((x, i) => { e.push(x); const u = i === ren.length - 1; if (u || x.hueco > 2.6 || e.length >= 4 && (x.hueco > .5 || e.length >= 4)) { r.push({ t: ortografia(e.map(y => y.t[0].toUpperCase() + y.t.slice(1)).join('\n')), a: Math.max(0, e[0].a - .25), b: x.b }); e = []; } });
-  r.forEach((x, i) => { const s = r[i + 1]; x.b = s && s.a - x.b < 4 ? s.a : x.b + 1.2; }); return r;
+// Renglones y estrofas: se elige el reparto que deja largos parejos y corta donde hay coma, punto o silencio
+function mejorCorte(n, maxLargo, costo) { const C = [0], V = [0]; for (let i = 1; i <= n; i++) { C[i] = 1e9; for (let k = Math.max(0, i - maxLargo); k < i; k++) { const c = C[k] + costo(k, i); if (c < C[i]) { C[i] = c; V[i] = k; } } } const r = []; for (let i = n; i > 0; i = V[i]) r.unshift([V[i], i]); return r; }
+function enEstrofas(pal) {
+  const n = pal.length; if (!n) return []; const largo = [0]; pal.forEach((p, i) => largo.push(largo[i] + p.t.length + 1));
+  const calla = pal.map((p, i) => i === n - 1 ? 9 : Math.max(0, pal[i + 1].a - p.a - .09 * p.t.length - .12)), signo = pal.map(p => /[.!?]["»]?$/.test(p.t) ? 2.2 : /[;:]$/.test(p.t) ? 1.8 : /,$/.test(p.t) ? 1.3 : 0);
+  const chica = /^(y|e|o|de|del|a|al|la|el|los|las|un|una|que|mi|tu|su|en|con|por|se|me|te|no|es)$/i; // un renglón no termina en una palabrita suelta
+  const ren = mejorCorte(n, 12, (k, i) => { const l = largo[i] - largo[k] - 1; let dentro = 0; for (let q = k; q < i - 1; q++) dentro += Math.min(4, calla[q]) * .8 + (signo[q] > 1.5 ? 1.2 : 0); return ((l - 25) / 9) ** 2 + (l > 40 ? 6 : 0) + dentro + 1.6 - signo[i - 1] - Math.min(3, calla[i - 1]) * 1.2 + (chica.test(pal[i - 1].t) ? 2.5 : 0); })
+    .map(([k, i]) => ({ t: pal.slice(k, i).map(x => x.t).join(' '), a: pal[k].a, b: pal[i - 1].a + .09 * pal[i - 1].t.length + Math.min(1, calla[i - 1]), calla: calla[i - 1], signo: signo[i - 1] })), m = ren.length;
+  const r = mejorCorte(m, 6, (k, i) => { let dentro = 0; for (let q = k; q < i - 1; q++) dentro += Math.min(6, ren[q].calla) * .9; return [9, 4, 1.8, .7, 0, 1.6, 3.6][i - k] + dentro - Math.min(6, ren[i - 1].calla) - (ren[i - 1].signo > 2 ? .9 : ren[i - 1].signo > 1.5 ? .5 : 0); })
+    .map(([k, i]) => ({ t: ortografia(ren.slice(k, i).map(y => y.t[0].toUpperCase() + y.t.slice(1)).join('\n')), a: Math.max(0, ren[k].a - .25), b: ren[i - 1].b + .3 }));
+  r.forEach((x, i) => { const s = r[i + 1]; if (s) x.b = s.a - x.b < 4 ? s.a : x.b + 1; }); return r;
 }
 const suelta = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
 function acomodar(est, pal, dur) { // busca cada palabra de la letra en lo que se escuchó, respetando el orden
