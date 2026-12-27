@@ -6,27 +6,13 @@ cd "$(dirname "$0")/.."
 MODO=${1:-prueba}
 BT=$(ls -d "$ANDROID_HOME"/build-tools/3[4-9]* | sort -V | tail -1)
 JAR=$(ls -d "$ANDROID_HOME"/platforms/android-3[4-9]*/android.jar | sort -V | tail -1)
-NDK=${ANDROID_NDK_LATEST_HOME:-$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)}
-ORT=1.22.0
 V=$(sed -n 's/.*versionName="\([^"]*\)".*/\1/p' app/AndroidManifest.xml)
 S=construido/$MODO; rm -rf "$S"; mkdir -p "$S"/{gen,clases,apk}
-echo "SDK: $JAR  herramientas: $BT  NDK: $NDK"
+echo "SDK: $JAR  herramientas: $BT"
 
-# Separador de instrumentos, con ONNX Runtime
-if [ ! -d construido/ort ]; then
-  mkdir -p construido/ort
-  curl -sSfL "https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ORT/onnxruntime-android-$ORT.aar" -o construido/ort.aar
-  unzip -q construido/ort.aar -d construido/ort
-fi
-ABIS=arm64-v8a; [ "$MODO" = prueba ] && ABIS="x86_64"
-for A in $ABIS; do
-  T=aarch64; [ $A = x86_64 ] && T=x86_64
-  mkdir -p "$S/apk/lib/$A"
-  "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/$T-linux-android31-clang++" -std=c++17 -O3 -ffast-math -fPIE -pie -static-libstdc++ \
-    -Iconstruido/ort/headers separador/separar.cpp -Lconstruido/ort/jni/$A -lonnxruntime -Wl,-z,max-page-size=16384 -Wl,-s \
-    -o "$S/apk/lib/$A/libseparar.so"
-  cp construido/ort/jni/$A/libonnxruntime.so motor/$A/libffmpeg.so "$S/apk/lib/$A/"
-done
+# Los motores ya vienen compilados en motor/ (ver .github/workflows/motores.yml)
+A=arm64-v8a; [ "$MODO" = prueba ] && A=x86_64
+mkdir -p "$S/apk/lib/$A"; cp motor/$A/lib*.so "$S/apk/lib/$A/"
 
 EXTRA=""; cp app/AndroidManifest.xml "$S/AndroidManifest.xml"
 if [ "$MODO" = prueba ]; then

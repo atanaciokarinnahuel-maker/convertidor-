@@ -21,7 +21,7 @@ function opsC() {
 }
 function acomodar() { // en "todas juntas" cada una va en su cuadro; si no, todas en el mismo lugar
   const e = $('cmp-esc'); e.classList.toggle('juntas', C.junto); $('cmp-junto').setAttribute('aria-pressed', C.junto); $('cmp-junto').querySelector('span').textContent = C.junto ? 'De a una' : 'Todas juntas';
-  if (!C.video) return; e.style.height = '100px'; const [w, h] = C.video, W = e.parentElement.clientWidth, n = C.fuentes.length, est = $('cmp-est'), resto = est.offsetTop + est.offsetHeight - 100, alto = Math.max(170, Math.min(innerHeight - resto - $('cmp-ya').parentElement.offsetHeight + 18, 620)); // lo que queda libre entre la barra de arriba y el botón
+  if (!C.video) return; e.style.height = '100px'; const [w, h] = C.video, W = e.parentElement.clientWidth, n = C.fuentes.length, est = $('cmp-est'), resto = est.offsetTop + est.offsetHeight - 100, alto = Math.max(170, Math.min(innerHeight - resto - $('cmp-ya').parentElement.offsetHeight + 6, 620)); // lo que queda libre entre la barra de arriba y el botón
   if (C.junto) { // la cantidad de columnas que deja cada cuadro lo más grande posible
     const [k, col] = [2, 3, 4].map(c => { const f = Math.ceil(n / c); return [Math.min((W - 6 * (c - 1)) / c / w, (alto - 6 * (f - 1)) / f / h), c]; }).sort((a, b) => b[0] - a[0])[0], fil = Math.ceil(n / col);
     e.style.gridTemplateColumns = `repeat(${col},1fr)`; e.style.width = w * k * col + 6 * (col - 1) + 'px'; e.style.height = h * k * fil + 6 * (fil - 1) + 'px';
