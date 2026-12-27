@@ -5,7 +5,7 @@
 //   entrada.f32: estéreo intercalado, 44100 Hz, flotante de 32 bits
 //   archivo_hilos: ahí se anota cuántos hilos rinden más en este teléfono, para la próxima vez
 // Deja carpeta/{bateria,bajo,otros,voz,guitarra,piano}.wav y avisa "avance=0.123" por la salida.
-#include <MNN/expr/ExecutorScope.hpp>
+#include <MNN/expr/ExprCreator.hpp>
 #include <MNN/expr/Module.hpp>
 #include <chrono>
 #include <algorithm>

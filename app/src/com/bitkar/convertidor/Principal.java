@@ -4,14 +4,17 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.MimeTypeMap;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -81,6 +84,11 @@ public final class Principal extends Activity {
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
             @Override public void onPageFinished(WebView v, String url) { if (!margenes.isEmpty()) correr(margenes); }
         });
+        // Sin esto, Android muestra un botón gris propio mientras carga cada video
+        final Bitmap nada = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public Bitmap getDefaultVideoPoster() { return nada; }
+        });
         puente = new Puente((App) getApplication());
         Puente.pantalla(this);
         web.addJavascriptInterface(puente, "Android");
@@ -106,12 +114,23 @@ public final class Principal extends Activity {
             if (r.startsWith("/trabajo/")) f = new File(app.trabajo(), r.substring(9));
             else if (r.startsWith("/separaciones/")) f = new File(app.separaciones(), r.substring(14));
             Map<String, String> c = new HashMap<String, String>();
-            if (f == null) {
+            FileInputStream in;
+            long largo;
+            if (r.startsWith("/origen/")) {
+                // El video original, leído de donde está: /origen/ID.ext
+                String id = r.substring(8).split("\\.")[0];
+                App.Original o = app.original(id);
+                if (o == null) throw new Exception("cerrado");
+                largo = o.bytes;
+                if (o.mime != null && (o.mime.startsWith("video/") || o.mime.startsWith("audio/")) && mime.equals("application/octet-stream")) mime = o.mime;
+                in = new Grande(app.abrirOriginal(id));
+            } else if (f == null) {
                 c.put("Cache-Control", "no-cache");
                 return new WebResourceResponse(mime, mime.startsWith("text") ? "utf-8" : null, 200, "OK", c, getAssets().open(r.substring(1)));
+            } else {
+                largo = f.length();
+                in = new FileInputStream(f);
             }
-            long largo = f.length();
-            FileInputStream in = new FileInputStream(f);
             c.put("Accept-Ranges", "bytes");
             c.put("Cache-Control", "no-store");
             String rango = q.getRequestHeaders().get("Range");
@@ -130,6 +149,13 @@ public final class Principal extends Activity {
         } catch (Exception x) {
             return new WebResourceResponse("text/plain", "utf-8", 404, "No encontrado", new HashMap<String, String>(), new ByteArrayInputStream(new byte[0]));
         }
+    }
+
+    /** Los archivos de más de 2 GB no entran en la cuenta que hace WebView: ahí se le dice "tamaño desconocido" y usa el rango pedido. */
+    private static final class Grande extends ParcelFileDescriptor.AutoCloseInputStream {
+        private final boolean enorme;
+        Grande(ParcelFileDescriptor p) { super(p); enorme = p.getStatSize() > Integer.MAX_VALUE; }
+        @Override public int available() throws java.io.IOException { return enorme ? 0 : super.available(); }
     }
 
     private static String tipo(String e) {
@@ -164,7 +190,7 @@ public final class Principal extends Activity {
         String[] tipos = que.equals("audio") ? new String[]{"audio/*", "application/ogg"}
                 : new String[]{"video/*", "audio/*", "application/ogg", "application/x-matroska"};
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(img ? "image/*" : "*/*");
-        if (!img) i.putExtra(Intent.EXTRA_MIME_TYPES, tipos).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, varios);
+        if (!img) i.putExtra(Intent.EXTRA_MIME_TYPES, tipos).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, varios).addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         try { startActivityForResult(i, img ? IMAGEN : ARCHIVOS); }
         catch (Exception x) {
             startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE)
@@ -177,6 +203,8 @@ public final class Principal extends Activity {
         List<Uri> uris = deClip(d.getClipData());
         if (uris.isEmpty() && d.getData() != null) uris.add(d.getData());
         if (uris.isEmpty()) return;
+        if (pedido != IMAGEN) for (Uri u : uris)
+            try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception x) { /* no todas las apps lo permiten */ }
         if (pedido == IMAGEN) puente.traerImagen(uris.get(0), para);
         else puente.traer(uris, para);
     }

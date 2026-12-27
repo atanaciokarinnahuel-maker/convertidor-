@@ -3,6 +3,7 @@ package com.bitkar.convertidor;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
+import android.media.PlaybackParams;
 import java.io.File;
 import java.io.RandomAccessFile;
 import org.json.JSONArray;
@@ -44,6 +45,8 @@ final class Mezclador extends Thread {
     synchronized void nivel(int i, float g) { if (i >= 0 && i < meta.length) meta[i] = Math.max(0, Math.min(3, g)); }
     synchronized void tocar() { if (!tocando) { tocando = true; if (saltar < 0) saltar = posicion(); if (saltar >= cuadros - BLOQUE) saltar = 0; notifyAll(); } }
     synchronized void pausar() { if (tocando) { long p = posicion(); tocando = false; saltar = p; salida.pause(); salida.flush(); } }
+    /** Más lento o más rápido sin que cambie el tono. */
+    synchronized void velocidad(float v) { try { salida.setPlaybackParams(new PlaybackParams().setSpeed(Math.max(.25f, Math.min(2.5f, v))).setPitch(1f)); } catch (Exception x) { } }
     synchronized void ir(long ms) { saltar = Math.max(0, Math.min(cuadros, ms * SR / 1000)); if (tocando) { salida.pause(); salida.flush(); } }
     synchronized void cerrar() { cerrado = true; try { salida.pause(); } catch (Exception x) { } notifyAll(); }
 
