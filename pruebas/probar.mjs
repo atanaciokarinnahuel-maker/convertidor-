@@ -26,15 +26,31 @@ function indexar() { for (const t of ['video', 'audio']) for (const l of sh(`con
 function compartir(n) { const [u, t] = ids[n]; return sh(`am start -W -n ${PK}/.Principal -a android.intent.action.SEND -t ${t}/* --eu android.intent.extra.STREAM ${u} --grant-read-uri-permission`); }
 const guardados = d => sh(`content query --uri content://media/external/${d}/media --projection _display_name:_size:mime_type:duration:is_pending --where "relative_path like '%Convertidor%'"`);
 
+// Video de 2,4 GB casi todo vacío: se corre el contenido hacia el fondo y se corrigen sus direcciones
+function enorme() {
+  const b = fs.readFileSync(`${MED}/Video musical.mp4`), H = 2400 * 1048576; let p = 0; const cajas = {}; while (p < b.length) { const n = b.readUInt32BE(p), t = b.toString('latin1', p + 4, p + 8); cajas[t] = [p, n]; p += n; }
+  const [mp, mn] = cajas.mdat, [vp, vn] = cajas.moov, ini = b.subarray(0, cajas.ftyp[1]), cola = Buffer.concat([b.subarray(mp, mp + mn), b.subarray(vp, vp + vn)]), corre = H - mp; let q = mn, n = 0;
+  while ((q = cola.indexOf('stco', q)) >= 0) { const c = cola.readUInt32BE(q + 8); for (let i = 0; i < c; i++) cola.writeUInt32BE(cola.readUInt32BE(q + 12 + i * 4) + corre, q + 12 + i * 4); q += 12 + c * 4; n++; }
+  const vacio = Buffer.alloc(8); vacio.writeUInt32BE(H - ini.length, 0); vacio.write('free', 4, 'latin1'); fs.writeFileSync('construido/ini.bin', Buffer.concat([ini, vacio])); fs.writeFileSync('construido/cola.bin', cola);
+  adb('push', 'construido/ini.bin', '/sdcard/Movies/Enorme.mp4'); adb('push', 'construido/cola.bin', '/data/local/tmp/cola.bin'); di('enorme:', n, 'tablas', sh('dd if=/data/local/tmp/cola.bin of=/sdcard/Movies/Enorme.mp4 bs=1048576 seek=2400 conv=notrunc 2>&1; ls -la /sdcard/Movies/Enorme.mp4').split('\n').pop());
+}
+
 try {
   sh('settings put global hide_error_dialogs 1'); sh('settings put global window_animation_scale 0'); sh('svc power stayon true'); sh('wm dismiss-keyguard');
   di(adb('install', '-r', '-g', 'construido/Convertidor-prueba.apk'));
   for (const f of fs.readdirSync(MED)) adb('push', `${MED}/${f}`, '/sdcard/Movies/' + (/\.(mp3|wav)$/.test(f) ? '../Music/' : '') + f);
-  sh('content call --uri content://media --method scan_volume --arg external_primary'); await dormir(4000); indexar(); di('medios', JSON.stringify(ids));
+  enorme(); sh('content call --uri content://media --method scan_volume --arg external_primary'); await dormir(4000); indexar(); di('medios', JSON.stringify(ids));
   sh('logcat -c'); di(sh(`am start -W -n ${PK}/.Principal`)); await conectar(); await dormir(2500); foto('01_inicio');
   const ini = await js('A.inicio()'); di('inicio', ini); ok(!JSON.parse(ini).error, 'arranca sin errores');
   di('navegador', await js('navigator.userAgent')); ok(await js('!!pintar'), 'la aurora se dibuja');
   const ver = await js(`(await consultar(['-version'])).registro + '|' + (await consultar(['-filter_complex','color=red:s=64x64:d=0.2[v]','-map','[v]','-c:v','libx264',trabajo('p.mp4')])).codigo`); ok(ver.endsWith('|0'), 'el motor corre', ver.slice(-200));
+  // El chip de video: en el emulador lo imita Android, pero el camino es el mismo que en un teléfono
+  for (const [c, w, h] of [['h264', 1280, 720], ['h264', 1920, 1080], ['h264', 720, 1280], ['h264', 854, 480], ['hevc', 1280, 720]]) { const t = Date.now(); di('chip', c, w + 'x' + h, JSON.stringify(await js(`await probarChip('${c}',${w},${h})`)), Date.now() - t + ' ms'); }
+  ok(await js(`CHIP['h264 1280x720']==='alto'||CHIP['h264 1280x720']==='simple'`), 'codifica con el chip', await js('JSON.stringify(CHIP)'));
+  if (!await js(`CHIP['h264 1280x720']`)) di(await js(`(await consultar(['-v','verbose','-f','lavfi','-i','testsrc2=s=1280x720:r=30:d=0.7','-c:v','h264_mediacodec','-pix_fmt','nv12','-b:v','6000k','-g','60',trabajo('pp.mp4')])).registro.slice(-2500)`));
+  di('lector', await js(`await probarLector('h264',1280,720)`), await js(`await probarLector('hevc',1280,720)`));
+
+  if (process.env.SOLO === 'chip') throw new Error('solo chip');
 
   // Editor: ver, moverse, cortar, girar, texto y exportar
   di(compartir('Tres colores.mp4')); await hasta(`!$('hoja').hidden && mediosTodos && Object.values(mediosTodos).some(f=>f.datos)`, 'archivo compartido'); foto('02_compartido');
@@ -50,10 +66,26 @@ try {
   ok(await js('tarea.resultados[0].ok'), 'exportó', await js('JSON.stringify(tarea.resultados).slice(0,900)')); di(guardados('video'));
   await js(`ir('inicio')`);
 
+  // Un archivo de más de 2 GB: tiene que abrir al instante y verse sin preparar ninguna copia
+  const g0 = Date.now(); compartir('Enorme.mp4'); await hasta(`!$('hoja').hidden&&Object.values(mediosTodos).some(f=>f.datos)`, 'archivo enorme', 40); di('reconocer 2,4 GB tardó', Date.now() - g0, 'ms (con el arranque de la app)');
+  await js(`$('hoja-c').querySelector('[data-q=convertir]').click()`); await hasta('archivos.length===1&&archivos[0].datos', 'enorme leído'); di('enorme', await js('JSON.stringify([archivos[0].ruta,archivos[0].web,archivos[0].bytes,archivos[0].datos.dur,seVe(archivos[0])])'));
+  await js(`(abrirCorte(archivos[0]),0)`); await dormir(300); foto('05b_enorme'); await hasta(`$('rec-pant').classList.contains('listo')`, 'ver el enorme', 30); await js(`(recE.ir(8.4),0)`); await hasta(`!$('rec-video').seeking&&$('rec-video').readyState>=2`, 'saltar en el enorme', 40); await js(`$('rec-est').querySelector('.tocar').click()`); ok(await hasta(`$('rec-video').currentTime>8.9`, 'que avance el enorme', 40), 'se ve un video de más de 2 GB sin copiarlo', await js(`JSON.stringify([$('rec-video').currentTime,!!archivos[0].proxy,archivos[0].tira&&archivos[0].tira.length,archivos[0].mini&&archivos[0].mini.length])`)); ok(!await js('archivos[0].proxy||archivos[0].noAnda'), 'sin copia liviana', await js(`archivos[0].web.slice(0,24)`)); await dormir(1500); foto('05c_enorme');
+  await js(`(cerrarCorte(),volverDe.armar())`);
+
+  // Comparar antes de convertir, con el chip y con cada calidad
+  compartir('Video musical.mp4'); await hasta(`!$('hoja').hidden`, 'para comparar'); await js(`$('hoja-c').querySelector('[data-q=convertir]').click()`); await hasta('archivos.length===1&&archivos[0].datos', 'leído para comparar'); await js(`(op.clase='video',op.fmtV='mp4',op.calV='buena',op.tam='igual',op.wsp=false,verOpciones(),$('previa').click(),0)`);
+  if (await hasta(`C&&Object.keys(C.listas).length===4`, 'las cuatro versiones', 90)) {
+    ok(await js(`Object.values(C.listas).every(l=>!l.mal&&l.buf.length===1&&l.v&&l.v.videoWidth>0)`), 'hizo las cuatro versiones', await js(`JSON.stringify(Object.entries(C.listas).map(([k,l])=>[k,l.peso,l.v&&l.v.videoWidth,(l.mal||'').slice(-300)]))`));
+    await js(`(cmpE.tocar(),0)`); await dormir(1800); const s1 = await js(`JSON.stringify([tC(),...Object.values(C.listas).filter(l=>!l.v.paused).map(l=>l.v.currentTime)])`), v = JSON.parse(s1); di('a la par', s1); ok(v.length === 3 && v.slice(1).every(x => Math.abs(x - v[0]) < .9 || Math.abs(x - v[0]) > 3), 'van a la par'); foto('05d_comparar'); await js(`($('cmp-junto').click(),0)`); await dormir(900); foto('05e_juntas');
+    await js(`($('cmp-ops').querySelector('[data-k=liviana]').click(),$('cmp-ya').click(),0)`); await hasta(`vista==='fin'`, 'convertir desde la comparación', 120); ok(await js('tarea.resultados[0].ok'), 'convierte con lo elegido', await js('JSON.stringify(tarea.resultados[0]).slice(0,300)'));
+    await js(`($('resultados').querySelector('[data-ab]').click(),0)`); ok(await hasta(`repF&&$('rep-video').currentTime>.5`, 'ver el resultado', 20), 'se ve el resultado dentro de la app'); foto('05f_resultado'); await js(`(cerrarRepro(),0)`);
+  }
+  await js(`(ir('armar'),volverDe.armar())`);
+
   // Convertir en tanda
   compartir('Video viejo.avi'); await hasta(`!$('hoja').hidden`, 'segundo compartido'); await js(`$('hoja-c').querySelector('[data-q=convertir]').click()`); await hasta('archivos.length===1&&archivos[0].datos', 'avi leído');
   compartir('Charla.wav'); await hasta('archivos.length===2&&archivos.every(f=>f.datos)', 'se suma otro'); await js(`(op.clase='audio',op.fmtA='mp3',op.wsp=false,op.voz=true,verOpciones(),0)`); await dormir(800); foto('06_convertir');
-  await js(`abrirCorte(archivos[0])`); await hasta(`!$('oir').disabled`, 'vista previa de un avi', 40); await js(`$('oir').click()`); ok(await hasta('rv.currentTime>.4', 'que avance el recorte', 15), 'el recorte reproduce el video', await js('rv.currentTime')); foto('07_recorte'); await js('cerrarCorte()');
+  await js(`(abrirCorte(archivos[0]),0)`); await dormir(250); foto('07_abre_recorte'); await hasta(`$('rec-pant').classList.contains('listo')`, 'vista previa de un avi', 40); await js(`$('rec-est').querySelector('.tocar').click()`); ok(await hasta(`$('rec-video').currentTime>.4`, 'que avance el recorte', 15), 'el recorte reproduce el video', await js(`$('rec-video').currentTime`)); foto('07_recorte'); await js('cerrarCorte()');
   await js(`$('convertir').click()`); await hasta(`vista==='fin'`, 'convertir', 90); ok(await js('tarea.resultados.length===2&&tarea.resultados.every(r=>r.ok)'), 'convirtió la tanda', await js('JSON.stringify(tarea.resultados).slice(0,700)')); di(guardados('audio'));
   for (const [cl, f] of [['video', 'hevc'], ['video', 'webm'], ['video', 'gif'], ['video', 'wmv'], ['audio', 'opus'], ['audio', 'flac'], ['audio', 'm4r'], ['audio', 'aiff']]) {
     await js(`(ir('armar'),op.clase='${cl}',op['${cl === 'audio' ? 'fmtA' : 'fmtV'}']='${f}',op.voz=false,op.ondas=true,op.estilo='disco',verOpciones(),0)`); await js(`$('convertir').click()`); await hasta(`vista==='fin'`, f, f === 'webm' ? 400 : 200);
@@ -63,11 +95,13 @@ try {
 
   // Separar y mezclar
   compartir('Cancion de prueba.mp3'); await hasta(`!$('hoja').hidden`, 'canción compartida'); await js(`$('hoja-c').querySelector('[data-q=separar]').click()`); await hasta('sepF&&sepF.datos', 'canción leída'); await dormir(700); foto('08_separar');
-  await js(`$('sep-ya').click()`); await dormir(2500); foto('09_bajando'); await hasta(`vista==='proceso'`, 'bajar el modelo', 180); const t0 = Date.now(); await dormir(6000); foto('10_separando');
+  await js(`($('sep-muestra').click(),0)`); await dormir(2500); foto('09_bajando'); await hasta(`vista==='comparar'`, 'bajar el modelo', 240); if (await hasta(`C&&Object.keys(C.listas).length===5`, 'la muestra', 200)) { await js(`(cmpE.tocar(),0)`); await dormir(1500); ok(await js(`tC()>.5&&Object.values(C.listas).every(l=>!l.mal&&l.buf.length)`), 'muestra de la separación', await js('segTramo()') + ' s por tramo'); foto('09_muestra'); } await js(`(volverDe.comparar(),0)`); await dormir(500); foto('09_modos');
+  await js(`($('sep-modos').querySelector('[data-modo=rapido]').click(),0)`); await hasta(`vista==='proceso'`, 'arrancar la separación', 30); const t0 = Date.now(); await dormir(6000); foto('10_separando');
   await hasta(`vista==='mezcla'`, 'separar', 600); di('separar 20 s tardó', Math.round((Date.now() - t0) / 1000), 's');
   if (await js(`vista==='mezcla'`)) {
-    await js(`$('mez-tocar').click()`); ok(await hasta('M.pos>1200', 'que suene la mezcla', 20), 'la mezcladora suena', await js('M.pos') + ' ms de ' + await js('M.ms')); foto('11_mezcla');
-    await js(`(A.mezIr(12000),0)`); await dormir(1200); const p2 = await js('M.pos'); ok(p2 > 12000 && p2 < 15000, 'salta a otro punto', p2); await js(`$('rapidos').children[1].click()`); await js(`(gu={que:'mezcla',fmt:'mp3'},guardarMezcla())`); await hasta(`vista==='fin'`, 'guardar sin voz', 90);
+    await hasta('M.ondas&&M.ondas.every(o=>o.onda&&o.ondaVa>=o.onda.length)', 'ondas de cada instrumento', 40);
+    await js(`(mezE.tocar(),0)`); ok(await hasta('M.pos>1200', 'que suene la mezcla', 20), 'la mezcladora suena', await js('M.pos') + ' ms de ' + await js('M.ms')); foto('11_mezcla');
+    await js(`(A.mezIr(12000),0)`); await dormir(1200); const p2 = await js('M.pos'); ok(p2 > 12000 && p2 < 15000, 'salta a otro punto', p2); await js(`(mezE.ponerVel(2),0)`); const v0 = await js('M.pos'); await dormir(1500); const v1 = await js('M.pos'); ok(v1 - v0 > 2000 && v1 - v0 < 4500, 'va al doble de velocidad', v1 - v0 + ' ms en 1,5 s'); await js(`(mezE.ponerVel(1),0)`); await js(`$('rapidos').children[1].click()`); await js(`(gu={que:'mezcla',fmt:'mp3'},guardarMezcla())`); await hasta(`vista==='fin'`, 'guardar sin voz', 90);
     ok(await js('tarea.resultados[0].ok'), 'guardó el tema sin voz', await js('JSON.stringify(tarea.resultados[0]).slice(0,500)')); await js(`ir('inicio')`); await dormir(900); foto('12_inicio_con_historial');
   }
   // Segundo plano y cierre

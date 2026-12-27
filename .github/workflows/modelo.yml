@@ -1,8 +1,9 @@
 # Prepara el modelo que separa instrumentos y lo publica una sola vez. La app lo baja de ahí.
+# modelo-1: exportado del original de Meta (ONNX). modelo-2: el mismo, aligerado y pasado a MNN, el doble de rápido.
 name: Modelo de separación
 on:
   push:
-    paths: ['modelo/**', 'separador/**', '.github/workflows/modelo.yml']
+    paths: ['modelo/exportar.py', 'modelo/aligerar.py', '.github/workflows/modelo.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -10,28 +11,27 @@ jobs:
   modelo:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env: { GH_TOKEN: '${{ github.token }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
-      - name: Instalar herramientas
+      - name: Exportar el original, si todavía no está
         run: |
-          pip install -q torch==2.4.1 torchaudio==2.4.1 --index-url https://download.pytorch.org/whl/cpu
-          pip install -q demucs==4.0.1 "demucs-onnx[export]==0.3.5" onnx onnxruntime==1.22.0 soundfile "numpy<2"
-      - name: Exportar el modelo
-        run: python modelo/exportar.py separador-6.onnx 2>&1 | tee informe.txt
-      - name: Compilar el separador para Linux y compararlo con el original
+          if gh release download modelo-1 -p separador-6.onnx 2>/dev/null; then echo "Ya estaba exportado"; else
+            pip install -q torch==2.4.1 torchaudio==2.4.1 --index-url https://download.pytorch.org/whl/cpu
+            pip install -q demucs==4.0.1 "demucs-onnx[export]==0.3.5" onnx onnxruntime==1.22.0 soundfile "numpy<2"
+            python modelo/exportar.py separador-6.onnx 2>&1 | tee informe.txt
+            gh release create modelo-1 --prerelease --title "Modelo de separación 1" --notes "Modelo HT-Demucs de 6 pistas de Meta (licencia MIT), en formato ONNX."
+            gh release upload modelo-1 separador-6.onnx informe.txt --clobber
+          fi
+      - name: Aligerar, pasar a MNN y comprobar que dé lo mismo
         run: |
-          curl -sSfL https://github.com/microsoft/onnxruntime/releases/download/v1.22.0/onnxruntime-linux-x64-1.22.0.tgz | tar xz
-          O=$PWD/onnxruntime-linux-x64-1.22.0
-          g++ -O3 -march=x86-64-v3 -std=c++17 separador/separar.cpp -I$O/include -L$O/lib -lonnxruntime -Wl,-rpath,$O/lib -o separar
-          curl -sSfL https://download.pytorch.org/torchaudio/tutorial-assets/hdemucs_mix.wav -o tema.wav
-          python modelo/comparar.py ./separar separador-6.onnx tema.wav 2>&1 | tee -a informe.txt
-          sha256sum separador-6.onnx | tee -a informe.txt; ls -l separador-6.onnx | tee -a informe.txt
-          grep -q 'parecido' informe.txt
+          python -m venv v && . v/bin/activate && pip install -q MNN==3.6.2 onnx onnxslim onnxruntime numpy
+          python modelo/aligerar.py separador-6.onnx ligero.onnx
+          mnnconvert -f ONNX --modelFile ligero.onnx --MNNModel separador.mnn --bizCode separador --fp16 | tail -1
+          python modelo/igual.py separador-6.onnx separador.mnn; sha256sum separador.mnn; ls -l separador.mnn
       - name: Publicar
-        env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh release view modelo-1 >/dev/null 2>&1 || gh release create modelo-1 --prerelease --title "Modelo de separación 1" --notes "Modelo HT-Demucs de 6 pistas de Meta (licencia MIT), preparado para el teléfono. Lo baja la app sola la primera vez que separás una canción."
-          gh release upload modelo-1 separador-6.onnx informe.txt --clobber
-          cat informe.txt >> "$GITHUB_STEP_SUMMARY"
+          if gh release view modelo-2 >/dev/null 2>&1; then echo "::notice::modelo-2 ya estaba publicado: no se cambia, porque la app comprueba su huella."; else
+            gh release create modelo-2 separador.mnn --prerelease --title "Modelo de separación 2" --notes "Modelo HT-Demucs de 6 pistas de Meta (licencia MIT), aligerado y en formato MNN. Lo baja la app sola la primera vez que separás una canción."; fi

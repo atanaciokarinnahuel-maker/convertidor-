@@ -2,12 +2,12 @@
 name: App
 on:
   push:
-    branches: [main]
+    branches: [main, motores]
     paths: ['app/**', 'motor/**', 'separador/**', 'pruebas/**', '.github/workflows/app.yml']
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: { group: app, cancel-in-progress: true }
+concurrency: { group: 'app-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   probar:
     runs-on: ubuntu-24.04
@@ -31,6 +31,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Probar en Android ${{ matrix.android }}
+        env: { SOLO: "${{ contains(github.event.head_commit.message, '[chip]') && 'chip' || '' }}" }
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.android }}
@@ -55,6 +56,7 @@ jobs:
             git -C "$D" checkout -q --orphan nuevo; git -C "$D" add -A; git -C "$D" commit -q -m "Resultado de las pruebas"
             git -C "$D" push -q -f origin nuevo:pruebas && break; sleep $((RANDOM % 8 + 2)); done
   publicar:
+    if: github.ref == 'refs/heads/main'
     needs: probar
     runs-on: ubuntu-24.04
     timeout-minutes: 20

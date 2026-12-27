@@ -112,7 +112,7 @@ public final class Cola extends Thread {
                 List<String> args = new ArrayList<String>();
                 for (int k = 0; k < j.length(); k++) args.add(j.getString(k));
                 final double antes = hecho / total, parte = peso(o) / total;
-                Motor m = new Motor(app.programa(prog), app.trabajo(), 60);
+                Motor m = new Motor(app, prog, 60);
                 motor = m;
                 if (cancelada) m.cancelar();
                 Motor.Escucha e = new Motor.Escucha() {
@@ -121,13 +121,13 @@ public final class Cola extends Thread {
                         progreso(t, antes + parte * Math.min(1, Math.max(0, x)), vel);
                     }
                 };
-                int codigo = prog.equals("ffmpeg") ? m.ejecutar(args, e) : m.correr(args, e);
+                int codigo = m.ejecutar(args, e);
                 motor = null;
                 registro = "Código " + codigo + "\n" + m.registro();
                 ok = codigo == 0;
                 hecho += peso(o);
             }
-            if (ok && !cancelada && interno) { r.put("ok", true); return; }
+            if (ok && !cancelada && interno) { r.put("ok", true).put("registro", registro); return; }
             if (ok && !cancelada && salida.length() > 0) {
                 long peso = salida.length();
                 JSONObject g = guardar(app, salida, t.getString("nombre"), t.getString("ext"), clase);

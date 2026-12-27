@@ -1,0 +1,76 @@
+# Compila los motores (FFmpeg y el separador) con las herramientas oficiales de Android, los prueba en un
+# procesador ARM de verdad y los deja en la publicación "motores". De ahí pasan a la carpeta motor/.
+name: Motores
+on:
+  push:
+    paths: ['motor/fuentes/**', 'separador/**', '.github/workflows/motores.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: 'motores-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  compilar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: { abi: [arm64-v8a, x86_64] }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Herramientas
+        run: |
+          sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
+          sudo apt-get update -qq && sudo apt-get install -y -qq nasm meson ninja-build autoconf automake libtool pkg-config dpkg-dev cmake autotools-dev >/dev/null
+      - uses: actions/cache@v4
+        with: { path: 'obra-${{ matrix.abi }}', key: "obra-${{ matrix.abi }}-${{ hashFiles('motor/fuentes/compilar.sh') }}", restore-keys: 'obra-${{ matrix.abi }}-' }
+      - name: Compilar
+        run: bash motor/fuentes/compilar.sh ${{ matrix.abi }}
+      - uses: actions/upload-artifact@v4
+        with: { name: 'motor-${{ matrix.abi }}', path: 'obra-${{ matrix.abi }}/salida/*', retention-days: 5 }
+      - uses: actions/upload-artifact@v4
+        if: matrix.abi == 'arm64-v8a'
+        with: { name: prueba-arm, path: 'obra-arm64-v8a/prueba/*', retention-days: 5 }
+  arm:
+    needs: compilar
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: prueba-arm, path: prueba }
+      - name: Preparar
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg python3-numpy >/dev/null
+          bash pruebas/medios.sh /tmp/m >/dev/null; chmod +x prueba/*
+          curl -sSfL https://download.pytorch.org/torchaudio/tutorial-assets/hdemucs_mix.wav -o tema.wav
+          curl -sSfL "https://github.com/${{ github.repository }}/releases/download/modelo-1/separador-6.onnx" -o separador-6.onnx
+          python3 -m venv v && . v/bin/activate && pip install -q MNN onnxruntime numpy onnx onnxslim
+          python modelo/aligerar.py separador-6.onnx ligero.onnx >/dev/null && mnnconvert -f ONNX --modelFile ligero.onnx --MNNModel separador.mnn --bizCode s --fp16 | tail -1; ls -la separador.mnn
+      - name: Video y audio
+        run: |
+          F=prueba/ffmpeg; nproc
+          t(){ local a=$(date +%s.%N); "$@" >/tmp/s.txt 2>&1 && r=ok || { r=FALLA; tail -5 /tmp/s.txt; }; echo "::notice::$r $N $(python3 -c "print(round($(date +%s.%N)-$a,1))") s"; [ $r = ok ]; }
+          N="H.264 720p, 20 s de video" t $F -y -i "/tmp/m/Video musical.mp4" -c:v libx264 -preset veryfast -crf 20 -c:a aac /tmp/a.mp4
+          N="H.265 720p, 20 s de video" t $F -y -i "/tmp/m/Video musical.mp4" -c:v libx265 -preset veryfast -crf 24 -x265-params log-level=error -c:a aac /tmp/b.mp4
+          N="VP9 720p, 20 s de video" t $F -y -i "/tmp/m/Video musical.mp4" -c:v libvpx-vp9 -deadline good -cpu-used 5 -row-mt 1 -tile-columns 2 -threads 8 -b:v 0 -crf 28 -c:a libopus /tmp/c.webm
+          N="tono y MP3" t $F -y -i "/tmp/m/Cancion de prueba.mp3" -af rubberband=pitch=1.12 -c:a libmp3lame /tmp/d.mp3
+          exec 11<"/tmp/m/Video musical.mp4"; N="leer un archivo prestado" t $F -y -ss 5 -t 2 -fd 11 -i fd: -c:v libx264 /tmp/e.mp4
+      - name: Separar
+        run: |
+          F=prueba/ffmpeg; $F -y -i tema.wav -ac 2 -ar 44100 -f f32le e.f32 2>/dev/null; . v/bin/activate
+          for m in rapido maxima; do mkdir -p p-$m; /usr/bin/time -v prueba/separar separador.mnn e.f32 p-$m $m - 4 > /tmp/s.txt 2>&1 || { tail -30 /tmp/s.txt; exit 1; }; echo "::notice::separar 30 s, $m: $(grep Elapsed /tmp/s.txt | sed 's/.*: //') con $(( $(grep Maximum /tmp/s.txt | grep -o '[0-9]*$') / 1024 )) MB; $(grep tramo /tmp/s.txt | tail -1)"; done
+          rm -f h; for i in 1; do $F -y -stream_loop 1 -i tema.wav -ac 2 -ar 44100 -f f32le e2.f32 2>/dev/null; mkdir -p p2; prueba/separar separador.mnn e2.f32 p2 rapido h 2>&1 | grep -E 'tramo' ; echo "hilos elegidos: $(cat h)"; done
+          python3 modelo/parecido.py separador-6.onnx e.f32 p-rapido p-maxima
+  publicar:
+    needs: arm
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: m }
+      - name: Publicar
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir s; for a in arm64-v8a x86_64; do for f in m/motor-$a/*; do cp "$f" "s/$a-$(basename "$f")"; done; done; ls -la s
+          gh release view motores >/dev/null 2>&1 || gh release create motores --prerelease --title "Motores" --notes "Programas internos de la app, compilados por este repositorio. No se instalan."
+          gh release upload motores s/* --clobber

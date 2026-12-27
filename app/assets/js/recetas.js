@@ -39,6 +39,7 @@ function leerDatos(txt) {
   let m = /Duration: (\d+):(\d+):([\d.]+)/.exec(txt);
   if (m) r.dur = +m[1] * 3600 + +m[2] * 60 + +m[3];
   m = /bitrate: (\d+) kb\/s/.exec(txt); if (m) r.kbps = +m[1];
+  m = /Input #0, ([^ ]+?),? from/.exec(txt); if (m) r.cont = m[1];
   const lineas = txt.split('\n');
   lineas.forEach((l, i) => {
     m = /Stream #0:\d+.*?: (Video|Audio): (\S+?),? (.*)/.exec(l);
@@ -49,7 +50,7 @@ function leerDatos(txt) {
     const t = /[ ,](\d{2,5})x(\d{2,5})/.exec(l), f = /([\d.]+) fps/.exec(l);
     if (!t) return;
     const v = r.video = { codec: m[2].replace(/,$/, ''), w: +t[1], h: +t[2], fps: f ? +f[1] : 30, giro: 0,
-      hdr: /smpte2084|arib-std-b67/.test(l), ocho: /yuvj?420p[ ,(]/.test(l) };
+      hdr: /smpte2084|arib-std-b67/.test(l), ocho: /yuvj?420p[ ,(]/.test(l), kbps: +(/, (\d+) kb\/s/.exec(l) || [])[1] || 0 };
     for (let j = i + 1; j < lineas.length && !/Stream #|At least one/.test(lineas[j]); j++) {
       const g = /rotation of (-?[\d.]+)/.exec(lineas[j]); if (g) v.giro = Math.round(+g[1]);
     }
@@ -127,11 +128,23 @@ function codecVideo(fmt, cal, kbps, quieto) {
   }
 }
 
+// Codificar con el chip de video del teléfono: varias veces más rápido. chip: {h264:'alto'|'simple', hevc:...}, según lo que haya pasado la prueba
+const conChip = fmt => fmt === 'hevc' ? 'hevc' : ['mp4', 'mkv', 'mov', 'm4v', 'ts', 'flv'].includes(fmt) ? 'h264' : '';
+function codecChip(fmt, cal, q) { // q: {w, h, fps, modo, kbps: los del original, eraMejor: si el original usa un códec más nuevo}
+  const c = conChip(fmt); if (!c || !q || !q.modo) return null;
+  const t = { original: 0, alta: 1, buena: 2, liviana: 3 }[cal] ?? 1, fps = Math.min(60, q.fps || 30), k = Math.pow(q.w * q.h * fps / (1920 * 1080 * 30), .8) * (c === 'hevc' ? .62 : 1);
+  let b = [15000, 10000, 5500, 2400][t] * k; if (q.kbps) b = Math.min(b, Math.max(500 * k, q.kbps * (q.eraMejor && c === 'h264' ? 1.7 : !q.eraMejor && c === 'hevc' ? .7 : 1.05) * [1.1, 1, .62, .32][t])); b = Math.max(180, Math.round(b));
+  return ['-c:v', c + '_mediacodec', '-pix_fmt', 'nv12', '-b:v', b + 'k', '-g', String(Math.round(fps * 2)), ...(q.modo === 'alto' ? ['-profile:v', c === 'hevc' ? 'main' : 'high'] : []), ...(c === 'hevc' && !['mkv', 'ts'].includes(fmt) ? ['-tag:v', 'hvc1'] : []), ...(['mkv', 'ts', 'flv'].includes(fmt) ? [] : ['-movflags', '+faststart'])];
+}
+
+// El MKV necesita el encabezado del video antes de empezar, y el chip lo entrega recién con el primer cuadro: se pasa por un MP4
+const pasosChip = (fmt, args) => fmt !== 'mkv' ? [args] : (m => [[...args.slice(0, -1), m], { prog: 'ffmpeg', peso: .05, args: ['-i', m, '-map', '0', '-c', 'copy', args[args.length - 1]] }])(args[args.length - 1].replace(/\.mkv$/, '_chip.mp4'));
+
 const esMpg = f => f === 'mpg' || f === 'vob';
 const fpsMpg = f => [24, 25, 30, 50, 60].reduce((a, b) => Math.abs(b - f) < Math.abs(a - f) ? b : a);
 
-/* f: {datos, ruta, t0, t1}  o: opciones de la pantalla  s: ruta de salida  extra: {fondo, forma}
-   Devuelve {intentos:[[paso,...],...]} o {error} o {aviso} */
+/* f: {datos, ruta, t0, t1}  o: opciones de la pantalla  s: ruta de salida  extra: {fondo, disco, chip, chipLee}
+   Devuelve {intentos:[[paso,...],...]} o {error} o {aviso}. copia: la imagen no se toca. maximo: MB que no se pueden pasar */
 function receta(f, o, s, extra) {
   const d = f.datos, fmt = o.fmt, recorte = f.t0 > 0 || f.t1 < d.dur;
   const largo = Math.max(.05, f.t1 - f.t0);
@@ -147,7 +160,7 @@ function receta(f, o, s, extra) {
     const tapa = !!d.tapa && !d.video && ['mp3', 'm4a', 'flac'].includes(fmt);
     const args = conTapa => [...corte, '-i', f.ruta, '-map', '0:a:0', ...(conTapa ? ['-map', '0:v:0', '-c:v', 'copy', '-disposition:v:0', 'attached_pic'] : ['-vn']),
       ...base, ...(af.length ? ['-af', af.join(',')] : []), ...codecAudio(fmt, o.calA, r && Math.min(r.a, fmt === 'opus' ? 256 : 320)), s];
-    return { largo, intentos: tapa ? [[args(true)], [args(false)]] : [[args(false)]] };
+    return { largo, maximo: comprime ? o.peso : 0, intentos: tapa ? [[args(true)], [args(false)]] : [[args(false)]] };
   }
 
   // Audio a video: imagen fija + ondas
@@ -173,8 +186,10 @@ function receta(f, o, s, extra) {
       g = `[1:a]${A}asplit=2[sa][q];[q]aformat=channel_layouts=mono,${dib}[on];[0:v]scale=${W}:${H},format=rgba[fo];` +
         (disco ? `[2:v]scale=${D.d}:${D.d},format=rgba,rotate=a=2*PI*t/7:c=none:bilinear=1[di];[fo][di]overlay=${D.x}:${D.y}:format=auto[f2];[f2]` : '[fo]') + `[on]overlay=${x}:${z.y}:format=auto,format=yuv420p[sv]`;
     } else g = `[1:a]${A}anull[sa];[0:v]scale=${W}:${H},format=yuv420p[sv]`;
-    return { largo, intentos: [[[ '-loop', '1', '-framerate', String(fps), '-i', extra.fondo, ...corte, '-i', f.ruta, ...(o.ondas && o.estilo === 'disco' ? ['-loop', '1', '-framerate', String(fps), '-i', extra.disco || 'x'] : []), '-filter_complex', g,
-      '-map', '[sv]', '-map', '[sa]', ...codecVideo(fmt, o.calV === 'original' ? 'alta' : o.calV, kv, fmt === 'webm' || !o.ondas),  ...codecAudio(fmt, 'alta', ka, true), '-r', String(fps), '-t', N(largo), ...base, s ]]] };
+    const armar = cv => [ '-loop', '1', '-framerate', String(fps), '-i', extra.fondo, ...corte, '-i', f.ruta, ...(o.ondas && o.estilo === 'disco' ? ['-loop', '1', '-framerate', String(fps), '-i', extra.disco || 'x'] : []), '-filter_complex', g,
+      '-map', '[sv]', '-map', '[sa]', ...cv, ...codecAudio(fmt, 'alta', ka, true), '-r', String(fps), '-t', N(largo), ...base, s ];
+    const ch = comprime || !o.ondas ? null : codecChip(fmt, o.calV === 'original' || o.calV === 'alta' ? 'buena' : o.calV, { w: W, h: H, fps, modo: extra.chip });
+    return { largo, maximo: comprime ? o.peso : 0, borrar: ch && fmt === 'mkv' ? s.replace(/\.mkv$/, '_chip.mp4') : '', intentos: [...(ch ? [pasosChip(fmt, armar(ch))] : []), [armar(codecVideo(fmt, o.calV === 'original' ? 'alta' : o.calV, kv, fmt === 'webm' || !o.ondas))]] };
   }
 
   // Video a video
@@ -206,7 +221,7 @@ function receta(f, o, s, extra) {
   const ent = [...corte, '-i', f.ruta, ...mapa];
   const ritmo = esMpg(fmt) ? ['-r', String(fpsMpg(v.fps))] : fmt === '3gp' ? ['-r', '30'] : [];
   const comun = [...ent, '-vf', vf.join(','), ...ritmo, ...col];
-  const intentos = [];
+  const intentos = []; let copia = false;
 
   if (comprime && fmt !== 'webm' && fmt !== 'hevc') { // dos pasadas para clavar el peso
     const reg = s + '_pase', cv = codecVideo(fmt, o.calV, r.v);
@@ -217,12 +232,16 @@ function receta(f, o, s, extra) {
     const copiaV = o.calV === 'original' && !comprime && !recorte && obj === lado && !v.giro &&
       ((v.codec === 'h264' && v.ocho && ['mp4', 'mov', 'mkv', 'm4v', 'ts', 'flv'].includes(fmt)) || (['vp9', 'vp8', 'av1'].includes(v.codec) && ['mkv', 'webm'].includes(fmt)));
     if (copiaV) {
+      copia = true;
       const ca = !d.audio ? ['-an'] : !af.length && ((d.audio.codec === 'aac' && fmt !== 'webm') || (['opus', 'vorbis'].includes(d.audio.codec) && ['mkv', 'webm'].includes(fmt))) ? ['-c:a', 'copy'] : son;
       intentos.push([[...ent, '-c:v', 'copy', ...ca, ...base, ...(['mp4', 'mov', 'm4v'].includes(fmt) ? ['-movflags', '+faststart'] : []), s]]);
     }
+    // Con el chip del teléfono; si falla, queda el camino de siempre
+    const [cw, ch2] = [v.w * obj / lado, v.h * obj / lado].map(x => Math.floor(x / 2) * 2), ch = comprime ? null : codecChip(fmt, o.calV, { w: cw, h: ch2, fps: v.fps, modo: extra && extra.chip, kbps: (v.kbps || (d.kbps ? Math.max(100, d.kbps - 128) : 0)) * Math.pow(Math.min(1, obj / lado), 1.5), eraMejor: ['hevc', 'vp9', 'av1'].includes(v.codec) });
+    if (ch) { const cv = [...comun, ...ch, ...son, ...base, s]; if (extra.chipLee) intentos.push(pasosChip(fmt, ['-c:v', extra.chipLee, ...cv])); intentos.push(pasosChip(fmt, cv)); }
     intentos.push([[...comun, ...codecVideo(fmt, o.calV, r && r.v), ...son, ...base, s]]);
   }
-  return { largo, intentos, aviso: obj > lado ? 'Agrandar no suma detalle: el archivo pesa más y se ve igual. Sirve para subirlo a YouTube.' : '', borrar: comprime && fmt !== 'webm' && fmt !== 'hevc' ? s + '_pase-0.log' : '' };
+  return { largo, copia, maximo: comprime ? o.peso : 0, intentos, aviso: obj > lado ? 'Agrandar no suma detalle: el archivo pesa más y se ve igual. Sirve para subirlo a YouTube.' : '', borrar: comprime && fmt !== 'webm' && fmt !== 'hevc' ? s + '_pase-0.log' : fmt === 'mkv' ? s.replace(/\.mkv$/, '_chip.mp4') : '' };
 }
 
 function zonaOndas(forma, W, H) {

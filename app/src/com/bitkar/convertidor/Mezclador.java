@@ -3,6 +3,7 @@ package com.bitkar.convertidor;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
+import android.media.PlaybackParams;
 import java.io.File;
 import java.io.RandomAccessFile;
 import org.json.JSONArray;
@@ -20,6 +21,7 @@ final class Mezclador extends Thread {
     private final AudioTrack salida;
     private boolean tocando, cerrado;
     private long saltar = 0, base = 0;
+    private final int chico;
 
     Mezclador(File carpeta) throws Exception {
         super("mezclador");
@@ -33,9 +35,11 @@ final class Mezclador extends Thread {
         AudioFormat f = new AudioFormat.Builder().setSampleRate(SR).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                 .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build();
         int min = AudioTrack.getMinBufferSize(SR, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT);
-        salida = new AudioTrack.Builder().setAudioFormat(f).setBufferSizeInBytes(Math.max(min, BLOQUE * 4 * 6))
+        salida = new AudioTrack.Builder().setAudioFormat(f).setBufferSizeInBytes(Math.max(min * 5, BLOQUE * 4 * 6))
                 .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()).build();
+        chico = Math.max(min / 4, BLOQUE * 6);
+        salida.setBufferSizeInFrames(chico);
         start();
     }
 
@@ -44,6 +48,13 @@ final class Mezclador extends Thread {
     synchronized void nivel(int i, float g) { if (i >= 0 && i < meta.length) meta[i] = Math.max(0, Math.min(3, g)); }
     synchronized void tocar() { if (!tocando) { tocando = true; if (saltar < 0) saltar = posicion(); if (saltar >= cuadros - BLOQUE) saltar = 0; notifyAll(); } }
     synchronized void pausar() { if (tocando) { long p = posicion(); tocando = false; saltar = p; salida.pause(); salida.flush(); } }
+    /** Más lento o más rápido sin que cambie el tono. Más rápido necesita más sonido preparado de antemano. */
+    synchronized void velocidad(float v) {
+        v = Math.max(.25f, Math.min(2.5f, v));
+        salida.setBufferSizeInFrames(v > 1 ? salida.getBufferCapacityInFrames() : chico);
+        try { salida.setPlaybackParams(new PlaybackParams().setSpeed(v).setPitch(1f)); }
+        catch (Exception x) { try { Puente.avisar("problema", new JSONObject().put("donde", "velocidad").put("detalle", "" + x)); } catch (Exception y) { } }
+    }
     synchronized void ir(long ms) { saltar = Math.max(0, Math.min(cuadros, ms * SR / 1000)); if (tocando) { salida.pause(); salida.flush(); } }
     synchronized void cerrar() { cerrado = true; try { salida.pause(); } catch (Exception x) { } notifyAll(); }
 

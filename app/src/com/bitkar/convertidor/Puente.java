@@ -10,10 +10,12 @@ import android.graphics.Bitmap;
 import android.app.ActivityManager;
 import android.graphics.ImageDecoder;
 import android.media.AudioManager;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.util.Base64;
@@ -44,8 +46,9 @@ public final class Puente {
 
     private final App app;
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private final ExecutorService entrada = Executors.newSingleThreadExecutor();
-    private final ExecutorService auxiliar = Executors.newFixedThreadPool(2);
+    private final ExecutorService entrada = Executors.newFixedThreadPool(2);
+    private final ExecutorService auxiliar = Executors.newFixedThreadPool(4);
+    private final ExecutorService cuadros = Executors.newFixedThreadPool(2);
     private final HashMap<String, Motor> consultas = new HashMap<String, Motor>();
     private final HashMap<String, Red> descargas = new HashMap<String, Red>();
     private Mezclador mezcla;
@@ -117,26 +120,134 @@ public final class Puente {
 
     @JavascriptInterface public String libre() { return "" + app.trabajo().getUsableSpace(); }
 
-    /** Comandos cortos del motor: leer datos del archivo, miniaturas, forma de onda. */
+    /** Comandos cortos: una lista de argumentos para ffmpeg o {prog, args} para otro programa. */
     @JavascriptInterface public void consultar(final String ficha, final String argsJson) {
+        final Motor m;
+        final List<String> args = new ArrayList<String>();
+        boolean avisa = false;
+        try {
+            String prog = "ffmpeg";
+            JSONArray j;
+            if (argsJson.startsWith("{")) { JSONObject o = new JSONObject(argsJson); prog = o.optString("prog", "ffmpeg"); j = o.getJSONArray("args"); avisa = o.optBoolean("avisa"); }
+            else j = new JSONArray(argsJson);
+            for (int i = 0; i < j.length(); i++) args.add(j.getString(i));
+            m = new Motor(app, prog, 400);
+        } catch (Throwable x) { error("consulta", x); return; }
+        synchronized (consultas) { consultas.put(ficha, m); }
+        final Motor.Escucha e = !avisa ? null : new Motor.Escucha() {
+            @Override public void avance(long us, double vel) {
+                try { avisar("va", new JSONObject().put("ficha", ficha).put("us", us)); } catch (Exception x) { }
+            }
+        };
         auxiliar.execute(new Runnable() { @Override public void run() {
             JSONObject r = new JSONObject();
             try {
                 r.put("ficha", ficha);
-                JSONArray j = new JSONArray(argsJson);
-                List<String> args = new ArrayList<String>();
-                for (int i = 0; i < j.length(); i++) args.add(j.getString(i));
-                Motor m = new Motor(app.programa("ffmpeg"), app.trabajo(), 400);
-                synchronized (consultas) { consultas.put(ficha, m); }
-                int c = m.ejecutar(args, null);
-                synchronized (consultas) { consultas.remove(ficha); }
+                int c = m.ejecutar(args, e);
                 r.put("codigo", c).put("registro", m.registro());
             } catch (Throwable x) {
                 try { r.put("codigo", -1).put("registro", "" + x); } catch (Exception y) { }
             }
+            synchronized (consultas) { consultas.remove(ficha); }
             avisar("consulta", r);
         } });
     }
+
+    /**
+     * Miniaturas de un video en los segundos pedidos, con el decodificador del teléfono. Llegan de a una con "cuadro".
+     * ruta: "arch:ID" o un archivo de la carpeta de paso.
+     */
+    @JavascriptInterface public void cuadros(final String ficha, final String ruta, final String tiempos, final int ancho, final int alto) {
+        cuadros.execute(new Runnable() { @Override public void run() {
+            int bien = 0;
+            MediaMetadataRetriever m = new MediaMetadataRetriever();
+            ParcelFileDescriptor p = null;
+            try {
+                if (ruta.startsWith("arch:")) { p = app.abrirOriginal(ruta.substring(5)); m.setDataSource(p.getFileDescriptor()); }
+                else m.setDataSource(propio(ruta).getAbsolutePath());
+                JSONArray t = new JSONArray(tiempos);
+                for (int i = 0; i < t.length(); i++) {
+                    synchronized (soltadas) { if (soltadas.remove(ficha)) break; }
+                    Bitmap b = m.getScaledFrameAtTime((long) (t.getDouble(i) * 1e6), MediaMetadataRetriever.OPTION_CLOSEST_SYNC, ancho, alto);
+                    if (b == null) continue;
+                    ByteArrayOutputStream o = new ByteArrayOutputStream();
+                    b.compress(Bitmap.CompressFormat.JPEG, 78, o);
+                    b.recycle();
+                    avisar("cuadro", new JSONObject().put("ficha", ficha).put("i", i).put("b64", Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP)));
+                    bien++;
+                }
+            } catch (Throwable x) { /* Android no sabe leer este formato: la pantalla se lo pide a ffmpeg */ }
+            finally {
+                try { m.release(); } catch (Exception x) { }
+                if (p != null) try { p.close(); } catch (Exception x) { }
+            }
+            try { avisar("cuadros", new JSONObject().put("ficha", ficha).put("bien", bien)); } catch (Exception x) { }
+        } });
+    }
+
+    private final java.util.HashSet<String> soltadas = new java.util.HashSet<String>();
+    @JavascriptInterface public void dejarCuadros(String ficha) { synchronized (soltadas) { soltadas.add(ficha); } }
+
+    /**
+     * Forma de onda: n alturas (0 a 255) repartidas en "dur" segundos desde "desde". Se va mandando con "onda" a medida que se lee.
+     * Cada altura junta el pico y la fuerza del sonido, así se distinguen los golpes de lo parejo.
+     */
+    @JavascriptInterface public void onda(final String ficha, final String ruta, final double desde, final double dur, final int n) {
+        final Motor m = new Motor(app, "ffmpeg", 40);
+        synchronized (consultas) { consultas.put(ficha, m); }
+        auxiliar.execute(new Runnable() { @Override public void run() {
+            final byte[] alturas = new byte[n];
+            final int sr = dur > 1500 ? 4000 : 8000;
+            int codigo = -1;
+            try {
+                List<String> a = new ArrayList<String>();
+                if (desde > 0) { a.add("-ss"); a.add("" + desde); }
+                a.add("-t"); a.add("" + dur);
+                a.add("-i"); a.add(ruta.startsWith("arch:") || ruta.startsWith("/") ? ruta : propio(ruta).getAbsolutePath());
+                for (String x : new String[]{"-map", "0:a:0", "-ac", "1", "-ar", "" + sr, "-c:a", "pcm_s16le", "-f", "s16le", "-flush_packets", "1", "pipe:1"}) a.add(x);
+                codigo = m.ejecutar(a, null, new Motor.Lector() {
+                    @Override public void leer(InputStream in) throws Exception {
+                        double porAltura = Math.max(1, dur * sr / n);
+                        byte[] b = new byte[1 << 15];
+                        long k = 0, marca = System.currentTimeMillis();
+                        int c, resto = -1, i = 0, pico = 0, cuantas = 0, mandadas = 0;
+                        double suma = 0;
+                        while ((c = in.read(b)) > 0) {
+                            for (int q = 0; q < c; q++) {
+                                if (resto < 0) { resto = b[q] & 255; continue; }
+                                int s = Math.abs((short) (resto | b[q] << 8));
+                                resto = -1;
+                                int j = (int) (k++ / porAltura);
+                                if (j >= n) continue;
+                                if (j != i) { alturas[i] = altura(pico, suma, cuantas); i = j; pico = 0; suma = 0; cuantas = 0; }
+                                if (s > pico) pico = s;
+                                suma += (double) s * s;
+                                cuantas++;
+                            }
+                            long ahora = System.currentTimeMillis();
+                            if (ahora - marca > 140 && i > mandadas) { mandar(ficha, alturas, mandadas, i, false, true); mandadas = i; marca = ahora; }
+                        }
+                        alturas[i] = altura(pico, suma, cuantas);
+                        mandar(ficha, alturas, mandadas, n, false, true);
+                    }
+                });
+            } catch (Throwable x) { }
+            synchronized (consultas) { consultas.remove(ficha); }
+            try { mandar(ficha, alturas, n, n, true, codigo == 0); } catch (Exception x) { }
+        } });
+    }
+
+    private static byte altura(int pico, double suma, int n) {
+        double r = n > 0 ? Math.sqrt(suma / n) : 0;
+        return (byte) Math.min(255, Math.round(Math.sqrt((pico * .45 + r * 1.35) / 32768) * 255));
+    }
+
+    private static void mandar(String ficha, byte[] a, int de, int hasta, boolean fin, boolean bien) throws Exception {
+        avisar("onda", new JSONObject().put("ficha", ficha).put("de", de).put("fin", fin).put("bien", bien)
+                .put("b64", Base64.encodeToString(java.util.Arrays.copyOfRange(a, de, Math.max(de, hasta)), Base64.NO_WRAP)));
+    }
+
+    @JavascriptInterface public void soltarOriginal(String id) { app.soltarOriginal(id); }
 
     @JavascriptInterface public String leerB64(String nombre) {
         try {
@@ -157,6 +268,23 @@ public final class Puente {
 
     @JavascriptInterface public void borrar(String nombre) {
         try { propio(nombre).delete(); } catch (Throwable x) { }
+    }
+
+    @JavascriptInterface public String bytes(String nombre) { return "" + propio(nombre).length(); }
+
+    @JavascriptInterface public boolean renombrar(String de, String a) { return propio(de).renameTo(propio(a)); }
+
+    /** Vuelve a abrir algo que la app ya guardó, para verlo en su propio reproductor. */
+    @JavascriptInterface public boolean abrirGuardado(String id, String uri) {
+        Uri u = Uri.parse(uri);
+        return "content".equals(u.getScheme()) && "media".equals(u.getAuthority()) && app.anotarOriginal(id, u, app.getContentResolver().getType(u));
+    }
+
+    /** Dónde encuentra la pantalla un archivo original. */
+    @JavascriptInterface public String webDe(String id, String ext) {
+        App.Original o = app.original(id);
+        try { if (o != null && o.bytes >= Integer.MAX_VALUE) return Servidor.direccion(app, id, ext); } catch (Exception x) { }
+        return "/origen/" + id + "." + ext;
     }
 
     /** Solo se tocan archivos de la carpeta de trabajo de la app. */
@@ -292,6 +420,7 @@ public final class Puente {
     @JavascriptInterface public void mezTocar() { Mezclador m = mezcla; if (m != null) { foco(); m.tocar(); } }
     @JavascriptInterface public void mezPausa() { Mezclador m = mezcla; if (m != null) m.pausar(); }
     @JavascriptInterface public void mezIr(int ms) { Mezclador m = mezcla; if (m != null) m.ir(ms); }
+    @JavascriptInterface public void mezVelocidad(float v) { Mezclador m = mezcla; if (m != null) m.velocidad(v); }
     @JavascriptInterface public void mezNivel(int i, float g) { Mezclador m = mezcla; if (m != null) m.nivel(i, g); }
     @JavascriptInterface public void mezCerrar() { Mezclador m = mezcla; mezcla = null; if (m != null) m.cerrar(); }
 
@@ -366,6 +495,12 @@ public final class Puente {
                 ext = e == null ? "dat" : e;
             }
             avisar("trae", new JSONObject().put("para", para).put("id", id).put("nombre", nombre).put("bytes", peso));
+            // Lo normal: se usa el archivo donde está, y abre al instante aunque pese varios GB
+            if (app.anotarOriginal(id, u, cr.getType(u))) {
+                avisar("trajo", new JSONObject().put("para", para).put("id", id).put("nombre", nombre).put("archivo", "").put("ext", ext)
+                        .put("ruta", "arch:" + id).put("web", webDe(id, ext)).put("bytes", app.original(id).bytes));
+                return;
+            }
             if (peso > 0 && app.trabajo().getUsableSpace() < peso * 2 + (200L << 20)) {
                 avisar("noTrajo", new JSONObject().put("para", para).put("id", id).put("nombre", nombre)
                         .put("error", "No hay lugar suficiente en el teléfono."));
@@ -388,8 +523,8 @@ public final class Puente {
                     });
                 } finally { out.close(); }
             } finally { in.close(); }
-            avisar("trajo", new JSONObject().put("para", para).put("id", id).put("nombre", nombre).put("archivo", dest.getName())
-                    .put("ruta", dest.getAbsolutePath()).put("bytes", copiados));
+            avisar("trajo", new JSONObject().put("para", para).put("id", id).put("nombre", nombre).put("archivo", dest.getName()).put("ext", ext)
+                    .put("ruta", dest.getAbsolutePath()).put("web", "/trabajo/" + dest.getName()).put("bytes", copiados));
         } catch (Throwable x) {
             if (dest != null) dest.delete();
             try {

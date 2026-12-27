@@ -1,0 +1,8 @@
+# Comprueba rápido que la app se arme (sin probarla) en las ramas de trabajo.
+name: Armar
+on: { push: { branches-ignore: [main, pruebas], paths: ['app/**', '.github/workflows/armar.yml'] } }
+jobs:
+  armar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps: [{ uses: actions/checkout@v4 }, { run: app/construir.sh prueba }]

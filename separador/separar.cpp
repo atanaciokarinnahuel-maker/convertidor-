@@ -1,11 +1,13 @@
 // Separa una canción en 6 pistas con HT-Demucs. Corre como proceso aparte: si al teléfono le falta
 // memoria se cierra solo este proceso y la app sigue.
 //
-// Uso: separar modelo.onnx entrada.f32 carpeta hilos [pistas]
+// Uso: separar modelo.mnn entrada.f32 carpeta rapido|maxima [archivo_hilos] [hilos]
 //   entrada.f32: estéreo intercalado, 44100 Hz, flotante de 32 bits
-//   pistas: máscara de bits de las pistas a guardar (63 = todas)
+//   archivo_hilos: ahí se anota cuántos hilos rinden más en este teléfono, para la próxima vez
 // Deja carpeta/{bateria,bajo,otros,voz,guitarra,piano}.wav y avisa "avance=0.123" por la salida.
-#include <onnxruntime_cxx_api.h>
+#include <MNN/expr/ExprCreator.hpp>
+#include <MNN/expr/Module.hpp>
+#include <chrono>
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -13,7 +15,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <string>
+#include <unistd.h>
 #include <vector>
 
 static const int N = 343980, FFT = 4096, SALTO = 1024, BINES = 2048, CUADROS = 336, PISTAS = 6, SR = 44100;
@@ -98,75 +102,130 @@ static void cabecera(FILE *f, uint32_t datos) {
     fseeko(f, 0, SEEK_SET); fwrite(h, 1, 44, f);
 }
 
+// El modelo de MNN con una cantidad de hilos. Cuentas en 16 bits: el doble de rápido y el resultado es el mismo
+struct Red {
+    std::shared_ptr<MNN::Express::Executor::RuntimeManager> motor; std::shared_ptr<MNN::Express::Module> red; MNN::Express::VARP x, z;
+    std::vector<MNN::Express::VARP> sal; double seg = 0;
+    bool abrir(const char *modelo, int hilos) {
+        using namespace MNN; using namespace MNN::Express;
+        red.reset(); motor.reset(); sal.clear();
+        ScheduleConfig s; s.type = MNN_FORWARD_CPU; s.numThread = hilos;
+        BackendConfig b; b.precision = BackendConfig::Precision_Low; b.power = BackendConfig::Power_High; b.memory = BackendConfig::Memory_Normal; s.backendConfig = &b;
+        motor.reset(Executor::RuntimeManager::createRuntimeManager(s), Executor::RuntimeManager::destroy); if (!motor) return false;
+        Module::Config c; c.shapeMutable = false; c.rearrange = true;
+        red.reset(Module::load({"mezcla", "espectro"}, {"frecuencia", "tiempo"}, modelo, motor, &c), Module::destroy);
+        x = _Input({1, 2, N}, NCHW, halide_type_of<float>()); z = _Input({1, 4, BINES, CUADROS}, NCHW, halide_type_of<float>());
+        return red != nullptr;
+    }
+    bool correr(const float *&f, const float *&t) {
+        auto a = std::chrono::steady_clock::now();
+        sal = red->onForward({x, z}); if (sal.size() < 2) return false;
+        f = sal[0]->readMap<float>(); t = sal[1]->readMap<float>();
+        seg = std::chrono::duration<double>(std::chrono::steady_clock::now() - a).count();
+        return f && t;
+    }
+};
+
+// Resta la media y divide por el desvío; devuelve los dos para poder deshacerlo a la salida
+static void normalizar(float *v, size_t n, float &media, float &desvio) {
+    double s = 0, q = 0; for (size_t i = 0; i < n; i++) s += v[i];
+    s /= n; for (size_t i = 0; i < n; i++) { double d = v[i] - s; q += d * d; }
+    media = (float)s; desvio = (float)sqrt(q / (n - 1)); const float k = 1.f / (1e-5f + desvio);
+    for (size_t i = 0; i < n; i++) v[i] = (v[i] - media) * k;
+}
+
+// Cantidades de hilos para probar: los núcleos fuertes, cuatro, y casi todos
+static std::vector<int> candidatos() {
+    std::vector<long> v; long mejor = 0;
+    for (int i = 0; i < 16; i++) { char r[96]; snprintf(r, sizeof r, "/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq", i); FILE *f = fopen(r, "r"); long q = 0; if (!f) continue; if (fscanf(f, "%ld", &q) == 1) { v.push_back(q); mejor = std::max(mejor, q); } fclose(f); }
+    int total = v.empty() ? (int)sysconf(_SC_NPROCESSORS_ONLN) : (int)v.size(), fuertes = 0; for (long q : v) if (q * 100 >= mejor * 86) fuertes++;
+    std::vector<int> c; auto suma = [&](int h) { h = std::max(1, std::min(h, total)); if (std::find(c.begin(), c.end(), h) == c.end()) c.push_back(h); };
+    suma(4); if (fuertes >= 2) suma(fuertes); if (total >= 6) suma(total >= 8 ? 6 : total);
+    return c;
+}
+
 int main(int n, char **v) {
-    if (n < 5) { fprintf(stderr, "uso: separar modelo.onnx entrada.f32 carpeta hilos [pistas]\n"); return 2; }
-    try {
-        int hilos = std::max(1, atoi(v[4])), quiere = n > 5 ? atoi(v[5]) : 63;
-        FILE *in = fopen(v[2], "rb"); if (!in) { fprintf(stderr, "No se pudo abrir el audio\n"); return 3; }
-        fseeko(in, 0, SEEK_END); int64_t total = ftello(in) / 8;
-        if (total < 1) { fprintf(stderr, "El audio está vacío\n"); return 3; }
+    if (n < 5) { fprintf(stderr, "uso: separar modelo.mnn entrada.f32 carpeta rapido|maxima [archivo_hilos] [hilos]\n"); return 2; }
+    const bool maxima = !strcmp(v[4], "maxima");
+    FILE *in = fopen(v[2], "rb"); if (!in) { fprintf(stderr, "No se pudo abrir el audio\n"); return 3; }
+    fseeko(in, 0, SEEK_END); const int64_t total = ftello(in) / 8;
+    if (total < 1) { fprintf(stderr, "El audio está vacío\n"); return 3; }
 
-        // Media y desvío de todo el tema, para que el modelo reciba siempre un nivel parecido
-        std::vector<float> buf(1 << 17); double s = 0, s2 = 0; fseeko(in, 0, SEEK_SET);
-        for (size_t k; (k = fread(buf.data(), 8, buf.size() / 2, in)) > 0;) for (size_t i = 0; i < k; i++) { double m = (buf[2 * i] + buf[2 * i + 1]) * .5; s += m; s2 += m * m; }
-        float media = (float)(s / total), desvio = (float)sqrt(std::max(0., s2 / total - (s / total) * (s / total)));
-        if (desvio < 1e-6f) desvio = 1.f;
+    // Media y desvío de todo el tema, para que el modelo reciba siempre un nivel parecido
+    std::vector<float> buf(1 << 17); double s = 0, s2 = 0; fseeko(in, 0, SEEK_SET);
+    for (size_t k; (k = fread(buf.data(), 8, buf.size() / 2, in)) > 0;) for (size_t i = 0; i < k; i++) { double m = (buf[2 * i] + buf[2 * i + 1]) * .5; s += m; s2 += m * m; }
+    float media = (float)(s / total), desvio = (float)sqrt(std::max(0., s2 / total - (s / total) * (s / total)));
+    if (desvio < 1e-6f) desvio = 1.f;
 
-        printf("avance=0\n"); fflush(stdout);
-        Ort::Env env(ORT_LOGGING_LEVEL_ERROR, "separar");
-        Ort::SessionOptions o; o.SetIntraOpNumThreads(hilos); o.SetInterOpNumThreads(1);
-        o.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
-        o.DisableCpuMemArena();
-        o.AddConfigEntry("session.intra_op.allow_spinning", "0");
-        Ort::Session ses(env, v[1], o);
-        auto mem = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
+    // Dónde empieza cada tramo. Rápido: se pisan un 10 %. Máxima: dos pasadas corridas entre sí, que se promedian
+    std::vector<int64_t> tramos;
+    if (maxima) { const int paso = N * 3 / 4; for (int64_t i = 0; i < total; i += paso) tramos.push_back(i); for (int64_t i = 21337 - paso / 2; i < total; i += paso) if (i + N / 8 < total) tramos.push_back(i); std::sort(tramos.begin(), tramos.end()); }
+    else { const int paso = N * 9 / 10; for (int64_t i = 0; i < total; i += paso) tramos.push_back(i); }
+    const int cuantos = (int)tramos.size();
 
-        FILE *out[PISTAS] = {};
-        for (int p = 0; p < PISTAS; p++) if (quiere >> p & 1) {
-            std::string r = std::string(v[3]) + "/" + NOMBRE[p] + ".wav"; out[p] = fopen(r.c_str(), "wb");
-            if (!out[p]) { fprintf(stderr, "No se pudo crear %s\n", r.c_str()); return 4; } cabecera(out[p], 0);
+    printf("avance=0\n"); fflush(stdout);
+    std::vector<int> prueba; int hilos = n > 6 ? atoi(v[6]) : 0; const char *nota = n > 5 && strcmp(v[5], "-") ? v[5] : nullptr;
+    if (hilos < 1 && nota) if (FILE *f = fopen(nota, "r")) { if (fscanf(f, "%d", &hilos) != 1) hilos = 0; fclose(f); }
+    if (hilos < 1 || hilos > 16) { prueba = candidatos(); hilos = prueba[0]; if (cuantos < 5) prueba.clear(); }
+    Red red; if (!red.abrir(v[1], hilos)) { fprintf(stderr, "No se pudo abrir el separador\n"); return 5; }
+    double mejor = 1e9; int gana = hilos; size_t van = 0;
+
+    FILE *out[PISTAS] = {};
+    for (int p = 0; p < PISTAS; p++) {
+        std::string r = std::string(v[3]) + "/" + NOMBRE[p] + ".wav"; out[p] = fopen(r.c_str(), "wb");
+        if (!out[p]) { fprintf(stderr, "No se pudo crear %s\n", r.c_str()); return 4; } cabecera(out[p], 0);
+    }
+    std::vector<float> peso(N); for (int i = 0; i < N; i++) peso[i] = (float)std::min(i + 1, N - i) / (N - N / 2);
+    std::vector<float> suma((size_t)PISTAS * 2 * N, 0), pesos(N, 0), inter(2 * N), izq(N), der(N);
+    std::vector<int16_t> pcm(2 * N);
+    Fourier F; int64_t base = 0; // "suma" guarda lo que va de base en adelante
+    for (int t = 0; t < cuantos; t++) {
+        const int64_t ini = tramos[t], a0 = std::max<int64_t>(0, ini), b0 = std::min<int64_t>(total, ini + N);
+        const int hay = (int)(b0 - a0), corr = (N - hay) / 2, salta = (int)(a0 - ini);
+        // Tramo corto: se centra y se completa con el audio real de alrededor si lo hay, igual que el original
+        std::fill(inter.begin(), inter.end(), 0.f);
+        const int64_t desde = a0 - corr, a = std::max<int64_t>(0, desde), b = std::min<int64_t>(total, desde + N);
+        fseeko(in, a * 8, SEEK_SET); if (fread(&inter[(a - desde) * 2], 8, b - a, in) != (size_t)(b - a)) { fprintf(stderr, "Audio cortado\n"); return 3; }
+        float *x = red.x->writeMap<float>(), *z = red.z->writeMap<float>(), mx, dx, mz, dz;
+        for (int64_t i = 0; i < N; i++) { bool d = i >= a - desde && i < b - desde; x[i] = d ? (inter[2 * i] - media) / desvio : 0; x[N + i] = d ? (inter[2 * i + 1] - media) / desvio : 0; }
+        espectro(F, x, z);
+        normalizar(x, 2 * (size_t)N, mx, dx); normalizar(z, (size_t)4 * BINES * CUADROS, mz, dz);
+        const float *fr, *ti; if (!red.correr(fr, ti)) { fprintf(stderr, "El separador se detuvo\n"); return 5; }
+        fprintf(stderr, "tramo %d de %d: %.2f s con %d hilos\n", t + 1, cuantos, red.seg, hilos);
+        static std::vector<float> pista((size_t)4 * BINES * CUADROS);
+        for (int p = 0; p < PISTAS; p++) {
+            const float *q = fr + (size_t)p * 4 * BINES * CUADROS, *l = ti + (size_t)p * 2 * N, *r = l + N;
+            for (size_t i = 0; i < pista.size(); i++) pista[i] = q[i] * dz + mz;
+            for (int i = 0; i < N; i++) { izq[i] = l[i] * dx + mx; der[i] = r[i] * dx + mx; }
+            inversa(F, pista.data(), izq.data(), der.data());
+            float *sl = &suma[(size_t)p * 2 * N], *sr = sl + N; const int d = (int)(a0 - base);
+            for (int i = 0; i < hay; i++) { sl[d + i] += izq[i + corr] * peso[i + salta]; sr[d + i] += der[i + corr] * peso[i + salta]; }
         }
-        const int paso = N * 3 / 4;                       // los tramos se pisan un 25 %
-        std::vector<float> peso(N); for (int i = 0; i < N; i++) peso[i] = (float)std::min(i + 1, N - i) / (N - N / 2);
-        std::vector<float> suma((size_t)PISTAS * 2 * N, 0), pesos(N, 0), mezcla(2 * N), mag((size_t)4 * BINES * CUADROS), inter(2 * N);
-        std::vector<int16_t> pcm(2 * N);
-        Fourier F;
-        const char *ne[] = {"mezcla", "espectro"}, *ns[] = {"frecuencia", "tiempo"};
-        int64_t f1[] = {1, 2, N}, f2[] = {1, 4, BINES, CUADROS};
-        int64_t tramos = (total + paso - 1) / paso;
-        for (int64_t t = 0; t < tramos; t++) {
-            int64_t ini = t * paso; int hay = (int)std::min<int64_t>(N, total - ini), corr = (N - hay) / 2; // el último tramo se centra
-            // Tramo corto: se completa con audio real alrededor si lo hay, igual que el original
-            std::fill(inter.begin(), inter.end(), 0.f);
-            int64_t desde = ini - corr, a = std::max<int64_t>(0, desde), b = std::min<int64_t>(total, desde + N);
-            fseeko(in, a * 8, SEEK_SET); if (fread(&inter[(a - desde) * 2], 8, b - a, in) != (size_t)(b - a)) { fprintf(stderr, "Audio cortado\n"); return 3; }
-            for (int64_t i = 0; i < N; i++) { bool d = i >= a - desde && i < b - desde; mezcla[i] = d ? (inter[2 * i] - media) / desvio : 0; mezcla[N + i] = d ? (inter[2 * i + 1] - media) / desvio : 0; }
-            espectro(F, mezcla.data(), mag.data());
-            Ort::Value en[2] = {Ort::Value::CreateTensor<float>(mem, mezcla.data(), mezcla.size(), f1, 3), Ort::Value::CreateTensor<float>(mem, mag.data(), mag.size(), f2, 4)};
-            auto sal = ses.Run(Ort::RunOptions{nullptr}, ne, en, 2, ns, 2);
-            const float *fr = sal[0].GetTensorData<float>(); float *ti = sal[1].GetTensorMutableData<float>();
-            for (int p = 0; p < PISTAS; p++) if (out[p]) {
-                float *l = ti + (size_t)p * 2 * N, *r = l + N;
-                inversa(F, fr + (size_t)p * 4 * BINES * CUADROS, l, r);
-                float *sl = &suma[(size_t)p * 2 * N], *sr = sl + N;
-                for (int i = 0; i < hay; i++) { sl[i] += l[i + corr] * peso[i]; sr[i] += r[i + corr] * peso[i]; }
-            }
-            for (int i = 0; i < hay; i++) pesos[i] += peso[i];
-            int listo = t + 1 == tramos ? hay : paso;
-            for (int p = 0; p < PISTAS; p++) if (out[p]) {
+        for (int i = 0; i < hay; i++) pesos[a0 - base + i] += peso[i + salta];
+        // Lo que ya no va a cambiar se guarda
+        const int64_t hasta = t + 1 == cuantos ? total : std::max<int64_t>(0, tramos[t + 1]); const int listo = (int)(hasta - base);
+        if (listo > 0) {
+            for (int p = 0; p < PISTAS; p++) {
                 float *sl = &suma[(size_t)p * 2 * N], *sr = sl + N;
                 for (int i = 0; i < listo; i++) for (int c = 0; c < 2; c++) {
-                    float x = ((c ? sr : sl)[i] / pesos[i]) * desvio + media;
-                    pcm[2 * i + c] = (int16_t)lrintf(std::max(-1.f, std::min(1.f, x)) * 32767.f);
+                    float y = ((c ? sr : sl)[i] / pesos[i]) * desvio + media;
+                    pcm[2 * i + c] = (int16_t)lrintf(std::max(-1.f, std::min(1.f, y)) * 32767.f);
                 }
                 if (fwrite(pcm.data(), 4, listo, out[p]) != (size_t)listo) { fprintf(stderr, "No hay lugar en el teléfono\n"); return 4; }
-                for (int c = 0; c < 2; c++) { float *q = c ? sr : sl; memmove(q, q + paso, (N - paso) * 4); std::fill(q + N - paso, q + N, 0.f); }
+                for (int c = 0; c < 2; c++) { float *q = c ? sr : sl; memmove(q, q + listo, (N - listo) * 4); std::fill(q + N - listo, q + N, 0.f); }
             }
-            memmove(pesos.data(), pesos.data() + paso, (N - paso) * 4); std::fill(pesos.begin() + N - paso, pesos.end(), 0.f);
-            printf("avance=%.4f\n", (double)(t + 1) / tramos); fflush(stdout);
+            memmove(pesos.data(), pesos.data() + listo, (N - listo) * 4); std::fill(pesos.begin() + N - listo, pesos.end(), 0.f); base = hasta;
         }
-        for (int p = 0; p < PISTAS; p++) if (out[p]) { cabecera(out[p], (uint32_t)std::min<int64_t>(total * 4, 0xFFFFFF00LL)); fclose(out[p]); }
-        fclose(in);
-        return 0;
-    } catch (const std::exception &e) { fprintf(stderr, "%s\n", e.what()); return 5; }
+        printf("avance=%.4f\n", (double)(t + 1) / cuantos); fflush(stdout);
+        // La primera vez se cronometra cada cantidad de hilos y se queda con la más veloz
+        if (!prueba.empty()) {
+            if (red.seg < mejor) { mejor = red.seg; gana = hilos; }
+            if (++van < prueba.size()) hilos = prueba[van];
+            else { prueba.clear(); if (nota) if (FILE *f = fopen(nota, "w")) { fprintf(f, "%d\n", gana); fclose(f); } if (hilos == gana) continue; hilos = gana; }
+            if (!red.abrir(v[1], hilos)) { fprintf(stderr, "No se pudo abrir el separador\n"); return 5; }
+        }
+    }
+    for (int p = 0; p < PISTAS; p++) { cabecera(out[p], (uint32_t)std::min<int64_t>(total * 4, 0xFFFFFF00LL)); fclose(out[p]); }
+    fclose(in);
+    return 0;
 }
