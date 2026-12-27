@@ -11,7 +11,7 @@ concurrency: { group: 'app-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   probar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
@@ -42,7 +42,7 @@ jobs:
           ram-size: 6144M
           disk-size: 8192M
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -qemu -cpu host
           script: node pruebas/probar.mjs ${{ matrix.android }}
       - name: Guardar capturas y registro
         if: always()

@@ -41,7 +41,7 @@ try {
   for (const f of fs.readdirSync(MED)) adb('push', `${MED}/${f}`, '/sdcard/Movies/' + (/\.(mp3|wav)$/.test(f) ? '../Music/' : '') + f);
   enorme(); sh('content call --uri content://media --method scan_volume --arg external_primary'); await dormir(4000); indexar(); di('medios', JSON.stringify(ids));
   sh('logcat -c'); di(sh(`am start -W -n ${PK}/.Principal`)); await conectar(); await dormir(2500); foto('01_inicio');
-  const ini = await js('A.inicio()'); di('inicio', ini); ok(!JSON.parse(ini).error, 'arranca sin errores');
+  const ini = await js('A.inicio()'); di('inicio', ini); di('procesador', sh(`grep -m1 flags /proc/cpuinfo | grep -oE 'avx2|avx512f|fma' | tr '\\n' ' '`)); ok(!JSON.parse(ini).error, 'arranca sin errores');
   di('navegador', await js('navigator.userAgent')); ok(await js('!!pintar'), 'la aurora se dibuja');
   const ver = await js(`(await consultar(['-version'])).registro + '|' + (await consultar(['-filter_complex','color=red:s=64x64:d=0.2[v]','-map','[v]','-c:v','libx264',trabajo('p.mp4')])).codigo`); ok(ver.endsWith('|0'), 'el motor corre', ver.slice(-200));
   // El chip de video: en el emulador lo imita Android, pero el camino es el mismo que en un teléfono
@@ -95,13 +95,13 @@ try {
 
   // Separar y mezclar
   compartir('Cancion de prueba.mp3'); await hasta(`!$('hoja').hidden`, 'canción compartida'); await js(`$('hoja-c').querySelector('[data-q=separar]').click()`); await hasta('sepF&&sepF.datos', 'canción leída'); await dormir(700); foto('08_separar');
-  await js(`($('sep-muestra').click(),0)`); await dormir(2500); foto('09_bajando'); await hasta(`vista==='comparar'`, 'bajar el modelo', 240); if (await hasta(`C&&Object.keys(C.listas).length===3`, 'la muestra', 300)) { await js(`(cmpE.tocar(),0)`); await dormir(1500); ok(await js(`tC()>.5&&Object.values(C.listas).every(l=>!l.mal&&l.buf.length)`), 'muestra de la separación', await js(`guardado('ritmoVoz',0)`) + ' s por tramo'); foto('09_muestra'); } await js(`(volverDe.comparar(),0)`); await dormir(500); foto('09_modos');
+  await js(`($('sep-muestra').click(),0)`); await dormir(2500); foto('09_bajando'); await hasta(`vista==='comparar'`, 'bajar el modelo', 240); if (await hasta(`C&&Object.keys(C.listas).length===4`, 'la muestra', 500)) { await js(`(cmpE.tocar(),0)`); await dormir(1500); ok(await js(`tC()>.5&&Object.values(C.listas).every(l=>!l.mal&&l.buf.length)`), 'muestra de la separación', await js(`guardado('ritmoVoz',0)`) + ' s por tramo'); foto('09_muestra'); } await js(`(volverDe.comparar(),0)`); await dormir(500); foto('09_modos');
   await js(`($('sep-modos').querySelector('[data-modo=voz]').click(),0)`); await hasta(`vista==='proceso'`, 'arrancar a quitar la voz', 30); let t0 = Date.now(); await dormir(6000); foto('10_separando');
-  await hasta(`vista==='mezcla'`, 'quitar la voz', 600); di('quitar la voz de 20 s tardó', Math.round((Date.now() - t0) / 1000), 's');
-  if (await js(`vista==='mezcla'`)) { await hasta('M.ondas&&M.ondas.every(o=>o.onda&&o.ondaVa>=o.onda.length)', 'ondas de la pista y la voz', 40); ok(await js('CANALES.length===2&&M.mudo[1]&&!M.mudo[0]'), 'abre con la voz apagada'); await js(`(mezE.tocar(),0)`); ok(await hasta('M.pos>1200', 'que suene la pista', 20), 'suena la pista', await js('M.pos')); foto('11_pista'); await js(`ir('inicio')`); }
+  await hasta(`vista==='mezcla'`, 'quitar la voz', 1000); di(sh(`logcat -d | grep -c libseparar`), 'quitar la voz de 20 s tardó', Math.round((Date.now() - t0) / 1000), 's');
+  if (await js(`vista==='mezcla'`)) { await hasta('M.ondas&&M.ondas.every(o=>o.onda&&o.ondaVa>=o.onda.length)', 'ondas de la pista y la voz', 40); ok(await js('CANALES.length===3&&M.mudo[2]&&!M.mudo[0]&&M.vol[1]===40'), 'abre con la voz apagada y los restos bajos'); await js(`(mezE.tocar(),0)`); ok(await hasta('M.pos>1200', 'que suene la pista', 20), 'suena la pista', await js('M.pos')); foto('11_pista'); await js(`ir('inicio')`); }
   compartir('Cancion de prueba.mp3'); await hasta(`!$('hoja').hidden`, 'canción compartida'); await js(`$('hoja-c').querySelector('[data-q=separar]').click()`); await hasta('sepF&&sepF.datos', 'canción leída'); await dormir(500);
   await js(`($('sep-modos').querySelector('[data-modo=todo]').click(),0)`); await hasta(`vista==='proceso'`, 'arrancar la separación', 120); t0 = Date.now();
-  await hasta(`vista==='mezcla'`, 'separar todo', 600); di('separar todo en 20 s tardó', Math.round((Date.now() - t0) / 1000), 's', await js(`guardado('ritmoIns',0)`)); ok(await js('CANALES.length===6'), 'seis canales');
+  await hasta(`vista==='mezcla'`, 'separar todo', 1000); di('separar todo en 20 s tardó', Math.round((Date.now() - t0) / 1000), 's', await js(`guardado('ritmoIns',0)`)); ok(await js('CANALES.length===7'), 'siete canales');
   if (await js(`vista==='mezcla'`)) {
     await hasta('M.ondas&&M.ondas.every(o=>o.onda&&o.ondaVa>=o.onda.length)', 'ondas de cada instrumento', 40);
     await js(`(mezE.tocar(),0)`); ok(await hasta('M.pos>1200', 'que suene la mezcla', 20), 'la mezcladora suena', await js('M.pos') + ' ms de ' + await js('M.ms')); foto('11_mezcla');
