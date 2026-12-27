@@ -1,6 +1,7 @@
 // Piezas comunes del separador: hilos, archivo de pesos y transformada de Fourier. Todo propio, sin bibliotecas ajenas.
 #pragma once
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <condition_variable>
 #include <cstdint>
@@ -120,4 +121,4 @@ struct Red {
     virtual void correr(const float *const x[2], float *const *y, Equipo &q) = 0; // y[pista * 2 + canal], N muestras cada uno; escribe encima
 };
 typedef Red *(*Fabrica)(const Pesos &, Equipo &);
-struct Juego { const char *nombre; bool (*sirve)(); Fabrica voces, instrumentos; };
+struct Juego { const char *nombre; bool (*sirve)(); Fabrica voces, instrumentos; void (*banco)(); };

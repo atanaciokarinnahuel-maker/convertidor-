@@ -5,7 +5,7 @@ struct Voces : Red {
     struct Capa { Bloque<float> ga, gf, sesgo; Lineal qkv, puerta, sal, f1, f2; };
     std::vector<Capa> capa; std::vector<std::vector<int>> franja; std::vector<Lineal> entra, m1, m2; std::vector<Bloque<float>> gent;
     Bloque<float> gfin, x, esp, giros; std::vector<float> veces, frec; Bloque<C> cua; Fourier F4;
-    struct Taller { Bloque<E> nx, qkv, q, k, v, tk, gt, s, o, y, h; Bloque<float> masc, en; Bloque<C> tr; }; std::vector<Taller> taller;
+    struct Taller { Bloque<E> nx, qkv, q, k, v, tk, gt, s, o, y, h; Bloque<float> masc, en; double r[8] = {0}; }; std::vector<Taller> taller;
 
     Voces(const Pesos &w, Equipo &eq) : F4(w.entero("fft")) {
         FR = w.entero("franjas"); D = w.entero("ancho"); H = w.entero("cabezas"); DH = w.entero("cabeza"); capas = 2 * w.entero("capas"); nfft = w.entero("fft"); salto = w.entero("salto");
@@ -68,9 +68,10 @@ struct Voces : Red {
         norma(a, c.gf, D, w.nx); c.f1.corre(w.nx, w.h); cada(w.h.p, w.h.p, c.f1.sal * NR, [](F v) { return gelu(v); }); c.f2.corre(w.h, w.y); suma(a, w.y, D);
     }
 
+    static double reloj() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
     // Una franja: cada momento atiende a todos los momentos
     void tiempo(const Capa &c, int f, Taller &w) const {
-        const int TP = P * NR, GD = DH / MR, GT = NR / MR, ag = c.puerta.alto(); float *a = x.p + (size_t)f * P * D * NR; F co[64], se[64];
+        const int TP = P * NR, GD = DH / MR, GT = NR / MR, ag = c.puerta.alto(); float *a = x.p + (size_t)f * P * D * NR; F co[64], se[64]; double z0 = reloj(), z1;
         for (int p = 0; p < P; p++) {
             norma(a + (size_t)p * D * NR, c.ga, D, w.nx); c.qkv.corre(w.nx, w.qkv); E *g = w.gt.p + (size_t)p * ag * NR; c.puerta.corre(w.nx, g); cada(g, g, H * NR, [](F v) { return sigmoide(v); });
             for (int i = 0; i < NR; i += LF) {
@@ -86,7 +87,7 @@ struct Voces : Red {
                 }
             }
         }
-        const float esc = 1.f / sqrtf((float)DH);
+        const float esc = 1.f / sqrtf((float)DH); z1 = reloj(); w.r[0] += z1 - z0; z0 = z1;
         for (int p = 0; p < P; p++) {
             for (int h = 0; h < H; h++) {
                 const E *q = w.q.p + ((size_t)h * P + p) * DQ * NR, *k = w.k.p + (size_t)h * P * DQ * NR;
@@ -94,19 +95,21 @@ struct Voces : Red {
                 reparto(w.s, T, esc);
                 for (int d = 0; d < GD; d++) nucleo(T, w.v.p + ((size_t)h * GD + d) * TP * MR, w.s, w.o.p + (size_t)(h * DH + d * MR) * NR);
             }
-            cierra(c, a + (size_t)p * D * NR, w.gt.p + (size_t)p * ag * NR, w);
+            z1 = reloj(); w.r[1] += z1 - z0; z0 = z1;
+            cierra(c, a + (size_t)p * D * NR, w.gt.p + (size_t)p * ag * NR, w); z1 = reloj(); w.r[2] += z1 - z0; z0 = z1;
         }
     }
 
     // NR momentos: en cada uno, cada franja atiende a todas las franjas
     void ancho(const Capa &c, int p, Taller &w) const {
-        const int ag = c.puerta.alto(); F co[64], se[64]; const float esc = 1.f / sqrtf((float)DH);
+        const int ag = c.puerta.alto(); F co[64], se[64]; const float esc = 1.f / sqrtf((float)DH); double z0 = reloj(), z1;
         for (int f = 0; f < FR; f++) {
             norma(x.p + ((size_t)f * P + p) * D * NR, c.ga, D, w.nx); c.qkv.corre(w.nx, w.qkv); E *g = w.gt.p + (size_t)f * ag * NR; c.puerta.corre(w.nx, g); cada(g, g, H * NR, [](F v) { return sigmoide(v); });
             for (int j = 0; j < J; j++) { const float *z = giros.p + ((size_t)f * J + j) * 2; co[j] = todo(z[0]); se[j] = todo(z[1]); }
             for (int i = 0; i < NR; i += LF) ubica(c, w.qkv, co, se, i, w.q.p + (size_t)f * DQ * NR, (size_t)FR * DQ * NR, w.k.p + (size_t)f * DQ * NR, (size_t)FR * DQ * NR);
             for (int h = 0; h < H; h++) memcpy(w.v.p + ((size_t)h * FR + f) * DH * NR, w.qkv.p + (size_t)(2 * H + h) * DH * NR, (size_t)DH * NR * sizeof(E));
         }
+        z1 = reloj(); w.r[3] += z1 - z0; z0 = z1;
         for (int f = 0; f < FR; f++) {
             for (int h = 0; h < H; h++) {
                 const E *q = w.q.p + ((size_t)h * FR + f) * DQ * NR, *k = w.k.p + (size_t)h * FR * DQ * NR, *v = w.v.p + (size_t)h * FR * DH * NR;
@@ -114,7 +117,8 @@ struct Voces : Red {
                 reparto(w.s, FR, esc);
                 for (int i = 0; i < NR; i += LE) for (int d = 0; d < DH; d += 8) mezcla(FR, w.s.p + i, v + (size_t)d * NR + i, (size_t)DH * NR, w.o.p + (size_t)(h * DH + d) * NR + i);
             }
-            cierra(c, x.p + ((size_t)f * P + p) * D * NR, w.gt.p + (size_t)f * ag * NR, w);
+            z1 = reloj(); w.r[4] += z1 - z0; z0 = z1;
+            cierra(c, x.p + ((size_t)f * P + p) * D * NR, w.gt.p + (size_t)f * ag * NR, w); z1 = reloj(); w.r[5] += z1 - z0; z0 = z1;
         }
     }
 
@@ -141,6 +145,7 @@ struct Voces : Red {
             eq.reparte(FR, [&](int f, int yo) { tiempo(capa[i], f, taller[yo]); });
             eq.reparte(P, [&](int p, int yo) { ancho(capa[i + 1], p, taller[yo]); });
         }
+        if (getenv("PERFIL")) { double r[6] = {0}; for (auto &t : taller) for (int i = 0; i < 6; i++) { r[i] += t.r[i]; t.r[i] = 0; } printf("tiempo: prepara %.2f atiende %.2f denso %.2f | ancho: prepara %.2f atiende %.2f denso %.2f\n", r[0], r[1], r[2], r[3], r[4], r[5]); }
         for (int st = 0; st < pistas; st++) {
             eq.reparte(P, [&](int p, int yo) { // salida: qué parte de cada frecuencia es la voz
                 Taller &w = taller[yo]; w.masc.pide((size_t)bins * 4 * NR); memset(w.masc.p, 0, (size_t)bins * 4 * NR * 4);

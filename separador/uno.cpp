@@ -9,7 +9,7 @@ extern const Juego J512, J256, J128;
 #define ELEGIDO (!strcmp(v[4], "512") ? &J512 : !strcmp(v[4], "256") ? &J256 : &J128)
 #endif
 int main(int n, char **v) {
-    const Juego *j = ELEGIDO; if (!j->sirve()) return 9; Equipo e(atoi(v[5]));
+    const Juego *j = ELEGIDO; if (!j->sirve()) return 9; if (!strcmp(v[1], "banco")) { j->banco(); return 0; } Equipo e(atoi(v[5]));
     auto ya = [] { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
     double t = ya(); Pesos p; if (!p.abrir(v[1])) { puts(p.falla.c_str()); return 1; } Red *r = (n > 6 ? j->instrumentos : j->voces)(p, e); printf("%s abrir %.2f s, N %d\n", j->nombre, ya() - t, r->N);
     std::vector<float> a(r->N * 2), l(r->N), d(r->N); FILE *f = fopen(v[2], "rb"); if (fread(a.data(), 4, a.size(), f) == 0) return 2; fclose(f); for (int i = 0; i < r->N; i++) { l[i] = a[2 * i]; d[i] = a[2 * i + 1]; }

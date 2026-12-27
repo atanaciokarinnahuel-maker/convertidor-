@@ -27,4 +27,6 @@ namespace {
 #include "cuentas.inl"
 #include "puntos.inl"
 #include "voces.inl"
+#include "instrumentos.inl"
+#include "banco.inl"
 }

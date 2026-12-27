@@ -1,0 +1,8 @@
+// Mediciones por dentro: solo para afinar el motor
+static double ahora() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+static void banco() {
+    Bloque<E> a(2048 * 64), b(2048 * 64), y(64 * 64); for (int i = 0; i < 2048 * 64; i++) { a[i] = (E)(.001f * (i % 97)); b[i] = (E)(.001f * (i % 89)); }
+    for (int K : {64, 128, 256, 512, 1024, 1152}) { double m = 1e9; const int v = 40000000 / (K * NR * MR / 8); for (int q = 0; q < 5; q++) { double t = ahora(); for (int i = 0; i < v; i++) { nucleo(K, a, b, y); __asm__ volatile("" ::: "memory"); } m = std::min(m, ahora() - t); } printf("nucleo K=%d: %.1f GMAC/s\n", K, (double)v * K * NR * MR / m * 1e-9); }
+    { Bloque<E> s(1152 * NR); double m = 1e9; for (int q = 0; q < 5; q++) { for (int i = 0; i < 1152 * NR; i++) s[i] = (E)((i * 7 % 31) * .3f); double t = ahora(); for (int i = 0; i < 50; i++) { reparto(s, 1152, .125f); __asm__ volatile("" ::: "memory"); } m = std::min(m, ahora() - t); } printf("softmax: %.2f ns por numero\n", m / (50. * 1152 * NR) * 1e9); }
+    { double m = 1e9; for (int q = 0; q < 5; q++) { double t = ahora(); for (int i = 0; i < 100; i++) { cada(y.p, a.p, 64 * NR, [](F v) { return gelu(v); }); __asm__ volatile("" ::: "memory"); } m = std::min(m, ahora() - t); } printf("gelu: %.2f ns\n", m / (100. * 64 * NR) * 1e9); m = 1e9; for (int q = 0; q < 5; q++) { double t = ahora(); for (int i = 0; i < 100; i++) { cada(y.p, a.p, 64 * NR, [](F v) { return masblando(v); }); __asm__ volatile("" ::: "memory"); } m = std::min(m, ahora() - t); } printf("softplus: %.2f ns\n", m / (100. * 64 * NR) * 1e9); }
+}

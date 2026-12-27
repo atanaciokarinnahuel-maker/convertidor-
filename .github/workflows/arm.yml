@@ -18,13 +18,6 @@ jobs:
           python3 -m venv v; . v/bin/activate; pip install -q numpy soundfile scipy pyyaml
           if [ ! -f polar.sep ]; then pip install -q torch --index-url https://download.pytorch.org/whl/cpu; U=https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.20/model_bs_polarformer_float16; curl -sSfLO $U.yaml; curl -sSfLO $U.ckpt; python modelo/pasar.py model_bs_polarformer_float16.yaml model_bs_polarformer_float16.ckpt polar.sep; fi
           cd separador; CC=clang++ D=/tmp/arm bash armar_arm.sh
-          cat > /tmp/p.py <<'P'
-          import subprocess, sys, numpy as np, soundfile as sf
-          sys.path.insert(0, '../oidos'); from medir import sdr, partes
-          for h in ('LI-coro-piano', 'ND-coro-arpegio', 'ER-solista-piano'):
-              x, v, m = (sf.read(f'../himnos/{h}/{n}.wav', dtype='float32')[0] for n in ('mezcla', 'voz', 'pista')); x.tofile('/tmp/x.f32'); r = {}
-              for t in ('32', '16'):
-                  print(subprocess.run(['./uno_arm', '../polar.sep', '/tmp/x.f32', '/tmp/y.f32', t, '4'], capture_output=True, text=True).stdout.replace('\n', '  '), flush=True); r[t] = np.fromfile('/tmp/y.f32', np.float32).reshape(2, -1).T
-              n = len(r['16']); f = lambda a, b: 10 * np.log10((a ** 2).sum() / ((a - b) ** 2).sum()); print(h, 'parecido 16/32: %.1f dB' % f(r['32'], r['16']), *('%s: voz %.2f pista %.2f queda %.1f daño %.1f' % (t, sdr(v[:n], r[t]), sdr(m[:n], x[:n] - r[t]), *partes(x[:n] - r[t], m[:n], v[:n])) for t in r), flush=True)
-          P
-          python /tmp/p.py
+          ./uno_arm banco x x 16 1; ./uno_arm banco x x 32 1
+          python -c "import soundfile as sf; sf.read('../himnos/LI-coro-piano/mezcla.wav', dtype='float32')[0].tofile('/tmp/x.f32')"
+          PERFIL=1 ./uno_arm ../polar.sep /tmp/x.f32 /tmp/y.f32 16 4; PERFIL=1 ./uno_arm ../polar.sep /tmp/x.f32 /tmp/y.f32 16 1
