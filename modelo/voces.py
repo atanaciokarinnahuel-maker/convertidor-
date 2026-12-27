@@ -1,4 +1,4 @@
-# Pasa un modelo "RoFormer" de voces al formato propio. uso: pasar.py config.yaml pesos.ckpt salida.sep
+# Pasa a nuestro formato lo que aprendió un modelo "RoFormer" de voces. uso: voces.py config.yaml pesos.ckpt salida.sep
 import struct, sys, numpy as np, torch, yaml
 class Y(yaml.SafeLoader): pass
 Y.add_constructor('tag:yaml.org,2002:python/tuple', lambda l, n: tuple(l.construct_sequence(n)))

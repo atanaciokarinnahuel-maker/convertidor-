@@ -86,6 +86,10 @@ struct Pasada {
     }
 };
 
+static Red *carga(const char *ruta, Fabrica f, Equipo &eq) { // el archivo se suelta apenas la red copió lo que necesita
+    Pesos w; if (!w.abrir(ruta)) corta(5, "Lo que aprendió el separador: ", w.falla.c_str()); return f(w, eq);
+}
+
 int main(int n, char **v) {
     if (n < 7) corta(2, "uso: separar entrada.f32 carpeta voz|todo normal|maxima voces.sep instrumentos.sep [notas] [hilos]");
     const bool todo = !strcmp(v[3], "todo"), maxima = !strcmp(v[4], "maxima"); const std::string dir = std::string(v[2]) + "/", nota = n > 7 && strcmp(v[7], "-") ? v[7] : ""; const int fijo = n > 8 ? atoi(v[8]) : 0;
@@ -94,13 +98,12 @@ int main(int n, char **v) {
     const char *so = getenv("SOLAPE"); const double pisa = so ? atof(so) : maxima ? .5 : .25; const std::string medio = dir + "pista.f32";
     printf("etapa=voz\n");
     {
-        Pesos w; if (!w.abrir(v[5])) corta(5, "Los datos para reconocer voces: ", w.falla.c_str()); std::unique_ptr<Red> red(j->voces(w, eq)); Pasada p(eq, red.get(), nota.empty() ? nota : nota + ".voz", fijo, cand); Entrada en(v[1]);
+        std::unique_ptr<Red> red(carga(v[5], j->voces, eq)); Pasada p(eq, red.get(), nota.empty() ? nota : nota + ".voz", fijo, cand); Entrada en(v[1]);
         Salida voz(dir + "voz.wav", true), pista(todo ? medio : dir + "pista.wav", !todo); std::vector<float> l(red->N), r(red->N);
         p.recorre("voz", en, pisa, 0, todo ? .85 : 1, maxima, [&](int64_t desde, int c, float *const *s) { en.lee(desde, c, l.data(), r.data()); voz.pone(s[0], s[1], c); for (int i = 0; i < c; i++) { l[i] -= s[0][i]; r[i] -= s[1][i]; } pista.pone(l.data(), r.data(), c); });
     }
     if (todo) {
-        printf("etapa=instrumentos\n"); Pesos w; if (!w.abrir(v[6])) corta(5, "Los datos para reconocer instrumentos: ", w.falla.c_str());
-        std::unique_ptr<Red> red(j->instrumentos(w, eq)); Pasada p(eq, red.get(), nota.empty() ? nota : nota + ".ins", fijo, cand); Entrada en(medio.c_str());
+        printf("etapa=instrumentos\n"); std::unique_ptr<Red> red(carga(v[6], j->instrumentos, eq)); Pasada p(eq, red.get(), nota.empty() ? nota : nota + ".ins", fijo, cand); Entrada en(medio.c_str());
         const char *nom[6] = {"bateria", "bajo", "otros", nullptr, "guitarra", "piano"}; std::unique_ptr<Salida> sal[6]; for (int i = 0; i < 6; i++) if (nom[i]) sal[i].reset(new Salida(dir + nom[i] + ".wav", true)); std::vector<float> l(red->N), r(red->N);
         p.recorre("instrumentos", en, maxima ? .5 : .15, .85, 1, false, [&](int64_t desde, int c, float *const *s) {
             en.lee(desde, c, l.data(), r.data()); for (int k : {0, 1, 4, 5}) { sal[k]->pone(s[2 * k], s[2 * k + 1], c); for (int i = 0; i < c; i++) { l[i] -= s[2 * k][i]; r[i] -= s[2 * k + 1][i]; } }

@@ -1,9 +1,9 @@
-# Prepara el modelo que separa instrumentos y lo publica una sola vez. La app lo baja de ahí.
-# modelo-1: exportado del original de Meta (ONNX). modelo-2: el mismo, aligerado y pasado a MNN, el doble de rápido.
+# Prepara lo que el separador aprendió y lo publica una sola vez. La app lo baja de ahí la primera vez que se usa.
+# modelo-1 y modelo-2 son de las versiones 2.0 y 2.1. modelo-3 es el formato del motor propio (carpeta separador/).
 name: Modelo de separación
 on:
   push:
-    paths: ['modelo/exportar.py', 'modelo/aligerar.py', '.github/workflows/modelo.yml']
+    paths: ['modelo/**', '.github/workflows/modelo.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,22 +16,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
-      - name: Exportar el original, si todavía no está
+      - name: Bajar los originales y pasarlos a nuestro formato
         run: |
-          if gh release download modelo-1 -p separador-6.onnx 2>/dev/null; then echo "Ya estaba exportado"; else
-            pip install -q torch==2.4.1 torchaudio==2.4.1 --index-url https://download.pytorch.org/whl/cpu
-            pip install -q demucs==4.0.1 "demucs-onnx[export]==0.3.5" onnx onnxruntime==1.22.0 soundfile "numpy<2"
-            python modelo/exportar.py separador-6.onnx 2>&1 | tee informe.txt
-            gh release create modelo-1 --prerelease --title "Modelo de separación 1" --notes "Modelo HT-Demucs de 6 pistas de Meta (licencia MIT), en formato ONNX."
-            gh release upload modelo-1 separador-6.onnx informe.txt --clobber
-          fi
-      - name: Aligerar, pasar a MNN y comprobar que dé lo mismo
+          pip install -q torch==2.4.1 torchaudio==2.4.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q demucs==4.0.1 "numpy<2" pyyaml librosa einops beartype packaging rotary-embedding-torch PoPE-pytorch
+          mkdir p; U=https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.20/model_bs_polarformer_float16
+          curl -sSfL -o p/voces.yaml $U.yaml; curl -sSfL -o p/voces.ckpt $U.ckpt
+          python modelo/voces.py p/voces.yaml p/voces.ckpt p/voces.sep; python modelo/instrumentos.py p/instrumentos.sep; ls -l p; sha256sum p/*.sep
+      - name: Comprobar que el motor propio dé lo mismo que los originales
         run: |
-          python -m venv v && . v/bin/activate && pip install -q MNN==3.6.2 onnx onnxslim onnxruntime numpy
-          python modelo/aligerar.py separador-6.onnx ligero.onnx
-          mnnconvert -f ONNX --modelFile ligero.onnx --MNNModel separador.mnn --bizCode separador --fp16 | tail -1
-          python modelo/igual.py separador-6.onnx separador.mnn; sha256sum separador.mnn; ls -l separador.mnn
+          git clone -q --depth 1 https://github.com/ZFTurbo/Music-Source-Separation-Training msst
+          (cd separador; sed -i 's/ -mavx512f/ -mavx512f/' armar.sh; bash armar.sh); python modelo/igual.py separador/uno p
       - name: Publicar
         run: |
-          if gh release view modelo-2 >/dev/null 2>&1; then echo "::notice::modelo-2 ya estaba publicado: no se cambia, porque la app comprueba su huella."; else
-            gh release create modelo-2 separador.mnn --prerelease --title "Modelo de separación 2" --notes "Modelo HT-Demucs de 6 pistas de Meta (licencia MIT), aligerado y en formato MNN. Lo baja la app sola la primera vez que separás una canción."; fi
+          if gh release view modelo-3 >/dev/null 2>&1; then echo "::notice::modelo-3 ya estaba publicado: no se cambia, porque la app comprueba su huella."; else
+            printf '%s\n' "Lo que aprendió el separador, en el formato de su motor propio. La app lo baja sola la primera vez que se usa." "" "- voces.sep: BS PolarFormer, de Roman Solovyev (ZFTurbo, MVSep), publicado en un repositorio con licencia MIT: https://github.com/ZFTurbo/Music-Source-Separation-Training" "- instrumentos.sep: HT-Demucs de 6 pistas, de Meta, licencia MIT: https://github.com/adefossez/demucs" > n.md
+            gh release create modelo-3 p/voces.sep p/instrumentos.sep --prerelease --title "Modelo de separación 3" --notes-file n.md; fi

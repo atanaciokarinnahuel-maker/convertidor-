@@ -43,9 +43,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg python3-numpy >/dev/null
           bash pruebas/medios.sh /tmp/m >/dev/null; chmod +x prueba/*
           curl -sSfL https://download.pytorch.org/torchaudio/tutorial-assets/hdemucs_mix.wav -o tema.wav
-          curl -sSfL "https://github.com/${{ github.repository }}/releases/download/modelo-1/separador-6.onnx" -o separador-6.onnx
-          python3 -m venv v && . v/bin/activate && pip install -q MNN onnxruntime numpy onnx onnxslim
-          python modelo/aligerar.py separador-6.onnx ligero.onnx >/dev/null && mnnconvert -f ONNX --modelFile ligero.onnx --MNNModel separador.mnn --bizCode s --fp16 | tail -1; ls -la separador.mnn
+          for f in voces instrumentos; do curl -sSfL "https://github.com/${{ github.repository }}/releases/download/modelo-3/$f.sep" -o $f.sep; done; ls -l *.sep
       - name: Video y audio
         run: |
           F=prueba/ffmpeg; nproc
@@ -57,10 +55,17 @@ jobs:
           exec 11<"/tmp/m/Video musical.mp4"; N="leer un archivo prestado" t $F -y -ss 5 -t 2 -fd 11 -i fd: -c:v libx264 /tmp/e.mp4
       - name: Separar
         run: |
-          F=prueba/ffmpeg; $F -y -i tema.wav -ac 2 -ar 44100 -f f32le e.f32 2>/dev/null; . v/bin/activate
-          for m in rapido maxima; do mkdir -p p-$m; /usr/bin/time -v prueba/separar separador.mnn e.f32 p-$m $m - 4 > /tmp/s.txt 2>&1 || { tail -30 /tmp/s.txt; exit 1; }; echo "::notice::separar 30 s, $m: $(grep Elapsed /tmp/s.txt | sed 's/.*: //') con $(( $(grep Maximum /tmp/s.txt | grep -o '[0-9]*$') / 1024 )) MB; $(grep tramo /tmp/s.txt | tail -1)"; done
-          rm -f h; for i in 1; do $F -y -stream_loop 1 -i tema.wav -ac 2 -ar 44100 -f f32le e2.f32 2>/dev/null; mkdir -p p2; prueba/separar separador.mnn e2.f32 p2 rapido h 2>&1 | grep -E 'tramo' ; echo "hilos elegidos: $(cat h)"; done
-          python3 modelo/parecido.py separador-6.onnx e.f32 p-rapido p-maxima
+          F=prueba/ffmpeg; $F -y -i tema.wav -ac 2 -ar 44100 -f f32le e.f32 2>/dev/null
+          for m in "voz normal" "todo normal"; do set -- $m; mkdir -p "p-$1"; /usr/bin/time -v prueba/separar e.f32 "p-$1" $1 $2 voces.sep instrumentos.sep h > /tmp/s.txt 2>&1 || { tail -30 /tmp/s.txt; exit 1; }; echo "::notice::separar $(python3 -c "import os;print(round(os.path.getsize('e.f32')/8/44100))") s, $m: $(grep Elapsed /tmp/s.txt | sed 's/.*: //') con $(( $(grep Maximum /tmp/s.txt | grep -o '[0-9]*$') / 1024 )) MB; $(grep -h ritmo /tmp/s.txt | tr '\n' ' ')"; done; head h.*
+          python3 - <<'P'
+          import numpy as np, wave
+          def lee(r): w = wave.open(r); return np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2) / 32767
+          x = np.fromfile('e.f32', np.float32).reshape(-1, 2)
+          for c, l in (('p-voz', 'voz pista'), ('p-todo', 'voz bateria bajo guitarra piano otros')):
+              s = 0
+              for n in l.split(): y = lee(f'{c}/{n}.wav'); print(c, n, y.shape, round(float(np.sqrt((y ** 2).mean())), 4)); s = s + y
+              d = 10 * np.log10((x ** 2).sum() / ((x - s) ** 2).sum()); print(c, 'la suma da la original:', round(d, 1), 'dB'); assert d > 45 and len(s) == len(x)
+          P
   publicar:
     needs: arm
     runs-on: ubuntu-24.04
