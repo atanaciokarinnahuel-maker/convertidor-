@@ -35,6 +35,17 @@ function enorme() {
   adb('push', 'construido/ini.bin', '/sdcard/Movies/Enorme.mp4'); adb('push', 'construido/cola.bin', '/data/local/tmp/cola.bin'); di('enorme:', n, 'tablas', sh('dd if=/data/local/tmp/cola.bin of=/sdcard/Movies/Enorme.mp4 bs=1048576 seek=2400 conv=notrunc 2>&1; ls -la /sdcard/Movies/Enorme.mp4').split('\n').pop());
 }
 
+async function probarBoton() {
+  // Botón Actualizar: con la publicación de verdad, haciéndole creer a la app que es vieja
+  await js(`(cerrarHoja(),ir('inicio'),A.compartirTexto('hola'),0)`); await dormir(1500); foto('14_compartir_app'); sh('input keyevent BACK'); await dormir(800);
+  await js(`($('act').click(),0)`); await hasta('!buscando', 'consultar la versión', 60); await dormir(300); foto('14_al_dia'); ok(await js('!nueva'), 'no ofrece una versión que no es más nueva', await js(`$('cartel').textContent`));
+  await js(`(arranque.version='1.0',$('act').click(),0)`); await hasta('!buscando', 'consultar la versión', 60); await dormir(700); foto('14_version_nueva');
+  if (await js('!!nueva')) {
+    ok(await js(`!!$('act-hoja')&&$('act').classList.contains('hay')`), 'ofrece la versión nueva', await js('JSON.stringify([nueva.v,nueva.url,nueva.bytes])')); await js(`($('act-ya').click(),0)`); await dormir(400); ok(await js(`fase==='permiso'`), 'primero pide el permiso'); foto('14_permiso');
+    sh(`appops set ${PK} REQUEST_INSTALL_PACKAGES allow`); await js(`(enPantalla(true),seguirActualizando(),0)`); ok(await hasta(`fase==='lista'`, 'bajar la versión nueva', 120), 'bajó y comprobó la versión nueva'); await dormir(4000); foto('14_instalar'); sh('input keyevent BACK'); await dormir(1000);
+  } else di('no se pudo consultar', await js(`$('cartel').textContent`));
+  await js(`(arranque=JSON.parse(A.inicio()),nueva=null,fase='',guardar('nueva',null),verNueva(),cerrarHoja(),0)`);
+}
 try {
   sh('settings put global hide_error_dialogs 1'); sh('settings put global window_animation_scale 0'); sh('svc power stayon true'); sh('wm dismiss-keyguard');
   di(adb('install', '-r', '-g', 'construido/Convertidor-prueba.apk'));
@@ -50,6 +61,7 @@ try {
   if (!await js(`CHIP['h264 1280x720']`)) di(await js(`(await consultar(['-v','verbose','-f','lavfi','-i','testsrc2=s=1280x720:r=30:d=0.7','-c:v','h264_mediacodec','-pix_fmt','nv12','-b:v','6000k','-g','60',trabajo('pp.mp4')])).registro.slice(-2500)`));
   di('lector', await js(`await probarLector('h264',1280,720)`), await js(`await probarLector('hevc',1280,720)`));
 
+  if (process.env.SOLO === 'version') { await probarBoton(); throw new Error('solo versión'); }
   if (process.env.SOLO === 'chip') throw new Error('solo chip');
 
   // Editor: ver, moverse, cortar, girar, texto y exportar
@@ -113,15 +125,7 @@ try {
   sh('input keyevent HOME'); await dormir(6000); di('avisos', sh(`dumpsys notification --noredact | grep -E "android.title|android.text" | head -6`)); ok(/isForeground=true/.test(sh(`dumpsys activity services ${PK}`)), 'sigue trabajando en segundo plano'); sh(`am start -n ${PK}/.Principal`); await dormir(1500); foto('13_vuelve'); await hasta(`vista==='fin'`, 'termina después de volver', 400); ok(await js('tarea.resultados[0].ok'), 'terminó en segundo plano');
   await js(`(ponerTema('violeta'),ir('inicio'),hojaAjustes())`); await dormir(1500); foto('14_ajustes');
 
-  // Botón Actualizar: con la publicación de verdad, haciéndole creer a la app que es vieja
-  await js(`(cerrarHoja(),ir('inicio'),A.compartirTexto('hola'),0)`); await dormir(1500); foto('14_compartir_app'); sh('input keyevent BACK'); await dormir(800);
-  await js(`($('act').click(),0)`); await hasta('!buscando', 'consultar la versión', 60); await dormir(300); foto('14_al_dia'); ok(await js('!nueva'), 'no ofrece una versión que no es más nueva', await js(`$('cartel').textContent`));
-  await js(`(arranque.version='1.0',$('act').click(),0)`); await hasta('!buscando', 'consultar la versión', 60); await dormir(700); foto('14_version_nueva');
-  if (await js('!!nueva')) {
-    ok(await js(`!!$('act-hoja')&&$('act').classList.contains('hay')`), 'ofrece la versión nueva', await js('JSON.stringify([nueva.v,nueva.url,nueva.bytes])')); await js(`($('act-ya').click(),0)`); await dormir(400); ok(await js(`fase==='permiso'`), 'primero pide el permiso'); foto('14_permiso');
-    sh(`appops set ${PK} REQUEST_INSTALL_PACKAGES allow`); await js(`(enPantalla(true),seguirActualizando(),0)`); ok(await hasta(`fase==='lista'`, 'bajar la versión nueva', 120), 'bajó y comprobó la versión nueva'); await dormir(4000); foto('14_instalar'); sh('input keyevent BACK'); await dormir(1000);
-  } else di('no se pudo consultar', await js(`$('cartel').textContent`));
-  await js(`(arranque=JSON.parse(A.inicio()),nueva=null,fase='',guardar('nueva',null),verNueva(),cerrarHoja(),0)`);
+  await probarBoton();
 
   // Actualización: la app instala un APK encima de sí misma
   await js(`(cerrarHoja(),0)`); adb('push', 'construido/Convertidor-prueba.apk', '/data/local/tmp/nueva.apk'); sh('chmod 644 /data/local/tmp/nueva.apk'); di(sh(`run-as ${PK} cp /data/local/tmp/nueva.apk no_backup/trabajo/version_nueva.apk`)); sh(`appops set ${PK} REQUEST_INSTALL_PACKAGES allow`);
