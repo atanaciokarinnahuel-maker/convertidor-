@@ -109,7 +109,7 @@ function armarVideo(pr, medios, sal, s, capas) {
   }
   const van = cv => [...ent, '-filter_complex', g.join(';'), '-map', `[${nv}]`, '-map', `[${na}]`, ...base, ...cv, ...codecAudio(fmt, sal.cal === 'original' ? 'alta' : sal.cal, ka, true), '-r', String(fps), s];
   const ch = sal.peso ? null : codecChip(fmt, sal.cal, { w: W, h: H, fps, modo: sal.chip });
-  return { largo: dur, W, H, fps, intentos: [...(ch ? [[van(ch)]] : []), [van(codecVideo(fmt, sal.cal, kv))]] };
+  return { largo: dur, W, H, fps, borrar: ch && fmt === 'mkv' ? [s.replace(/\.mkv$/, '_chip.mp4')] : [], intentos: [...(ch ? [pasosChip(fmt, van(ch))] : []), [van(codecVideo(fmt, sal.cal, kv))]] };
 }
 
 // El mismo proyecto, pero solo desde t0 hasta t1: para hacer una muestra sin exportar todo

@@ -50,15 +50,7 @@ try {
   if (!await js(`CHIP['h264 1280x720']`)) di(await js(`(await consultar(['-v','verbose','-f','lavfi','-i','testsrc2=s=1280x720:r=30:d=0.7','-c:v','h264_mediacodec','-pix_fmt','nv12','-b:v','6000k','-g','60',trabajo('pp.mp4')])).registro.slice(-2500)`));
   di('lector', await js(`await probarLector('h264',1280,720)`), await js(`await probarLector('hevc',1280,720)`));
 
-  if (process.env.SOLO === 'chip') {
-    const V = { 'h264 crudo': ['-pix_fmt', 'nv12', '-f', 'h264'], 'crudo yuv420p': ['-pix_fmt', 'yuv420p', '-f', 'h264'], 'ts': ['-pix_fmt', 'nv12', '-f', 'mpegts'], 'mp4': ['-pix_fmt', 'nv12', '-f', 'mp4'], 'mp4 async': ['-ndk_async', '1', '-pix_fmt', 'nv12', '-f', 'mp4'], 'crudo async': ['-ndk_async', '1', '-pix_fmt', 'nv12', '-f', 'h264'], 'crudo vbr': ['-pix_fmt', 'nv12', '-bitrate_mode', 'vbr', '-f', 'h264'], 'crudo high': ['-pix_fmt', 'nv12', '-profile:v', 'high', '-f', 'h264'], 'crudo base': ['-pix_fmt', 'nv12', '-profile:v', 'baseline', '-level', '4.0', '-f', 'h264'] };
-    for (const [n, o] of Object.entries(V)) {
-      sh('logcat -c'); const r = await js(`await consultar(['-v','debug','-f','lavfi','-i','testsrc2=s=1280x720:r=30:d=1','-c:v','h264_mediacodec','-b:v','4000k','-g','60',...${JSON.stringify(o)},trabajo('v.bin')])`);
-      di('====', n, 'código', r.codigo, 'bytes', await js(`A.bytes('v.bin')`), (/(\d+) frames encoded; (\d+) packets/.exec(r.registro) || [])[0]); di(r.registro.split('\n').filter(l => /mediacodec/i.test(l) && !/thread|Task/.test(l)).slice(0, 14).join('\n').slice(0, 1500));
-      di(sh(`logcat -d | grep -E "C2Soft|CCodec|MediaCodec|Codec2|ResourceManager" | grep -vE "CCodecConfig|int32_t|string|Rect|AMessage|: }" | head -45`).slice(0, 5000));
-    }
-    throw new Error('solo chip');
-  }
+  if (process.env.SOLO === 'chip') throw new Error('solo chip');
 
   // Editor: ver, moverse, cortar, girar, texto y exportar
   di(compartir('Tres colores.mp4')); await hasta(`!$('hoja').hidden && mediosTodos && Object.values(mediosTodos).some(f=>f.datos)`, 'archivo compartido'); foto('02_compartido');
