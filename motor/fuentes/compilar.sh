@@ -11,15 +11,16 @@ if [ $ABI = arm64-v8a ]; then T=aarch64-linux-android; ARCH=aarch64; else T=x86_
 export CC=$TC/bin/$T$API-clang CXX=$TC/bin/$T$API-clang++ AR=$TC/bin/llvm-ar RANLIB=$TC/bin/llvm-ranlib NM=$TC/bin/llvm-nm STRIP=$TC/bin/llvm-strip
 export CFLAGS="-O3 -fPIC" CXXFLAGS="-O3 -fPIC" PKG_CONFIG_PATH=$P/lib/pkgconfig PKG_CONFIG_LIBDIR=$P/lib/pkgconfig
 paso() { echo "== $1 $(date +%T)"; }
-corre() { local n=$1; shift; "$@" > "$LOG/$n.txt" 2>&1 || { echo "::error::Falló $n"; grep -m12 -iE "error|undefined" "$LOG/$n.txt" || true; tail -25 "$LOG/$n.txt"; exit 1; }; }
+# Cada parte se compila una sola vez: si ya está hecha (por ejemplo, guardada de una corrida anterior) se saltea
+corre() { local n=$1; shift; [ -f "$LOG/$n.listo" ] && { echo "   $n ya estaba"; return 0; }; "$@" > "$LOG/$n.txt" 2>&1 || { echo "::error::Falló $n"; grep -m12 -iE "error|undefined" "$LOG/$n.txt" || true; tail -25 "$LOG/$n.txt"; exit 1; }; case $n in separar|estatico2|puente) ;; *) touch "$LOG/$n.listo";; esac; }
 
 paso fuentes
 cd "$S"
 if [ ! -d lame-3.100 ]; then
   apt-get source -qq --download-only libogg libvorbis lame opus x264 x265 dav1d libvpx zimg rubberband > "$LOG/fuentes.txt" 2>&1 || { tail "$LOG/fuentes.txt"; exit 1; }
   for d in *.dsc; do dpkg-source --no-check -x "$d" >/dev/null 2>&1 || true; done
-  git clone -q --depth 1 --branch $FFMPEG https://github.com/FFmpeg/FFmpeg ffmpeg
-  git clone -q --depth 1 --branch $MNN https://github.com/alibaba/MNN mnn
+  git -c advice.detachedHead=false clone -q --depth 1 --branch $FFMPEG https://github.com/FFmpeg/FFmpeg ffmpeg
+  git -c advice.detachedHead=false clone -q --depth 1 --branch $MNN https://github.com/alibaba/MNN mnn
 fi
 ls -d */ | tr '\n' ' '; echo
 H="--host=$T --prefix=$P --disable-shared --enable-static"
@@ -65,8 +66,8 @@ corre ffmpeg-conf ./configure --target-os=android --enable-cross-compile --arch=
   --enable-libx264 --enable-libx265 --enable-librubberband --enable-libmp3lame --enable-libopus --enable-libvorbis --enable-libvpx --enable-libdav1d --enable-libzimg \
   --extra-cflags="-I$P/include -O3" --extra-ldflags="-L$P/lib -static-libstdc++ -Wl,-z,max-page-size=16384" --extra-libs="-lm"
 corre ffmpeg make -j$J ffmpeg
-mkdir -p "$RAIZ/salida"; $STRIP ffmpeg -o "$RAIZ/salida/libffmpeg.so"
-grep -E "mediacodec" ffbuild/config.mak | grep -c '^CONFIG' || true
+mkdir -p "$RAIZ/salida"; [ -f "$RAIZ/salida/libffmpeg.so" ] || $STRIP ffmpeg -o "$RAIZ/salida/libffmpeg.so"
+grep -c '^CONFIG_.*MEDIACODEC.*=yes' ffbuild/config.mak || true
 
 paso mnn
 MN="-DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake -DANDROID_ABI=$ABI -DANDROID_PLATFORM=android-$API -DANDROID_STL=c++_static -DCMAKE_BUILD_TYPE=Release"
@@ -81,7 +82,8 @@ if [ $ABI = arm64-v8a ]; then
   paso copias; mkdir -p "$RAIZ/hueco" "$RAIZ/prueba"; cd "$S/ffmpeg"
   { echo '#include <stddef.h>'; for f in $($NM -u libavcodec/libavcodec.a libavutil/libavutil.a fftools/*.o fftools/*/*.o libavformat/libavformat.a 2>/dev/null | grep -oE '(AMedia|ANative|AImage|ASurface|__android_log)[A-Za-z_]*' | sort -u); do echo "__attribute__((weak)) void *$f(void) { return NULL; }"; done; } > "$RAIZ/hueco/h.c"
   $CC -O1 -w -c "$RAIZ/hueco/h.c" -o "$RAIZ/hueco/h.o"; for l in mediandk android log; do $AR rcs "$RAIZ/hueco/lib$l.a" "$RAIZ/hueco/h.o"; done
-  rm -f ffmpeg ffmpeg_g; corre estatico make ffmpeg LDEXEFLAGS="-static -L$RAIZ/hueco"; $STRIP ffmpeg -o "$RAIZ/prueba/ffmpeg"
+  [ -f "$LOG/estatico.listo" ] || rm -f ffmpeg ffmpeg_g
+  corre estatico make ffmpeg LDEXEFLAGS="-static -L$RAIZ/hueco"; [ -f "$RAIZ/prueba/ffmpeg" ] || $STRIP ffmpeg -o "$RAIZ/prueba/ffmpeg"
   corre estatico2 separar -static -L"$RAIZ/hueco" -llog -o "$RAIZ/prueba/separar"
 fi
 ls -la "$RAIZ"/salida "$RAIZ"/prueba 2>/dev/null; paso fin

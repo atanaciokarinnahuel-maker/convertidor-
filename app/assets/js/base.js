@@ -20,6 +20,7 @@ let vista = 'inicio', arranque = {}, avance = 0, pedidos = {}, turno = 0;
 
 // ---------- utilidades ----------
 const peso = b => b < 0 || b == null ? '' : b < 1e6 ? Math.max(1, Math.round(b / 1e3)) + ' KB' : b < 1e9 ? (b / 1e6).toFixed(b < 1e7 ? 1 : 0).replace('.', ',') + ' MB' : (b / 1e9).toFixed(2).replace('.', ',') + ' GB';
+const horaFina = s => { s = Math.max(0, s); const c = Math.floor(s * 100 + .5), m = Math.floor(c / 6000), h = Math.floor(m / 60), r = c % 6000; return (h ? h + ':' + String(m % 60).padStart(2, '0') : m) + ':' + String(Math.floor(r / 100)).padStart(2, '0') + ',' + String(r % 100).padStart(2, '0'); };
 function hora(s, dec) {
   s = Math.max(0, s); if (!dec) s = Math.round(s); else s = Math.round(s * 10) / 10;
   const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s - h * 3600 - m * 60;
@@ -33,6 +34,7 @@ function deHora(t) {
 const sinExt = n => n.replace(/\.[^.\/]{1,5}$/, '');
 const limpio = n => (sinExt(n).replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim() || 'archivo').slice(0, 110);
 let cartelT; function cartel(t) { const c = $('cartel'); c.textContent = t; c.classList.add('ver'); clearTimeout(cartelT); cartelT = setTimeout(() => c.classList.remove('ver'), 2800); }
+// args: lista para ffmpeg o {prog, args}. atar recibe la ficha, para poder cortarlo con A.dejarConsulta
 function consultar(args, atar) { return new Promise(ok => { const k = 'q' + (++turno); if (atar) atar(k); pedidos[k] = ok; A.consultar(k, JSON.stringify(args)); }); }
 const trabajo = n => arranque.trabajo + '/' + n;
 const enWeb = n => '/trabajo/' + n;
@@ -58,12 +60,12 @@ const oidos = {};
 function oir(tipo, fn) { (oidos[tipo] = oidos[tipo] || []).push(fn); }
 function nativo(tipo, datos) { for (const f of oidos[tipo] || []) f(datos); }
 oir('consulta', d => { const p = pedidos[d.ficha]; delete pedidos[d.ficha]; if (p) p(d); });
-oir('problema', d => cartel({ imagen: 'No se pudo abrir esa imagen', compartir: 'No se pudo compartir', abrir: 'No hay una app para abrirlo', mezcla: 'No se pudo reproducir la mezcla' }[d.donde] || 'Algo falló: ' + d.detalle));
+oir('problema', d => cartel({ imagen: 'No se pudo abrir esa imagen', compartir: 'No se pudo compartir', abrir: 'No hay una app para abrirlo', mezcla: 'No se pudo reproducir la mezcla', consulta: 'El motor no respondió' }[d.donde] || 'Algo falló: ' + d.detalle));
 
 // ---------- cielo ----------
 const cielo = $('cielo'), pintar = crearAurora(cielo);
 const PORTE = {
-  inicio: { alto: .74, fuerza: 1, suelo: 0 }, armar: { alto: .62, fuerza: .8, suelo: 0 }, separar: { alto: .66, fuerza: 1, suelo: .34 },
+  inicio: { alto: .74, fuerza: 1, suelo: 0 }, armar: { alto: .62, fuerza: .8, suelo: 0 }, comparar: { alto: .8, fuerza: .55, suelo: 0 }, separar: { alto: .66, fuerza: 1, suelo: .34 },
   proceso: { alto: .52, fuerza: .55, suelo: .30 }, fin: { alto: .74, fuerza: 1.15, suelo: 0 }, mezcla: { alto: .66, fuerza: .7, suelo: 0 }, editor: { alto: .9, fuerza: .3, suelo: 0 }
 };
 const aire = { ...PORTE.inicio };
@@ -99,7 +101,7 @@ function ponerTema(t) {
 }
 
 // ---------- navegación ----------
-const VISTAS = ['inicio', 'armar', 'separar', 'proceso', 'fin', 'mezcla', 'editor'];
+const VISTAS = ['inicio', 'armar', 'comparar', 'separar', 'proceso', 'fin', 'mezcla', 'editor'];
 const alEntrar = {}, alSalir = {}, volverDe = {};
 function mostrar(v) { for (const id of VISTAS) $(id).hidden = id !== v; $(v).scrollTop = 0; }
 function ir(v) {
@@ -115,6 +117,7 @@ function atras() {
   if (!$('detalle').hidden) { $('detalle').hidden = true; return true; }
   if (!$('hoja').hidden) { cerrarHoja(); return true; }
   if (!$('recorte').hidden) { cerrarCorte(); return true; }
+  if (!$('repro').hidden) { cerrarRepro(); return true; }
   if (vista === 'inicio' || vista === 'proceso') return false;
   if (volverDe[vista]) volverDe[vista](); else ir('inicio');
   return true;
@@ -124,64 +127,126 @@ $('det-x').onclick = () => $('detalle').hidden = true;
 $('det-c').onclick = () => { A.copiarTexto($('det-t').textContent); cartel('Copiado'); };
 
 // ---------- traer archivos ----------
-// Cada archivo es {id, nombre, bytes, archivo, ruta, datos, mini, error, parte}
+// Cada archivo es {id, nombre, bytes, ruta, web, archivo, datos, mini, tira, onda, error, parte}
+// ruta: lo que lee el motor ("arch:ID" es el original, sin copiar); web: lo que muestra la pantalla
 const mediosTodos = {}, esperan = {};
 function pedir(que, para, fn) { esperan[para] = fn; A.elegir(que, para); }
-function soltar(f) { if (!f) return; f.fuera = true; delete mediosTodos[f.id]; for (const x of [f.archivo, f.proxy, f.conSonido]) if (x) A.borrar(x); }
+function soltar(f) {
+  if (!f || f.fuera) return; f.fuera = true; delete mediosTodos[f.id];
+  for (const k of f.fichas || []) { A.dejarConsulta(k); A.dejarCuadros(k); }
+  for (const x of [f.archivo, f.proxy, f.conSonido]) if (x) A.borrar(x);
+  if (f.ruta && f.ruta.startsWith('arch:')) A.soltarOriginal(f.id);
+}
+const avisarArchivo = (f, q) => { if (f.fn) f.fn(f, q); };
 oir('trae', d => { const f = mediosTodos[d.id] = { id: d.id, nombre: d.nombre, bytes: d.bytes, parte: 0 }; const fn = esperan[d.para] || esperan.compartido; if (fn) fn(f, 'nuevo'); f.fn = fn; });
-oir('copiando', d => { const f = mediosTodos[d.id]; if (f) { f.parte = d.parte; if (f.fn) f.fn(f, 'cambio'); } });
-oir('noTrajo', d => { let f = mediosTodos[d.id]; if (!f) { f = mediosTodos[d.id] = { id: d.id, nombre: d.nombre, bytes: -1 }; f.fn = esperan[d.para] || esperan.compartido; if (f.fn) f.fn(f, 'nuevo'); } f.error = d.error; if (f.fn) f.fn(f, 'listo'); });
+oir('copiando', d => { const f = mediosTodos[d.id]; if (f) { f.parte = d.parte; avisarArchivo(f, 'cambio'); } });
+oir('noTrajo', d => { let f = mediosTodos[d.id]; if (!f) { f = mediosTodos[d.id] = { id: d.id, nombre: d.nombre, bytes: -1 }; f.fn = esperan[d.para] || esperan.compartido; avisarArchivo(f, 'nuevo'); } f.error = d.error; avisarArchivo(f, 'listo'); });
 oir('trajo', async d => {
-  const f = mediosTodos[d.id]; if (!f) return A.borrar(d.archivo);
-  Object.assign(f, { archivo: d.archivo, ruta: d.ruta, bytes: d.bytes, parte: 1 });
+  const f = mediosTodos[d.id]; if (!f) { if (d.archivo) A.borrar(d.archivo); return A.soltarOriginal(d.id); }
+  Object.assign(f, { archivo: d.archivo, ruta: d.ruta, web: d.web, ext: d.ext, bytes: d.bytes, parte: 1 });
   const q = await consultar(['-i', f.ruta]); if (f.fuera) return;
   const x = leerDatos(q.registro);
-  if (!x.video && !x.audio) { f.error = 'No es un audio ni un video que se pueda leer.'; if (q.codigo === -1) { f.error = 'El motor de conversión no pudo arrancar.'; verError(q.registro); } if (f.fn) f.fn(f, 'listo'); return; }
+  if (!x.video && !x.audio) { f.error = 'No es un audio ni un video que se pueda leer.'; if (q.codigo === -1) { f.error = 'El motor de conversión no pudo arrancar.'; verError(q.registro); } return avisarArchivo(f, 'listo'); }
   if (!x.dur) { // algunas grabaciones no dicen cuánto duran: se cuenta recorriéndolas
     const r = await consultar(['-i', f.ruta, '-c', 'copy', '-f', 'null', '-']), m = [...r.registro.matchAll(/time=(\d+):(\d+):([\d.]+)/g)].pop();
     x.dur = m ? +m[1] * 3600 + +m[2] * 60 + +m[3] : 1;
   }
-  f.t0 = 0; f.t1 = x.dur; f.datos = x; if (f.fn) f.fn(f, 'listo');
-  if (x.video || x.tapa) {
+  f.t0 = 0; f.t1 = x.dur; f.datos = x; avisarArchivo(f, 'listo');
+  if (x.video) cuadrosDe(f, [Math.min(3, x.dur / 4)], 192, 192, (i, u) => { f.mini = u; if (!f.fuera) avisarArchivo(f, 'cambio'); });
+  else if (x.tapa) {
     const n = f.id + '_mini.jpg';
-    await consultar([...(x.video ? ['-ss', String(Math.min(3, x.dur / 4))] : []), '-i', f.ruta, '-map', '0:v:0', '-frames:v', '1', '-vf', 'scale=192:192:force_original_aspect_ratio=increase,crop=192:192', '-q:v', '4', trabajo(n)]);
-    f.mini = b64(n); A.borrar(n); if (!f.fuera && f.fn) f.fn(f, 'cambio');
+    await consultar(['-i', f.ruta, '-map', '0:v:0', '-frames:v', '1', '-vf', 'scale=192:192:force_original_aspect_ratio=increase,crop=192:192', '-q:v', '4', trabajo(n)]);
+    f.mini = b64(n); A.borrar(n); if (!f.fuera) avisarArchivo(f, 'cambio');
   }
 });
 let imagenPara = {};
 function pedirImagen(para, fn) { imagenPara[para] = fn; A.elegir('imagen', para); }
 oir('imagen', d => { const im = new Image(); im.onload = () => { const fn = imagenPara[d.para]; if (fn) fn(im, d); }; im.onerror = () => cartel('No se pudo abrir esa imagen'); im.src = enWeb(d.archivo); });
 
+// ---------- miniaturas: las saca el decodificador del teléfono; si no conoce el formato, ffmpeg ----------
+const pidenCuadros = {};
+oir('cuadro', d => { const p = pidenCuadros[d.ficha]; if (p) { p.van.add(d.i); p.fn(d.i, 'data:image/jpeg;base64,' + d.b64); } });
+oir('cuadros', async d => {
+  const p = pidenCuadros[d.ficha]; delete pidenCuadros[d.ficha]; if (!p) return;
+  const f = p.f, faltan = p.t.map((_, i) => i).filter(i => !p.van.has(i));
+  if (faltan.length && !f.fuera && (!p.van.size || p.t.length === 1)) for (const i of faltan) {
+    if (f.fuera) break; const n = `${d.ficha}_${i}.jpg`;
+    await consultar(['-ss', N(p.t[i]), '-i', f.ruta, '-map', '0:v:0', '-frames:v', '1', '-vf', `scale=${p.w}:${p.h}:force_original_aspect_ratio=increase,crop=${p.w}:${p.h}`, '-q:v', '4', trabajo(n)]);
+    const u = b64(n); A.borrar(n); if (u) p.fn(i, u);
+  }
+  p.ok();
+});
+function cuadrosDe(f, t, w, h, fn) {
+  return new Promise(ok => { const k = 'c' + (++turno); (f.fichas = f.fichas || []).push(k); pidenCuadros[k] = { f, t, w, h, fn, ok, van: new Set() }; A.cuadros(k, f.archivo || f.ruta, JSON.stringify(t), w, h); });
+}
+const imagenDe = u => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = u; });
+
+// ---------- forma de onda ----------
+// f.onda es un Uint8Array que se va llenando; f.ondaVa dice hasta dónde llegó
+const pidenOndas = {}, alOir = new Set();
+oir('onda', d => {
+  const p = pidenOndas[d.ficha]; if (!p) return; const b = atob(d.b64);
+  for (let i = 0; i < b.length; i++) p.o.onda[d.de + i] = b.charCodeAt(i);
+  p.o.ondaVa = Math.max(p.o.ondaVa, d.de + b.length); if (d.fin) { delete pidenOndas[d.ficha]; p.o.ondaVa = p.o.onda.length; p.ok(d.bien); }
+  for (const fn of alOir) fn(p.o);
+});
+function ondaDe(o, ruta, dur, n) { // o: donde se guarda (un archivo o una pista)
+  if (o.ondaP) return o.ondaP; o.onda = new Uint8Array(n); o.ondaVa = 0;
+  return o.ondaP = new Promise(ok => { const k = 'o' + (++turno); (o.fichas = o.fichas || []).push(k); pidenOndas[k] = { o, ok }; A.onda(k, ruta, 0, dur, n); });
+}
+const verOnda = f => f.datos.audio ? ondaDe(f, f.ruta, f.datos.dur, Math.min(3000, Math.max(700, Math.round(f.datos.dur * 12)))) : Promise.resolve(false);
+
 // ¿El teléfono puede mostrar este archivo tal cual? Si no, se prepara una copia liviana para la vista previa
 function seVe(f) {
-  const d = f.datos, e = (f.archivo.match(/\.(\w+)$/) || [])[1] || '';
-  if (f.bytes > 2e9 || !['mp4', 'm4v', 'mov', 'mkv', 'webm', '3gp', 'mp3', 'm4a', 'aac', 'wav', 'flac', 'ogg', 'opus'].includes(e)) return false;
+  const d = f.datos;
+  if (!/^(mov|matroska|mp3|ogg|flac|wav|aac)/.test(d.cont || '')) return false;
   if (d.video && !['h264', 'hevc', 'vp8', 'vp9', 'av1'].includes(d.video.codec)) return false;
   return !d.audio || /^(aac|mp3|opus|vorbis|flac|pcm_s16le|pcm_s24le|pcm_f32le|pcm_u8)$/.test(d.audio.codec);
 }
 async function hacerVisible(f) {
   if (f.vista) return f.vista;
-  if (seVe(f) && !f.noAnda) return f.vista = enWeb(f.archivo);
+  if (seVe(f) && !f.noAnda) return f.vista = f.web;
   if (f.haciendo) return f.haciendo;
   return f.haciendo = (async () => {
     const v = f.datos.video, n = f.id + '_vista.' + (v ? 'mp4' : 'm4a');
     const r = await consultar(['-i', f.ruta, ...(v ? ['-map', '0:v:0'] : []), ...(f.datos.audio ? ['-map', '0:a:0'] : []), '-sn', '-dn',
-      ...(v ? ['-vf', (Math.min(v.w, v.h) > 540 ? (v.w <= v.h ? 'scale=540:-2' : 'scale=-2:540') : 'scale=trunc(iw/2)*2:trunc(ih/2)*2') + ',format=yuv420p', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '24', '-g', '30'] : []),
-      '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', trabajo(n)]);
+      ...(v ? ['-vf', (Math.min(v.w, v.h) > 432 ? (v.w <= v.h ? 'scale=432:-2:flags=fast_bilinear' : 'scale=-2:432:flags=fast_bilinear') : 'scale=trunc(iw/2)*2:trunc(ih/2)*2') + (v.fps > 31 ? ',fps=30' : '') + ',format=yuv420p', '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'fastdecode', '-crf', '25', '-g', '30'] : []),
+      '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', trabajo(n)], k => (f.fichas = f.fichas || []).push(k));
     f.haciendo = null; if (r.codigo) return null;
     f.proxy = n; return f.vista = enWeb(n);
   })();
 }
-// Tira de cuadros (o forma de onda) para las líneas de tiempo
+/* Pone un archivo en un reproductor. Si el teléfono no puede con él (o solo se escucha y no se ve), pasa a la copia liviana.
+   alListo(url) cuando ya se puede tocar; alEsperar() si hay que prepararlo antes */
+function mostrarEn(v, f, t, alListo, alEsperar) {
+  const mio = v.turno = (v.turno || 0) + 1, sigue = () => v.turno === mio && !f.fuera;
+  const cargar = async () => {
+    if (!seVe(f) || f.noAnda) if (!f.vista && alEsperar) alEsperar();
+    const u = await hacerVisible(f); if (!sigue()) return; if (!u) return alListo(null);
+    v.onerror = () => { if (sigue() && !f.noAnda) { f.noAnda = true; f.vista = null; cargar(); } };
+    v.onloadeddata = () => { if (!sigue()) return; if (f.datos.video && !v.videoWidth && !f.noAnda) { f.noAnda = true; f.vista = null; return cargar(); } alListo(u); };
+    v.src = u; if (t) v.currentTime = t;
+  };
+  cargar();
+}
+// Tira de cuadros (o forma de onda dibujada) para las líneas de tiempo. Se completa de a poco: avisa con f.alTira
 async function hacerTira(f) {
-  if (f.tira || f.haciendoTira) return f.tira; f.haciendoTira = true;
-  const v = f.datos.video, d = f.datos.dur, n = f.id + (v ? '_tira.jpg' : '_tira.png');
-  if (v) {
-    const k = f.tiraN = Math.max(4, Math.min(12, Math.round(d / 4))), args = [];
-    for (let i = 0; i < k; i++) args.push('-ss', String(d * (i + .5) / k * .985), '-i', f.ruta);
-    await consultar([...args, '-filter_complex', Array.from({ length: k }, (_, i) => `[${i}:v:0]trim=end_frame=1,scale=100:140:force_original_aspect_ratio=increase,crop=100:140,setsar=1,format=yuvj420p[v${i}]`).join(';') + ';' + Array.from({ length: k }, (_, i) => `[v${i}]`).join('') + `hstack=inputs=${k}`, '-frames:v', '1', '-q:v', '5', trabajo(n)]);
-  } else await consultar(['-i', f.ruta, '-filter_complex', `[0:a:0]aformat=channel_layouts=mono,showwavespic=s=${Math.min(3000, Math.max(700, Math.round(d * 12)))}x140:colors=${TEMAS[tema].a1.replace('#', '0x')}:scale=sqrt`, '-frames:v', '1', trabajo(n)]);
-  f.tira = b64(n); A.borrar(n); f.haciendoTira = false; return f.tira;
+  if (f.tira && !f.haciendoTira) return f.tira; if (f.haciendoTira) return f.haciendoTira;
+  return f.haciendoTira = (async () => {
+    const c = document.createElement('canvas'), x = c.getContext('2d'), d = f.datos.dur; let ult = 0;
+    const listo = ya => { if (!ya && performance.now() - ult < 220) return; ult = performance.now(); f.tira = c.toDataURL(f.datos.video ? 'image/jpeg' : 'image/png', .82); if (f.alTira && !f.fuera) f.alTira(f); };
+    if (f.datos.video) {
+      const k = Math.max(4, Math.min(12, Math.round(d / 4))); c.width = k * 100; c.height = 140; x.fillStyle = '#10243c'; x.fillRect(0, 0, c.width, 140);
+      // Primero salteados, así la tira se arma pareja desde el arranque
+      const orden = [...Array(k).keys()].sort((a, b) => (a % 2) - (b % 2) || a - b), pinta = [];
+      await cuadrosDe(f, orden.map(i => d * (i + .5) / k * .985), 100, 140, (j, u) => { pinta.push(imagenDe(u).then(im => { if (!im) return; const q = Math.max(100 / im.width, 140 / im.height); x.save(); x.beginPath(); x.rect(orden[j] * 100, 0, 100, 140); x.clip(); x.drawImage(im, orden[j] * 100 + (100 - im.width * q) / 2, (140 - im.height * q) / 2, im.width * q, im.height * q); x.restore(); listo(); })); });
+      await Promise.all(pinta);
+    } else {
+      await verOnda(f); c.width = f.onda.length; c.height = 140; x.fillStyle = TEMAS[tema].a1;
+      for (let i = 0; i < c.width; i++) { const h = Math.max(2, f.onda[i] / 255 * 132); x.fillRect(i, 70 - h / 2, 1, h); }
+    }
+    listo(true); f.haciendoTira = null; return f.tira;
+  })();
 }
 
 // ---------- trabajos en el motor ----------
@@ -225,7 +290,7 @@ oir('resultado', d => {
   const t = tarea.cola.find(x => x.id === d.id); if (t) t.est = d.ok ? 'ok' : d.cancelado ? 'no' : 'mal'; if (vista === 'proceso') verCola();
 });
 oir('fin', () => { avance = 1; if (vista === 'proceso') terminar(); });
-function terminar() { clearInterval(vigia); guardar('tarea', null); const t = tarea; for (const x of t.limpiar || []) A.borrar(x); alTerminar[t.tipo](t); }
+function terminar() { clearInterval(vigia); guardar('tarea', null); const t = tarea; for (const x of t.limpiar || []) A.borrar(x); for (const x of t.soltar || []) A.soltarOriginal(x); alTerminar[t.tipo](t); }
 // Resultado común: archivos guardados en el teléfono
 let volverA = 'inicio';
 function verResultados(t, volverTexto, volverVista) {
