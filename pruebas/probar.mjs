@@ -50,7 +50,13 @@ try {
   if (!await js(`CHIP['h264 1280x720']`)) di(await js(`(await consultar(['-v','verbose','-f','lavfi','-i','testsrc2=s=1280x720:r=30:d=0.7','-c:v','h264_mediacodec','-pix_fmt','nv12','-b:v','6000k','-g','60',trabajo('pp.mp4')])).registro.slice(-2500)`));
   di('lector', await js(`await probarLector('h264',1280,720)`), await js(`await probarLector('hevc',1280,720)`));
 
-  if (process.env.SOLO === 'chip') throw new Error('solo chip');
+  if (process.env.SOLO === 'chip') {
+    compartir('Enorme.mp4'); await hasta(`!$('hoja').hidden&&Object.values(mediosTodos).some(f=>f.datos)`, 'archivo enorme', 40); await js(`$('hoja-c').querySelector('[data-q=convertir]').click()`); await hasta('archivos.length===1&&archivos[0].datos', 'leído');
+    const como = async n => di(n, await js(`(()=>{const v=$('rec-video');return JSON.stringify([v.currentTime,v.paused,v.readyState,v.networkState,v.seeking,v.error&&v.error.message,[...Array(v.buffered.length).keys()].map(i=>[v.buffered.start(i),v.buffered.end(i)])])})()`));
+    await js(`(abrirCorte(archivos[0]),0)`); for (let i = 0; i < 5; i++) { await dormir(1000); await como('abre ' + i); } await js(`$('rec-est').querySelector('.tocar').click()`); for (let i = 0; i < 6; i++) { await dormir(1000); await como('toca ' + i); }
+    await js(`(recE.ir(15),0)`); for (let i = 0; i < 20; i++) { await dormir(1000); await como('salta ' + i); }
+    di(sh(`logcat -d | grep -E " servidor|chromium|MediaCodec.*(rror|fail)" | tail -80`)); throw new Error('solo chip');
+  }
 
   // Editor: ver, moverse, cortar, girar, texto y exportar
   di(compartir('Tres colores.mp4')); await hasta(`!$('hoja').hidden && mediosTodos && Object.values(mediosTodos).some(f=>f.datos)`, 'archivo compartido'); foto('02_compartido');
