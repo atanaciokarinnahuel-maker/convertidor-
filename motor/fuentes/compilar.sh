@@ -1,10 +1,10 @@
 #!/bin/bash
 # Compila los motores de la app con el NDK oficial de Android: FFmpeg (con el chip de video del teléfono)
-# y MNN (el que separa instrumentos). Se corre en GitHub: .github/workflows/motores.yml
+# y el separador propio (carpeta separador/). Se corre en GitHub: .github/workflows/motores.yml
 # Uso: compilar.sh arm64-v8a|x86_64
 set -euo pipefail
 ABI=$1; AQUI=$(cd "$(dirname "$0")" && pwd); RAIZ=$PWD/obra-$ABI; P=$RAIZ/listo; S=$RAIZ/src; LOG=$RAIZ/log
-FFMPEG=n8.1.4; MNN=3.6.2; API=31; J=$(nproc)
+FFMPEG=n8.1.4; API=31; J=$(nproc)
 NDK=${ANDROID_NDK_LATEST_HOME:?}; TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64
 mkdir -p "$P/lib/pkgconfig" "$P/include" "$S" "$LOG"
 if [ $ABI = arm64-v8a ]; then T=aarch64-linux-android; ARCH=aarch64; else T=x86_64-linux-android; ARCH=x86_64; fi
@@ -20,7 +20,6 @@ if [ ! -d lame-3.100 ]; then
   apt-get source -qq --download-only libogg libvorbis lame opus x264 x265 dav1d libvpx zimg rubberband > "$LOG/fuentes.txt" 2>&1 || { tail "$LOG/fuentes.txt"; exit 1; }
   for d in *.dsc; do dpkg-source --no-check -x "$d" >/dev/null 2>&1 || true; done
   git -c advice.detachedHead=false clone -q --depth 1 --branch $FFMPEG https://github.com/FFmpeg/FFmpeg ffmpeg
-  git -c advice.detachedHead=false clone -q --depth 1 --branch $MNN https://github.com/alibaba/MNN mnn
 fi
 ls -d */ | tr '\n' ' '; echo
 H="--host=$T --prefix=$P --disable-shared --enable-static"
@@ -72,11 +71,15 @@ corre ffmpeg make -j$J ffmpeg
 mkdir -p "$RAIZ/salida"; [ -f "$RAIZ/salida/libffmpeg.so" ] || $STRIP ffmpeg -o "$RAIZ/salida/libffmpeg.so"
 grep -c '^CONFIG_.*MEDIACODEC.*=yes' ffbuild/config.mak || true
 
-paso mnn
-MN="-DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake -DANDROID_ABI=$ABI -DANDROID_PLATFORM=android-$API -DANDROID_STL=c++_static -DCMAKE_BUILD_TYPE=Release"
-corre mnn bash -c "unset CFLAGS CXXFLAGS CC CXX; mkdir -p $S/mnn/b && cd $S/mnn/b && cmake .. -G Ninja $MN -DMNN_BUILD_SHARED_LIBS=OFF -DMNN_SEP_BUILD=OFF -DMNN_BUILD_TOOLS=OFF -DMNN_USE_LOGCAT=OFF -DMNN_BUILD_FOR_ANDROID_COMMAND=ON -DMNN_ARM82=ON && ninja MNN"
-separar() { $CXX -std=c++17 -O3 -ffast-math -fPIE -static-libstdc++ -I"$S/mnn/include" "$AQUI/../../separador/separar.cpp" -Wl,--whole-archive "$S/mnn/b/libMNN.a" -Wl,--no-whole-archive -Wl,-z,max-page-size=16384 -Wl,-s "$@"; }
-corre separar separar -pie -llog -o "$RAIZ/salida/libseparar.so"
+paso separador # código propio: una vez por cada juego de instrucciones, y el programa elige el mejor al arrancar
+SD="$AQUI/../../separador"; SA="-std=c++17 -O3 -ffp-contract=fast -fno-math-errno -fno-trapping-math -fPIE -pthread -Wall -Wno-unknown-pragmas"
+separar() {
+  mkdir -p "$RAIZ/sep"; cd "$RAIZ/sep"; rm -f *.o
+  if [ $ABI = arm64-v8a ]; then $CXX $SA -march=armv8.2-a+fp16 -c "$SD/motor_neon16.cpp" & $CXX $SA -c "$SD/motor_neon32.cpp" &
+  else $CXX $SA -mavx512f -mavx512vl -mavx512bw -mavx512dq -mfma -mprefer-vector-width=512 -c "$SD/motor_512.cpp" & $CXX $SA -mavx2 -mfma -c "$SD/motor_256.cpp" & $CXX $SA -c "$SD/motor_128.cpp" & fi
+  $CXX $SA -c "$SD/separar.cpp"; wait; $CXX -static-libstdc++ *.o -Wl,-z,max-page-size=16384 -Wl,-s "$@"
+}
+corre separar separar -pie -o "$RAIZ/salida/libseparar.so"
 paso puente
 corre puente $CC -O2 -fPIC -shared "$AQUI/lanzar.c" -Wl,-z,max-page-size=16384 -Wl,-s -o "$RAIZ/salida/libpuente.so"
 
@@ -87,6 +90,6 @@ if [ $ABI = arm64-v8a ]; then
   $CC -O1 -w -c "$RAIZ/hueco/h.c" -o "$RAIZ/hueco/h.o"; for l in mediandk android log; do $AR rcs "$RAIZ/hueco/lib$l.a" "$RAIZ/hueco/h.o"; done
   [ -f "$LOG/estatico.listo" ] || rm -f ffmpeg ffmpeg_g
   corre estatico make ffmpeg LDEXEFLAGS="-static -L$RAIZ/hueco"; [ -f "$RAIZ/prueba/ffmpeg" ] || $STRIP ffmpeg -o "$RAIZ/prueba/ffmpeg"
-  corre estatico2 separar -static -L"$RAIZ/hueco" -llog -o "$RAIZ/prueba/separar"
+  corre estatico2 separar -static -o "$RAIZ/prueba/separar"
 fi
 ls -la "$RAIZ"/salida; paso fin

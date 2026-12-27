@@ -1,0 +1,42 @@
+# Compara modelos de separación con himnos armados a partir de pistas verdaderas. Solo mide; no publica nada.
+name: Comparar oídos
+on:
+  push: { branches: [oidos], paths: ['oidos/**', '.github/workflows/oidos.yml'] }
+jobs:
+  himnos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: c
+        with: { path: himnos, key: "himnos-${{ hashFiles('oidos/himnos.py') }}" }
+      - if: steps.c.outputs.cache-hit != 'true'
+        uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - if: steps.c.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq fluidsynth musescore-general-soundfont-lossless >/dev/null
+          pip install -q numpy scipy soundfile pretty_midi
+          curl -sSL -A "banco-convertidor/1 (GitHub Actions; curl)" --fail --retry 12 --retry-delay 30 --retry-all-errors -C - -o d.zip -w "%{http_code} %{size_download}\n" https://zenodo.org/api/records/2649950/files/ChoralSingingDataset.zip/content
+          ls -l d.zip; mkdir csd; unzip -q -o d.zip -d csd; find csd | head -40
+          python oidos/himnos.py csd himnos "$(ls -S /usr/share/sounds/sf*/MuseScore* | head -1)"; du -sh himnos
+      - uses: actions/upload-artifact@v4
+        with: { name: himnos, path: himnos, retention-days: 3 }
+  comparar:
+    needs: himnos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy: { fail-fast: false, matrix: { modelo: [actual] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - uses: actions/download-artifact@v4
+        with: { name: himnos, path: himnos }
+      - run: |
+          pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q numpy scipy soundfile einops beartype rotary-embedding-torch PoPE-pytorch pyyaml librosa packaging
+          [ "${{ matrix.modelo }}" = actual ] && pip install -q demucs || true
+          git clone -q --depth 1 https://github.com/ZFTurbo/Music-Source-Separation-Training msst
+          python oidos/comparar.py "${{ matrix.modelo }}" himnos

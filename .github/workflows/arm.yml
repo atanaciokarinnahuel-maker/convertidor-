@@ -1,0 +1,18 @@
+# Mide el separador en un procesador ARM: velocidad y cuánta voz queda en himnos de coro con piano, contra las pistas verdaderas
+name: Medir el separador
+on:
+  push: { branches: [oidos], paths: ['oidos/medir_motor.py', '.github/workflows/arm.yml'] }
+  workflow_dispatch:
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { tema: [LI, ND, ER] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: { path: himnos, key: "himnos-${{ hashFiles('oidos/himnos.py') }}", fail-on-cache-miss: true }
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq clang >/dev/null; python3 -m venv v; . v/bin/activate; pip install -q numpy soundfile scipy
+          curl -sSfLO https://github.com/${{ github.repository }}/releases/download/modelo-3/voces.sep; (cd separador; CC=clang++ D=/tmp/arm bash armar_arm.sh)
+          python oidos/medir_motor.py propio separador/separar_arm voces.sep ${{ matrix.tema }}

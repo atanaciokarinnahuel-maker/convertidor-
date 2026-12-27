@@ -12,22 +12,24 @@ import org.json.JSONObject;
 /** Toca las pistas separadas todas juntas, perfectamente a la par, con volumen propio para cada una. */
 final class Mezclador extends Thread {
 
-    static final String[] PISTAS = {"voz", "bateria", "bajo", "guitarra", "piano", "otros"};
     private static final int SR = 44100, BLOQUE = 1024, CAB = 44;
 
-    private final RandomAccessFile[] archivos = new RandomAccessFile[PISTAS.length];
-    private final float[] meta = new float[PISTAS.length], ahora = new float[PISTAS.length];
+    private final RandomAccessFile[] archivos;
+    private final float[] meta, ahora;
     private final long cuadros;
     private final AudioTrack salida;
     private boolean tocando, cerrado;
     private long saltar = 0, base = 0;
     private final int chico;
 
-    Mezclador(File carpeta) throws Exception {
+    Mezclador(File carpeta, String[] pistas) throws Exception {
         super("mezclador");
+        archivos = new RandomAccessFile[pistas.length];
+        meta = new float[pistas.length]; ahora = new float[pistas.length];
         long n = Long.MAX_VALUE;
-        for (int i = 0; i < PISTAS.length; i++) {
-            archivos[i] = new RandomAccessFile(new File(carpeta, PISTAS[i] + ".wav"), "r");
+        for (int i = 0; i < pistas.length; i++) {
+            if (!pistas[i].matches("[a-z]{1,20}")) throw new Exception("Pista desconocida");
+            archivos[i] = new RandomAccessFile(new File(carpeta, pistas[i] + ".wav"), "r");
             n = Math.min(n, (archivos[i].length() - CAB) / 4);
             meta[i] = ahora[i] = 1;
         }
@@ -62,7 +64,7 @@ final class Mezclador extends Thread {
 
     @Override public void run() {
         byte[] b = new byte[BLOQUE * 4];
-        float[] mez = new float[BLOQUE * 2], pico = new float[PISTAS.length];
+        float[] mez = new float[BLOQUE * 2], pico = new float[archivos.length];
         short[] pcm = new short[BLOQUE * 2];
         long lugar = 0, aviso = 0;
         int espera = 0;

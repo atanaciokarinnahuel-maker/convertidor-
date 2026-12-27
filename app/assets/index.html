@@ -72,8 +72,7 @@
 <main id="separar" class="vista" hidden>
   <header class="cabeza"><button class="redondo" data-atras aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></header>
   <div class="aire"></div>
-  <h1 class="t">Separar los instrumentos</h1>
-  <div class="instr"><span style="--k:var(--voz)">Voz</span><span style="--k:var(--bateria)">Batería</span><span style="--k:var(--bajo)">Bajo</span><span style="--k:var(--guitarra)">Guitarra</span><span style="--k:var(--piano)">Piano</span><span style="--k:var(--otros)">El resto</span></div>
+  <h1 class="t">Separar la voz y los instrumentos</h1>
   <section class="panel" id="sep-arch" style="padding-block:6px"></section>
   <div id="sep-baja" hidden><div class="barra" style="height:8px"><i></i></div><p class="nota" style="margin-top:8px"></p></div>
   <div id="sep-modos"></div>
@@ -105,6 +104,7 @@
     <video id="mez-video" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" crossorigin="anonymous" muted playsinline hidden></video>
     <div class="rapidos" id="rapidos"></div>
     <section class="panel" id="canales" style="padding-block:4px"></section>
+    <p class="nota" id="mez-nota" hidden>En Restos está lo que suena mezclado con la voz. Bajalo si todavía se oye gente cantando; subilo si la música quedó apagada.</p>
   </div>
   <div id="mez-est"></div>
   <button class="grande" id="mez-guardar">Guardar</button>

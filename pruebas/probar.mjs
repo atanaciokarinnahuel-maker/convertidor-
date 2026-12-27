@@ -95,9 +95,13 @@ try {
 
   // Separar y mezclar
   compartir('Cancion de prueba.mp3'); await hasta(`!$('hoja').hidden`, 'canción compartida'); await js(`$('hoja-c').querySelector('[data-q=separar]').click()`); await hasta('sepF&&sepF.datos', 'canción leída'); await dormir(700); foto('08_separar');
-  await js(`($('sep-muestra').click(),0)`); await dormir(2500); foto('09_bajando'); await hasta(`vista==='comparar'`, 'bajar el modelo', 240); if (await hasta(`C&&Object.keys(C.listas).length===5`, 'la muestra', 200)) { await js(`(cmpE.tocar(),0)`); await dormir(1500); ok(await js(`tC()>.5&&Object.values(C.listas).every(l=>!l.mal&&l.buf.length)`), 'muestra de la separación', await js('segTramo()') + ' s por tramo'); foto('09_muestra'); } await js(`(volverDe.comparar(),0)`); await dormir(500); foto('09_modos');
-  await js(`($('sep-modos').querySelector('[data-modo=rapido]').click(),0)`); await hasta(`vista==='proceso'`, 'arrancar la separación', 30); const t0 = Date.now(); await dormir(6000); foto('10_separando');
-  await hasta(`vista==='mezcla'`, 'separar', 600); di('separar 20 s tardó', Math.round((Date.now() - t0) / 1000), 's');
+  await js(`($('sep-muestra').click(),0)`); await dormir(2500); foto('09_bajando'); await hasta(`vista==='comparar'`, 'bajar el modelo', 240); if (await hasta(`C&&Object.keys(C.listas).length===3`, 'la muestra', 300)) { await js(`(cmpE.tocar(),0)`); await dormir(1500); ok(await js(`tC()>.5&&Object.values(C.listas).every(l=>!l.mal&&l.buf.length)`), 'muestra de la separación', await js(`guardado('ritmoVoz',0)`) + ' s por tramo'); foto('09_muestra'); } await js(`(volverDe.comparar(),0)`); await dormir(500); foto('09_modos');
+  await js(`($('sep-modos').querySelector('[data-modo=voz]').click(),0)`); await hasta(`vista==='proceso'`, 'arrancar a quitar la voz', 30); let t0 = Date.now(); await dormir(6000); foto('10_separando');
+  await hasta(`vista==='mezcla'`, 'quitar la voz', 600); di('quitar la voz de 20 s tardó', Math.round((Date.now() - t0) / 1000), 's');
+  if (await js(`vista==='mezcla'`)) { await hasta('M.ondas&&M.ondas.every(o=>o.onda&&o.ondaVa>=o.onda.length)', 'ondas de la pista y la voz', 40); ok(await js('CANALES.length===2&&M.mudo[1]&&!M.mudo[0]'), 'abre con la voz apagada'); await js(`(mezE.tocar(),0)`); ok(await hasta('M.pos>1200', 'que suene la pista', 20), 'suena la pista', await js('M.pos')); foto('11_pista'); await js(`ir('inicio')`); }
+  compartir('Cancion de prueba.mp3'); await hasta(`!$('hoja').hidden`, 'canción compartida'); await js(`$('hoja-c').querySelector('[data-q=separar]').click()`); await hasta('sepF&&sepF.datos', 'canción leída'); await dormir(500);
+  await js(`($('sep-modos').querySelector('[data-modo=todo]').click(),0)`); await hasta(`vista==='proceso'`, 'arrancar la separación', 120); t0 = Date.now();
+  await hasta(`vista==='mezcla'`, 'separar todo', 600); di('separar todo en 20 s tardó', Math.round((Date.now() - t0) / 1000), 's', await js(`guardado('ritmoIns',0)`)); ok(await js('CANALES.length===6'), 'seis canales');
   if (await js(`vista==='mezcla'`)) {
     await hasta('M.ondas&&M.ondas.every(o=>o.onda&&o.ondaVa>=o.onda.length)', 'ondas de cada instrumento', 40);
     await js(`(mezE.tocar(),0)`); ok(await hasta('M.pos>1200', 'que suene la mezcla', 20), 'la mezcladora suena', await js('M.pos') + ' ms de ' + await js('M.ms')); foto('11_mezcla');
