@@ -171,9 +171,9 @@ async function guardarMezcla(alEditor) {
   const orig = arranque.separaciones + '/' + s.id + '/' + s.video, v = s.info.video, dur = { durUs: s.dur * 1e6 };
   if (alEditor) {
     const id = 'e' + Date.now(), n = id + (s.video ? '.mp4' : '.wav'); cartel('Preparando para el editor');
-    const r = await consultar([...ent, ...(s.video ? ['-i', orig] : []), '-filter_complex', g, ...(s.video ? ['-map', `${van.length}:v:0`] : []), '-map', '[m]', ...(s.video ? (['h264', 'hevc'].includes(v.codec) ? ['-c:v', 'copy'] : ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p']) : []), ...(s.video ? ['-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart'] : ['-c:a', 'pcm_s16le']), trabajo(n)]);
+    const r = await consultar([...ent, ...(s.video ? ['-i', orig] : []), '-filter_complex', g, ...(s.video ? ['-map', `${van.length}:v:0`] : []), '-map', '[m]', ...(s.video ? (['h264', 'hevc'].includes(v.codec) ? ['-c:v', 'copy', ...(v.codec === 'hevc' ? ['-tag:v', 'hvc1'] : [])] : ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p']) : []), ...(s.video ? ['-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart'] : ['-c:a', 'pcm_s16le']), trabajo(n)]);
     if (r.codigo) return verError(r.registro);
-    const f = mediosTodos[id] = { id, nombre: nom + (s.video ? '.mp4' : '.wav'), archivo: n, ruta: trabajo(n), bytes: 0, parte: 1 };
+    const f = mediosTodos[id] = { id, nombre: nom + (s.video ? '.mp4' : '.wav'), archivo: n, ruta: trabajo(n), web: enWeb(n), bytes: 0, parte: 1 };
     f.datos = leerDatos((await consultar(['-i', f.ruta])).registro); return abrirEditor([f]);
   }
   let tr;

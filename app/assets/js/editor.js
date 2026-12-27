@@ -160,14 +160,28 @@ function cargarParte() { // pausado: muestra el cuadro donde está el cursor
   const t = Math.min(p.a + l * p.vel, p.b - .02); if (v.busca) v.sig = t; else if (Math.abs(v.currentTime - t) > .008) { v.busca = true; v.currentTime = t; } colocar(v); luces();
 }
 function irA(t) { E.t = Math.max(0, Math.min(durProyecto(E.pr), t)); if (E.suena) parar(); cargarParte(); moverRollo(); reloj2(); verCapas(); marcarHerr(); }
+// Si el video no arranca, se avisa; si sigue sin arrancar, se pasa a una copia liviana en vez de quedarse esperando
+let traba = 0, trabaT = -1;
+async function otraVista(f) {
+  if (f.noAnda || f.haciendo) return; f.noAnda = true; f.vista = null; f.vistaSonido = null; V.forEach(v => { if (v.p != null && E.pr.partes[v.p] && E.pr.partes[v.p].m === f.id) v.de = null; });
+  parar(); f.alVista = () => preparando('Preparando la vista previa' + (f.vaVista ? ', ' + Math.round(f.vaVista * 100) + ' %' : '')); f.alVista(); await hacerVisible(f); f.alVista = null; preparando('');
+  if (!E) return; if (f.vista) { cargarParte(); tocar(); } else cartel('No se puede mostrar ' + f.nombre + ', pero sí se exporta');
+}
+function vigilarMarcha(ms, v) {
+  if (v.currentTime !== trabaT) { if (traba === -1) preparando(''); trabaT = v.currentTime; traba = 0; vigilarMarcha.desde = ms; return; }
+  const va = ms - (vigilarMarcha.desde || ms); if (va > 1500 && !traba) { traba = -1; preparando('Cargando el video'); }
+  if (va > 8000) { traba = 0; trabaT = -1; preparando(''); const f = E.medios[E.pr.partes[v.p].m]; if (f.noAnda) { parar(); cartel('No se puede mostrar ' + f.nombre + ', pero sí se exporta'); } else otraVista(f); }
+}
 function tocar() {
-  if (!E || !E.pr.partes.length) return; audio(); A.foco(); if (E.t >= durProyecto(E.pr) - .08) E.t = 0; E.suena = true;
+  if (!E || !E.pr.partes.length) return;
+  { const f = E.medios[E.pr.partes[parteEn(E.t)[0]].m]; if (!urlDe(f)) { if (f.haciendo) return cartel('Todavía se está preparando la vista previa'); return otraVista(f); } }
+  traba = 0; trabaT = -1; vigilarMarcha.desde = 0; audio(); A.foco(); if (E.t >= durProyecto(E.pr) - .08) E.t = 0; E.suena = true;
   const [i, l] = parteEn(E.t), v = V[E.cur]; v.busca = false; v.sig = null; poner2(v, i, l); v.style.opacity = 1; V[1 - E.cur].style.opacity = 0; v.play().catch(() => parar()); siguiente(i);
   if (E.pr.musica) { const f = E.medios[E.pr.musica.m]; if (mus.de !== f.vista) { mus.de = f.vista; mus.src = f.vista; } mus.currentTime = (E.pr.musica.desde + E.t) % f.datos.dur; mus.play().catch(() => { }); }
   botonEd();
 }
 function siguiente(i) { const o = V[1 - E.cur]; o.pause(); if (i + 1 < E.pr.partes.length) poner2(o, i + 1, 0); else o.p = null; }
-function parar() { const iba = E && E.suena; if (E) E.suena = false; V.forEach(v => v.pause()); mus.pause(); botonEd(); if (E) verCapas(); if (iba) marcarHerr(); }
+function parar() { const iba = E && E.suena; if (traba === -1) { traba = 0; preparando(''); } if (E) E.suena = false; V.forEach(v => v.pause()); mus.pause(); botonEd(); if (E) verCapas(); if (iba) marcarHerr(); }
 function botonEd() { const s = E && E.suena; $('ed-tocar').innerHTML = s ? IC.pausa : IC.tocar; $('ed-tocar').setAttribute('aria-label', s ? 'Pausar' : 'Reproducir'); }
 $('ed-tocar').onclick = () => { if (!E) return; if (E.suena) parar(); else tocar(); }; botonEd();
 oir('oculta', () => { if (E && E.suena) parar(); });
@@ -183,7 +197,7 @@ let ultFondo = 0;
 (function paso(ms) {
   requestAnimationFrame(paso); if (!E || vista !== 'editor' || !E.pr.partes.length) return; const v = V[E.cur];
   if (E.suena && v.p != null) {
-    const p = E.pr.partes[v.p], ini = inicioDe(v.p);
+    const p = E.pr.partes[v.p], ini = inicioDe(v.p); vigilarMarcha(ms, v); if (!E.suena) return;
     if (v.currentTime >= p.b - .025 || v.ended) {
       if (v.p + 1 < E.pr.partes.length) { const o = V[1 - E.cur]; if (o.p !== v.p + 1) poner2(o, v.p + 1, 0); E.cur = 1 - E.cur; o.play().catch(() => { }); o.style.opacity = 1; v.style.opacity = 0; v.pause(); E.t = inicioDe(o.p); luces(); siguiente(o.p); }
       else { parar(); E.t = durProyecto(E.pr); cargarParte(); moverRollo(); reloj2(); return; }

@@ -207,7 +207,7 @@ function seVe(f) {
 }
 async function hacerVisible(f) {
   if (f.vista) return f.vista;
-  if (seVe(f) && !f.noAnda) return f.vista = f.web;
+  if (f.web && seVe(f) && !f.noAnda) return f.vista = f.web;
   if (f.haciendo) return f.haciendo;
   return f.haciendo = (async () => {
     const v = f.datos.video, n = f.id + '_vista.' + (v ? 'mp4' : 'm4a');
