@@ -1,0 +1,16 @@
+name: Banco
+on: { push: { branches: [banco] } }
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          lscpu | grep -E 'Model name|Flags' | cut -c1-400
+          curl -sSfL https://download.pytorch.org/torchaudio/tutorial-assets/hdemucs_mix.wav -o tema.wav
+          curl -sSfL https://github.com/${{ github.repository }}/releases/download/modelo-1/separador-6.onnx -o separador-6.onnx
+          python3 -m venv v && . v/bin/activate && pip install -q MNN onnxruntime numpy
+          mnnconvert -f ONNX --modelFile separador-6.onnx --MNNModel sep.mnn --bizCode s --fp16 | tail -1
+          mnnconvert -f ONNX --modelFile separador-6.onnx --MNNModel sep32.mnn --bizCode s | tail -1; ls -la *.mnn
+          python banco/medir.py
