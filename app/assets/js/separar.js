@@ -13,7 +13,7 @@ volverDe.separar = () => { if (bajando) { A.dejarDescarga(bajando); bajando = ''
 const segTramo = () => guardado('segTramo', 0); // lo que tarda este teléfono con cada tramo de 7,8 segundos
 const cuantoTarda = (dur, maxima) => { const s = segTramo(); if (!s) return ''; const t = Math.ceil(dur / 7.8 / (maxima ? .375 : .9)) * (s + .12) + 2; return t < 50 ? 'unos ' + Math.max(5, Math.round(t / 5) * 5) + ' segundos' : t < 95 ? 'cerca de un minuto' : 'unos ' + Math.round(t / 60) + ' minutos'; };
 function verSeparar() {
-  const f = sepF, d = f.datos, v = d && d.video, sin = d && !d.audio, hay = A.modelo(MODELO.bytes), poca = arranque.memoria && arranque.memoria < 5e9;
+  const f = sepF, d = f.datos, v = d && d.video, sin = d && !d.audio, hay = A.modelo(MODELO.bytes), poca = arranque.memoria && arranque.memoria < 3.2e9;
   $('sep-arch').innerHTML = `<div class="arch"><button class="mini ${v ? 'v' : ''} ${d && !sin && !f.error ? 'toca' : ''}" id="sep-ver" aria-label="Escuchar" ${f.mini ? `style="background-image:url(${f.mini})"` : ''}>${f.mini ? '' : IC[v ? 'video' : 'audio']}</button>
     <div><b>${esc(f.nombre)}</b><span class="nota">${f.error ? '' : d ? `<i>${hora(d.dur)}</i><i>${peso(f.bytes)}</i>` : f.parte < 1 ? 'Cargando ' + Math.round(f.parte * 100) + ' %' : 'Leyendo'}</span></div>
     <button class="redondo" id="sep-otro" aria-label="Elegir otro archivo">${svg('<path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/>', 20)}</button>
