@@ -61,7 +61,7 @@ try {
   if (!await js(`CHIP['h264 1280x720']`)) di(await js(`(await consultar(['-v','verbose','-f','lavfi','-i','testsrc2=s=1280x720:r=30:d=0.7','-c:v','h264_mediacodec','-pix_fmt','nv12','-b:v','6000k','-g','60',trabajo('pp.mp4')])).registro.slice(-2500)`));
   di('lector', await js(`await probarLector('h264',1280,720)`), await js(`await probarLector('hevc',1280,720)`));
 
-  if (process.env.SOLO === 'version') { await probarBoton(); throw new Error('solo versión'); }
+  if (process.env.SOLO === 'version') { await probarBoton(); throw 'fin'; }
   if (process.env.SOLO === 'chip') throw new Error('solo chip');
 
   // Editor: ver, moverse, cortar, girar, texto y exportar
@@ -131,7 +131,7 @@ try {
   await js(`(cerrarHoja(),0)`); adb('push', 'construido/Convertidor-prueba.apk', '/data/local/tmp/nueva.apk'); sh('chmod 644 /data/local/tmp/nueva.apk'); di(sh(`run-as ${PK} cp /data/local/tmp/nueva.apk no_backup/trabajo/version_nueva.apk`)); sh(`appops set ${PK} REQUEST_INSTALL_PACKAGES allow`);
   const fecha = () => /lastUpdateTime=(.+)/.exec(sh(`dumpsys package ${PK}`))?.[1], f0 = fecha(); ok(await js('A.instalar()'), 'pide instalar'); await dormir(5000); foto('15_actualizar');
   sh('uiautomator dump /sdcard/v.xml'); const xml = sh('cat /sdcard/v.xml'), bo = /text="(?:Update|Install|UPDATE|INSTALL)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i.exec(xml); if (ok(!!bo, 'Android pregunta si actualizar', bo ? '' : xml.slice(0, 600))) { sh(`input tap ${(+bo[1] + +bo[3]) / 2} ${(+bo[2] + +bo[4]) / 2}`); await dormir(12000); ok(fecha() !== f0, 'se actualizó encima', f0 + ' -> ' + fecha()); }
-} catch (e) { ok(false, 'prueba cortada', e.stack); foto('99_error'); }
+} catch (e) { if (e !== 'fin') { ok(false, 'prueba cortada', e.stack); foto('99_error'); } }
 const cr = sh(`logcat -d -b crash`); if (cr.includes(PK)) { ok(false, 'la app se cerró', cr.slice(0, 4000)); }
 fs.writeFileSync(INF + '/registro.txt', sh(`logcat -d | grep -iE "bitkar|chromium|AndroidRuntime|avc: denied|SIGSYS|libffmpeg|libseparar" | tail -400`));
 di(mal ? `${mal} fallas en Android ${API}` : `Todo bien en Android ${API}`); process.exit(mal ? 1 : 0);
