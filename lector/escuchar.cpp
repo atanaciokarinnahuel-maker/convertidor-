@@ -30,7 +30,7 @@ int main(int n, char **a) {
     whisper_context_params cp = whisper_context_default_params(); cp.use_gpu = false; cp.flash_attn = false; cp.dtw_token_timestamps = true; cp.dtw_aheads_preset = strstr(a[1], "chico") ? WHISPER_AHEADS_SMALL : WHISPER_AHEADS_LARGE_V3_TURBO;
     whisper_context *w = whisper_init_from_file_with_params(a[1], cp); if (!w) { fprintf(stderr, "no se pudo abrir el modelo\n"); return 4; }
     int nu = (int) std::thread::hardware_concurrency(); whisper_full_params p = whisper_full_default_params(WHISPER_SAMPLING_BEAM_SEARCH); p.beam_search.beam_size = 5; p.n_threads = nu <= 4 ? nu : std::min(6, nu - 2); p.language = "es"; p.token_timestamps = true;
-    p.no_context = true; p.n_max_text_ctx = 0; p.suppress_nst = true; p.print_progress = p.print_realtime = p.print_timestamps = p.print_special = false; if (n > 4 && *a[4]) { p.initial_prompt = a[4]; p.carry_initial_prompt = true; p.n_max_text_ctx = 64; }
+    p.no_context = true; p.suppress_nst = true; p.print_progress = p.print_realtime = p.print_timestamps = p.print_special = false; if (n > 4 && *a[4]) { p.initial_prompt = a[4]; p.carry_initial_prompt = true; }
     p.progress_callback = [](whisper_context *, whisper_state *, int v, void *) { printf("avance=%.3f\n", std::min(.99, v / 100.)); fflush(stdout); }; printf("avance=0.01\n"); fflush(stdout);
     int64_t t0 = ggml_time_ms(); if (whisper_full(w, p, x.data(), (int) x.size())) { fprintf(stderr, "no se pudo escuchar\n"); return 5; } fprintf(stderr, "escuchar: %.1f s\n", (ggml_time_ms() - t0) / 1000.);
     f = fopen(a[3], "w"); if (!f) return 6; fputs("{\"trozos\":[", f); bool pri = true; whisper_token fin = whisper_token_eot(w);

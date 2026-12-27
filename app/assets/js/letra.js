@@ -66,7 +66,7 @@ function acompanar(de, a) {
 // ---------- de dónde sale ----------
 function hojaLetra() {
   const v = E.pr.partes.some(p => E.medios[p.m].datos.video), s = E.pr.partes.some(p => E.medios[p.m].datos.audio);
-  abrirHoja(`<h2>¿De dónde sale la letra?</h2><div style="margin-top:8px">${[...(v ? [['lee', 'Está escrita en el video', 'La lee de la imagen y la separa en estrofas, para poder cambiar el fondo o la fuente.', '<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 9h8M8 12h8M8 15h5"/>']] : []), ...(s ? [['oye', 'Se canta', 'Escucha la voz y la escribe. Conviene repasarla después.', '<path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/>']] : []), ['pega', 'La tengo yo', 'La pegás o la escribís, y se acomoda a la música.', '<path d="M9 4h6v3H9zM15 5h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3M9 12h6M9 16h4"/>']].map(([k, t, n, i]) => `<button class="op" data-q="${k}">${svg(i, 26)}<span style="flex:1"><b>${t}</b><span class="nota">${n}</span></span></button>`).join('')}</div>`, b => {
+  abrirHoja(`<h2>¿De dónde sale la letra?</h2><div style="margin-top:8px">${[...(v ? [['lee', 'Está escrita en el video', 'La lee de la imagen y la separa en estrofas, para poder cambiar el fondo o la fuente.', '<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 9h8M8 12h8M8 15h5"/>']] : []), ...(s ? [['oye', 'Se canta', 'Separa la voz, la escucha y la escribe. Conviene repasarla después.', '<path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/>']] : []), ['pega', 'La tengo yo', 'La pegás o la escribís, y se acomoda a la música.', '<path d="M9 4h6v3H9zM15 5h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3M9 12h6M9 16h4"/>']].map(([k, t, n, i]) => `<button class="op" data-q="${k}">${svg(i, 26)}<span style="flex:1"><b>${t}</b><span class="nota">${n}</span></span></button>`).join('')}</div>`, b => {
     const q = b.dataset.q; if (!q) return; cerrarHoja(); toque(); if (q === 'lee') leerDelVideo(); else if (q === 'oye') escucharVoz(); else pegarLetra();
   });
 }
@@ -85,21 +85,34 @@ function leerDelVideo() {
 const vozSola = m => m.sep && separadas().find(s => s.id === m.sep) ? `${arranque.separaciones}/${m.sep}/voz.wav` : '';
 const OIDO = { archivo: 'oido.bin', url: `https://github.com/${REPO}/releases/download/modelo-4/oido.bin`, sha: '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2', bytes: 574041195 };
 const PISTA = 'Himno cristiano: Jesús, Señor, Dios, gloria, aleluya, Salvador, cruz, gracia.';
-function escucharVoz(alinear) { conOido(() => trabajoLetra('oye', 'Escuchando la letra de', (m, n) => {
-  if (!m.datos.audio) return null; const raw = n.replace('.json', '.raw'), v = vozSola(m);
-  return [{ prog: 'ffmpeg', peso: 3, args: ['-i', v || m.ruta, '-map', '0:a:0', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', '-f', 's16le', trabajo(raw)] }, { prog: 'escuchar', peso: 97, args: [A.modelo(OIDO.archivo, '' + OIDO.bytes), trabajo(raw), trabajo(n), PISTA] }];
-}, { alinear: !!alinear })); }
-let bajaOido = null;
-function conOido(fn) {
-  if (A.modelo(OIDO.archivo, '' + OIDO.bytes)) return fn(); if (+A.libre() < OIDO.bytes * 1.3) return cartel('No hay lugar en el teléfono para bajar lo que falta');
-  abrirHoja(`<h2>Falta bajar el reconocedor de voz</h2><p class="nota" style="margin-top:8px">Para escribir lo que se canta, hace falta un archivo de ${peso(OIDO.bytes)}. Se baja una sola vez y después funciona sin internet. Conviene hacerlo con WiFi.${arranque.memoria && arranque.memoria < 3.6e9 ? ' Tu teléfono tiene poca memoria: puede que no le alcance.' : ''}</p><div class="barra" id="oi-b" style="height:8px;margin-top:16px" hidden><i></i></div><p class="nota" id="oi-n" style="margin-top:8px"></p><div class="par"><button class="chico" data-no>Cancelar</button><button class="grande" id="oi-ya">Bajar</button></div>`, b => {
-    if ('no' in b.dataset) { if (bajaOido) { A.dejarDescarga('oido'); bajaOido = null; } return cerrarHoja(); } if (bajaOido) return; bajaOido = fn; $('oi-ya').disabled = true; $('oi-ya').textContent = 'Bajando'; $('oi-b').hidden = false; A.bajar('oido', OIDO.url, OIDO.sha, OIDO.archivo); });
+// Con la voz separada de la música se equivoca mucho menos: si todavía no está separada, se separa antes
+const separaAntes = m => m.datos.audio && !vozSola(m) && !(arranque.memoria && arranque.memoria < 3.2e9);
+function escucharVoz(alinear) {
+  const ms = [...new Set(E.pr.partes.map(p => p.m))].map(i => E.medios[i]), sepas = [];
+  conOido(ms.some(separaAntes), () => trabajoLetra('oye', 'Escuchando la letra de', (m, n) => {
+    if (!m.datos.audio) return null; const raw = n.replace('.json', '.raw'), oye = v => [{ prog: 'ffmpeg', peso: 2, args: ['-i', v, '-map', '0:a:0', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', '-f', 's16le', trabajo(raw)] }, { prog: 'escuchar', peso: 50, args: [A.modelo(OIDO.archivo, '' + OIDO.bytes), trabajo(raw), trabajo(n), PISTA] }];
+    if (!separaAntes(m)) return oye(vozSola(m) || m.ruta);
+    const id = 's' + Date.now() + sepas.length, dir = A.nuevaSeparacion(id), f32 = n.replace('.json', '.f32'); sepas.push(id);
+    return [{ prog: 'ffmpeg', peso: 2, args: ['-i', m.ruta, '-map', '0:a:0', '-ac', '2', '-ar', '44100', '-f', 'f32le', trabajo(f32)] }, { prog: 'separar', peso: 60, args: argsSeparar(trabajo(f32), dir, 'voz') }, ...oye(dir + '/voz.wav')];
+  }, { alinear: !!alinear, sepas }));
 }
-oir('bajando', d => { if (d.ficha !== 'oido' || !$('oi-b')) return; $('oi-b').querySelector('i').style.width = d.bytes / OIDO.bytes * 100 + '%'; $('oi-n').textContent = `${peso(d.bytes)} de ${peso(OIDO.bytes)}`; });
-oir('bajado', d => { if (d.ficha !== 'oido') return; const fn = bajaOido; bajaOido = null; if (d.ok) { if (fn && $('oi-b')) { cerrarHoja(); fn(); } else cartel('Listo, el reconocedor de voz ya está bajado'); } else if ($('oi-n')) { $('oi-n').textContent = 'No se pudo bajar. ' + (d.error || ''); $('oi-ya').disabled = false; $('oi-ya').textContent = 'Probar de nuevo'; } });
+let bajaOido = null; // {fn, lista, ya, tot}
+function conOido(conVoces, fn) {
+  const lista = [OIDO, ...(conVoces ? [MODELOS.voces] : [])].filter(m => !A.modelo(m.archivo, '' + m.bytes)).map(m => ({ url: BAJA + m.archivo, ...m })), tot = lista.reduce((a, m) => a + m.bytes, 0);
+  if (!lista.length) return fn(); if (+A.libre() < tot * 1.3) return cartel('No hay lugar en el teléfono para bajar lo que falta');
+  abrirHoja(`<h2>Falta bajar el reconocedor de voz</h2><p class="nota" style="margin-top:8px">Para escribir lo que se canta hacen falta ${peso(tot)}. Se bajan una sola vez y después funciona sin internet. Conviene hacerlo con WiFi.${arranque.memoria && arranque.memoria < 3.6e9 ? ' Tu teléfono tiene poca memoria: puede que no le alcance.' : ''}</p><div class="barra" id="oi-b" style="height:8px;margin-top:16px" hidden><i></i></div><p class="nota" id="oi-n" style="margin-top:8px"></p><div class="par"><button class="chico" data-no>Cancelar</button><button class="grande" id="oi-ya">Bajar</button></div>`, b => {
+    if ('no' in b.dataset) { if (bajaOido) { A.dejarDescarga('oido'); bajaOido = null; } return cerrarHoja(); } if (bajaOido) return; bajaOido = { fn, lista, ya: 0, tot }; $('oi-ya').disabled = true; $('oi-ya').textContent = 'Bajando'; $('oi-b').hidden = false; bajarOido(); });
+}
+const bajarOido = () => { const m = bajaOido.lista[0]; A.bajar('oido', m.url, m.sha, m.archivo); };
+oir('bajando', d => { if (d.ficha !== 'oido' || !bajaOido || !$('oi-b')) return; const v = bajaOido.ya + d.bytes; $('oi-b').querySelector('i').style.width = v / bajaOido.tot * 100 + '%'; $('oi-n').textContent = `${peso(v)} de ${peso(bajaOido.tot)}`; });
+oir('bajado', d => {
+  if (d.ficha !== 'oido' || !bajaOido) return; const o = bajaOido; if (d.ok) { o.ya += o.lista.shift().bytes; if (o.lista.length) return bajarOido(); }
+  bajaOido = null; if (d.ok) { if ($('oi-b')) { cerrarHoja(); o.fn(); } else cartel('Listo, el reconocedor de voz ya está bajado'); } else if ($('oi-n')) { $('oi-n').textContent = 'No se pudo bajar. ' + (d.error || ''); $('oi-ya').disabled = false; $('oi-ya').textContent = 'Probar de nuevo'; }
+});
 
 alTerminar.letra = async t => {
-  const res = t.lee.map(([m, n]) => { const j = jsonDe(n); A.borrar(n); A.borrar(n.replace('.json', '.raw')); return [m, j]; }).filter(x => x[1]), mal = t.resultados.find(r => !r.ok && !r.cancelado), corta = t.resultados.some(r => r.cancelado);
+  for (const x of t.sepas || []) A.borrarSeparacion(x);
+  const res = t.lee.map(([m, n]) => { const j = jsonDe(n); A.borrar(n); A.borrar(n.replace('.json', '.raw')); A.borrar(n.replace('.json', '.f32')); return [m, j]; }).filter(x => x[1]), mal = t.resultados.find(r => !r.ok && !r.cancelado), corta = t.resultados.some(r => r.cancelado);
   if (!E || E.id !== t.proy) await abrirProyecto(t.proy); else ir('editor'); if (!E) return; if (corta) return cartel('Cancelado'); if (!res.length) return mal ? verError(mal.error || 'No se pudo') : cartel('No se encontró ninguna letra');
   if (t.que === 'lee') {
     const l = res.flatMap(([m, j]) => alProyecto(E.pr, m, j.estrofas.map(e => ({ a: e.a, b: e.b, t: ortografia(e.t) })))).sort((a, b) => a.a - b.a); if (!l.length) return sinLetra('No encontré palabras escritas en la imagen.');
