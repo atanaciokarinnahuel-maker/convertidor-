@@ -17,8 +17,8 @@ jobs:
           pip install -q numpy scipy soundfile pretty_midi einops beartype rotary-embedding-torch pyyaml librosa packaging
           [ "${{ matrix.modelo }}" = actual ] && pip install -q demucs || true
           git clone -q --depth 1 https://github.com/ZFTurbo/Music-Source-Separation-Training msst
-          UA="Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"
-          for i in 1 2 3 4 5; do curl -sL -A "$UA" -o f.json -w "zenodo %{http_code} %{content_type}\n" https://zenodo.org/api/records/2649950; python -c "import json;json.load(open('f.json'))" 2>/dev/null && break; head -c 300 f.json; sleep $((i*20)); done
+          UA="banco-convertidor/1 (GitHub Actions; curl)"
+          for i in 1 2 3 4 5; do curl -sL -A "$UA" -H "Accept: application/json" -o f.json -w "zenodo %{http_code} %{content_type}\n" https://zenodo.org/api/records/2649950; python -c "import json;json.load(open('f.json'))" 2>/dev/null && break; head -c 300 f.json; sleep $((i*20)); done
           python -c "import json;d=json.load(open('f.json'));print(d['metadata'].get('license'));[print(f['key'],f['size'],f['links']['self']) for f in d['files']]" | tee f.txt
           grep http f.txt | awk '{print $NF}' | while read u; do curl -sL -A "$UA" -o d.zip -w "%{http_code} %{size_download} $u\n" "$u"; mkdir -p csd; unzip -q -o d.zip -d csd || head -c 300 d.zip; done
           S=$(ls -S /usr/share/sounds/sf*/MuseScore* | head -1); python oidos/himnos.py csd himnos "$S"
