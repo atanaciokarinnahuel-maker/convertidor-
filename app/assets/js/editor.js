@@ -151,6 +151,7 @@ function poner2(v, i, local) { // deja un reproductor listo en un punto de una p
 }
 for (const v of V) {
   v.addEventListener('error', async () => { if (!v.error || !E || !v.src || v.p == null) return; const p = E.pr.partes[v.p]; if (!p) return; const f = E.medios[p.m]; if (f.noAnda) return; f.noAnda = true; f.vista = null; f.vistaSonido = null; v.de = null; preparando('Preparando la vista previa'); await hacerVisible(f); preparando(''); if (E) cargarParte(); });
+  v.addEventListener('loadeddata', () => { if (!v.currentTime && v.paused) v.currentTime = .001; });
   v.addEventListener('seeked', () => { v.busca = false; if (E && !E.suena && v.sig != null && v === V[E.cur]) { const t = v.sig; v.sig = null; v.busca = true; v.currentTime = t; } });
 }
 function cargarParte() { // pausado: muestra el cuadro donde está el cursor

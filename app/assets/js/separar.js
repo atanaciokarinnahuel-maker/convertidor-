@@ -79,7 +79,7 @@ function abrirMezcla(s) {
   const ms = A.mezAbrir(s.id); if (!ms) return ir('inicio');
   M = { s, ms: +ms, pos: 0, suena: false, vel: 1, cuando: 0, vol: CANALES.map(() => 100), mudo: CANALES.map(() => false), solo: -1, tocandoBarra: false };
   $('mez-t').textContent = s.nombre;
-  mv.hidden = !s.video; if (s.video) { mv.src = `/separaciones/${s.id}/${s.video}`; mv.onerror = () => { if (mv.error) mv.hidden = true; }; }
+  mv.hidden = !s.video; if (s.video) { mv.src = `/separaciones/${s.id}/${s.video}`; mv.onerror = () => { if (mv.error) mv.hidden = true; }; mv.onloadeddata = () => { if (!mv.currentTime) mv.currentTime = .001; }; }
   $('rapidos').innerHTML = RAPIDOS.map(([n], i) => `<button data-i="${i}" aria-pressed="${!i}">${n}</button>`).join('');
   $('canales').innerHTML = CANALES.map(([k, n], i) => `<div class="canal" data-i="${i}" style="--c:var(--${k})"><button class="nom" aria-pressed="true" aria-label="Encender o apagar ${n}"><span>${n}</span></button><div class="cv"><canvas></canvas><input type="range" min="0" max="150" step="5" value="100" style="--p:66.6%;--c:var(--${k})" aria-label="Volumen de ${n}"></div><button class="solo" aria-pressed="false" aria-label="Escuchar solo ${n}">Solo</button></div>`).join('');
   ir('mezcla'); if (!mezE) mezE = new Estudio($('mez-est'), FM); M.total = { onda: null, ondaVa: 0 }; mezE.abrir(M.total, M.ms / 1000); ondasMez();

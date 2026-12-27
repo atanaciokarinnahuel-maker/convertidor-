@@ -232,7 +232,7 @@ function abrirCorte(f) {
 }
 function verCorte() {
   recE.tramo(R.a, R.b); if (document.activeElement !== $('t0')) $('t0').value = hora(R.a, true); if (document.activeElement !== $('t1')) $('t1').value = hora(R.b, true);
-  $('rec-n').textContent = R.a < .05 && R.b > R.d - .05 ? 'Mové las manijas. Si dejás el dedo quieto en una, la onda se acerca.' : 'Queda un tramo de ' + hora(R.b - R.a, true) + ', de ' + hora(R.d, true) + ' en total';
+  $('rec-n').textContent = R.a < .05 && R.b > R.d - .05 ? 'Mantené apretada una manija para acercar la onda.' : 'Queda un tramo de ' + hora(R.b - R.a, true) + ', de ' + hora(R.d, true) + ' en total';
 }
 function poner(cual, t) {
   const min = Math.min(.2, R.d); recE.m.pausar();

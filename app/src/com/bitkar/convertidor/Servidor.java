@@ -16,8 +16,6 @@ import java.security.SecureRandom;
  */
 final class Servidor extends Thread {
 
-    private static final boolean VER = true; // PRUEBA
-    private static int hashCode2(Socket s) { return s.getPort(); }
     private static Servidor uno;
     private final App app;
     private final ServerSocket puerta;
@@ -59,7 +57,6 @@ final class Servidor extends Thread {
             while ((pedido = r.readLine()) != null && !pedido.isEmpty()) {
                 String rango = null, l;
                 while ((l = r.readLine()) != null && !l.isEmpty()) if (l.toLowerCase().startsWith("range:")) rango = l.substring(6).trim();
-                if (VER) android.util.Log.i("servidor", hashCode2(s) + " pide " + rango);
                 String[] p = pedido.split(" ");
                 String[] c = p.length > 1 ? p[1].split("/") : new String[0];
                 App.Original f = c.length == 3 && c[1].equals(clave) ? app.original(c[2].split("\\.")[0]) : null;
@@ -84,11 +81,10 @@ final class Servidor extends Thread {
                     long falta = b - a + 1;
                     int n;
                     while (falta > 0 && (n = in.read(t, 0, (int) Math.min(t.length, falta))) > 0) { o.write(t, 0, n); falta -= n; }
-                    if (VER) android.util.Log.i("servidor", hashCode2(s) + " termino, falto " + falta);
                     if (falta > 0) return;
                 } finally { in.close(); }
             }
-        } catch (Exception x) { if (VER) android.util.Log.i("servidor", hashCode2(s) + " corte " + x); /* la pantalla cortó el pedido: es lo normal al saltar de un punto a otro */ }
+        } catch (Exception x) { /* la pantalla cortó el pedido: es lo normal al saltar de un punto a otro */ }
         finally { try { s.close(); } catch (Exception x) { } }
     }
 
