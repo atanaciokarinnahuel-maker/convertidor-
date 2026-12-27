@@ -1,8 +1,8 @@
 // Separar una canción: sacar la voz o repartir todos los instrumentos, y mezclarlos a gusto.
 const BAJA = `https://github.com/${REPO}/releases/download/modelo-3/`;
 const MODELOS = { // lo que el separador aprendió: se baja una sola vez, y el de instrumentos solo si se usa
-  voces: { archivo: 'voces.sep', sha: '@SHA_VOCES@', bytes: 102246400 },
-  instrumentos: { archivo: 'instrumentos.sep', sha: '@SHA_INSTR@', bytes: 55163904 }
+  voces: { archivo: 'voces.sep', sha: 'ebdff1a5592bb76a609ee9d682aa3f7dcf0a9602f02a8bf8d1ecf5337ea22e68', bytes: 102246400 },
+  instrumentos: { archivo: 'instrumentos.sep', sha: '837ea805dd129ee2c6ab08d3ceaee1756a1c5273ff4339db41c46fa1cbff82b7', bytes: 55163904 }
 };
 const TODOS = [['voz', 'Voz'], ['bateria', 'Batería'], ['bajo', 'Bajo'], ['guitarra', 'Guitarra'], ['piano', 'Piano'], ['otros', 'El resto']], DOS = [['pista', 'Pista'], ['voz', 'Voz']];
 const canalesDe = s => s.que === 'voz' ? DOS : TODOS; let CANALES = TODOS;

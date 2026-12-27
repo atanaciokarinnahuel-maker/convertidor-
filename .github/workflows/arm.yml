@@ -1,35 +1,18 @@
-# Mide el motor propio en un procesador ARM de verdad: velocidad y cuánta voz queda en himnos de coro con piano
-name: Motor propio en ARM
+# Mide el separador en un procesador ARM: velocidad y cuánta voz queda en himnos de coro con piano, contra las pistas verdaderas
+name: Medir el separador
 on:
   push: { branches: [oidos], paths: ['oidos/medir_motor.py', '.github/workflows/arm.yml'] }
+  workflow_dispatch:
 jobs:
   arm:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 300
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { nombre: polar, voces: polar, cal: normal, casos: todos }
-          - { nombre: polar-maxima, voces: polar, cal: maxima, casos: pocos }
-          - { nombre: polar-corto, voces: polar, cal: normal, casos: pocos, cuadros: 576 }
-          - { nombre: polar-largo, voces: polar, cal: normal, casos: pocos, cuadros: 1728 }
-          - { nombre: polar-pisa-poco, voces: polar, cal: normal, casos: pocos, solape: 0.1 }
-          - { nombre: kim, voces: kim, cal: normal, casos: todos }
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { tema: [LI, ND, ER] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
         with: { path: himnos, key: "himnos-${{ hashFiles('oidos/himnos.py') }}", fail-on-cache-miss: true }
-      - uses: actions/cache@v4
-        with: { path: voces.sep, key: "${{ matrix.voces }}-2-${{ hashFiles('modelo/pasar.py') }}" }
       - run: |
-          sudo apt-get update -qq; sudo apt-get install -y -qq clang >/dev/null
-          python3 -m venv v; . v/bin/activate; pip install -q numpy soundfile scipy pyyaml
-          if [ ! -f voces.sep ]; then pip install -q torch --index-url https://download.pytorch.org/whl/cpu; M=https://raw.githubusercontent.com/ZFTurbo/Music-Source-Separation-Training/main/configs/KimberleyJensen/config_vocals_mel_band_roformer_kj.yaml
-            if [ ${{ matrix.voces }} = polar ]; then U=https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.20/model_bs_polarformer_float16; curl -sSfL -o c.yaml $U.yaml; curl -sSfL -o p.ckpt $U.ckpt; else pip install -q librosa; curl -sSfL -o c.yaml $M; curl -sSfL -o p.ckpt https://huggingface.co/KimberleyJSN/melbandroformer/resolve/main/MelBandRoformer.ckpt; fi
-            python modelo/pasar.py c.yaml p.ckpt voces.sep; fi; ls -l voces.sep
-          (cd separador; CC=clang++ D=/tmp/arm bash armar_arm.sh)
-          [ -n "${{ matrix.cuadros }}" ] && export CUADROS=${{ matrix.cuadros }}; [ -n "${{ matrix.solape }}" ] && export SOLAPE=${{ matrix.solape }}
-          python oidos/medir_motor.py ${{ matrix.nombre }} separador/separar_arm voces.sep ${{ matrix.cal }} ${{ matrix.casos }}
-      - uses: actions/upload-artifact@v4
-        with: { name: "salida-${{ matrix.nombre }}", path: salidas, retention-days: 3 }
+          sudo apt-get update -qq; sudo apt-get install -y -qq clang >/dev/null; python3 -m venv v; . v/bin/activate; pip install -q numpy soundfile scipy
+          curl -sSfLO https://github.com/${{ github.repository }}/releases/download/modelo-3/voces.sep; (cd separador; CC=clang++ D=/tmp/arm bash armar_arm.sh)
+          python oidos/medir_motor.py propio separador/separar_arm voces.sep ${{ matrix.tema }}
