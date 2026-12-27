@@ -88,7 +88,7 @@ function cuadroCielo(ms) {
 }
 function cieloFijo() { if (pintar) pintar({ t: 40, paleta: tema, ...PORTE[vista] }); }
 function enPantalla(si) {
-  if (!si) nativo('oculta', {}); else if (vista === 'proceso') vigilar();
+  if (!si) nativo('oculta', {}); else { nativo('visible', {}); if (vista === 'proceso') vigilar(); }
   const iba = activo; activo = si && !quieto && !!pintar;
   if (activo && !iba) { ultimo = performance.now(); requestAnimationFrame(cuadroCielo); }
 }

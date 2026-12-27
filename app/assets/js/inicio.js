@@ -32,31 +32,15 @@ function preguntarQue() {
   });
 }
 
-// ---------- versiones nuevas ----------
-let nueva = null;
-const mayor = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
-async function buscarVersion(aMano) {
-  try {
-    const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } }); if (r.status === 404) { if (aMano) cartel('Tenés la última versión'); return; } if (!r.ok) throw 0;
-    const d = await r.json(), v = d.tag_name.replace(/^v/, ''), a = (d.assets || []).find(x => x.name.endsWith('.apk')); guardar('miro', Date.now());
-    if (!a || !a.digest || !mayor(v, arranque.version || '0')) { if (aMano) cartel('Tenés la última versión'); return; }
-    nueva = { v, url: a.browser_download_url, sha: a.digest.replace('sha256:', ''), bytes: a.size, notas: d.body || '' }; verNueva();
-  } catch (e) { if (aMano) cartel('No se pudo consultar. Revisá la conexión.'); }
-}
-function verNueva(t, n) { $('nueva').hidden = !nueva; if (!nueva) return; $('nueva-t').textContent = t || 'Hay una versión nueva, la ' + nueva.v; $('nueva-n').textContent = n || `Tocá para actualizar, ${peso(nueva.bytes)}`; }
-$('nueva').onclick = () => { if (nueva.lista) { if (!A.instalar()) cartel('Permitile a Convertidor instalar y volvé a tocar'); return; } if (nueva.baja) return; nueva.baja = true; A.bajar('app', nueva.url, nueva.sha, 'app'); };
-oir('bajando', d => { if (d.ficha === 'app' && nueva) verNueva('Bajando la versión ' + nueva.v, `${peso(d.bytes)} de ${peso(d.total)}`); });
-oir('bajado', d => { if (d.ficha !== 'app' || !nueva) return; nueva.baja = false; if (d.ok) { nueva.lista = true; verNueva('Lista para instalar', 'Tocá y confirmá. No perdés nada.'); $('nueva').onclick(); } else verNueva('No se pudo bajar', d.error); });
-oir('instalacion', d => { verNueva('No se instaló', 'Tocá para probar de nuevo'); if (d.estado !== 3) verError('Instalación: ' + d.estado + ' ' + d.detalle); });
-
 // ---------- ajustes ----------
 $('ajustes-ab').onclick = hojaAjustes;
 function hojaAjustes() {
   abrirHoja(`<h2>Colores de la app</h2><div class="temas">${Object.entries(PALETAS).map(([k, p]) => { const c = p.colores.map(x => `rgb(${x.map(y => Math.round(y * 225))})`); return `<button data-t="${k}" aria-pressed="${k === tema}" style="background:linear-gradient(200deg,${c.join(',')} 62%,${TEMAS[k].noche})">${p.n}</button>`; }).join('')}</div>
     ${llave('aj-chip', 'Acelerar con el chip de video', 'Convierte varias veces más rápido. Apagalo si algún video sale con problemas.', acelerar()).replace('class="op"', 'class="op" style="margin-top:14px"')}
     <button class="op" data-ver><span><b>Buscar una versión nueva</b><span class="nota">Tenés la ${esc(arranque.version || '')}</span></span>${svg('<path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/>')}</button>
+    <button class="op" data-pasar><span><b>Compartir la app</b><span class="nota">Manda el enlace para bajarla. No hace falta tener cuenta.</span></span>${IC.comp}</button>
     <button class="op" data-lic><span><b>Con qué está hecha</b><span class="nota">Programas libres y sus licencias.</span></span>${svg('<path d="M9 5l7 7-7 7"/>')}</button>`, b => {
-    if (b.id === 'aj-chip') { guardar('acelerar', !acelerar()); b.setAttribute('aria-checked', acelerar()); toque(); } else if (b.dataset.t) { ponerTema(b.dataset.t); op.paleta = b.dataset.t; hojaAjustes(); $('hoja-c').style.animation = 'none'; } else if ('ver' in b.dataset) { cerrarHoja(); buscarVersion(true); }
+    if (b.id === 'aj-chip') { guardar('acelerar', !acelerar()); b.setAttribute('aria-checked', acelerar()); toque(); } else if (b.dataset.t) { ponerTema(b.dataset.t); op.paleta = b.dataset.t; hojaAjustes(); $('hoja-c').style.animation = 'none'; } else if ('ver' in b.dataset) { cerrarHoja(); buscarVersion(true); } else if ('pasar' in b.dataset) { cerrarHoja(); compartirApp(); }
     else if ('lic' in b.dataset) abrirHoja(`<h2>Con qué está hecha</h2><p class="nota" style="margin-top:10px">FFmpeg con x264, x265 y Rubber Band (GPL 2 o posterior), LAME, Opus, Vorbis, VP9, dav1d y zimg. El separador es un programa propio. Lo que sabe de voces viene de BS PolarFormer, de Roman Solovyev, publicado con licencia MIT. Lo que sabe de instrumentos viene de HT-Demucs, de Meta (MIT). Letra Red Hat (OFL).</p><p class="nota" style="margin-top:10px">El código completo de esta app está en github.com/${REPO}</p><button class="grande" style="margin-top:16px" data-x>Cerrar</button>`, () => cerrarHoja());
   });
 }
@@ -74,5 +58,5 @@ if (A) {
     if (c.activa) { empezarProceso(); cual = c.indice; parte = c.avance; if (t.cola[cual]) t.cola[cual].est = 'va'; verProceso(); verCola(); } else terminar();
   } else { guardar('tarea', null); verUltimos(); }
   A.listo();
-  if (Date.now() - guardado('miro', 0) > 6 * 36e5) setTimeout(() => buscarVersion(false), 1500);
+  arrancarActualizar();
 }

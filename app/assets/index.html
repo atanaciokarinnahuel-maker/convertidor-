@@ -11,7 +11,7 @@
 <canvas id="cielo" aria-hidden="true"></canvas>
 
 <main id="inicio" class="vista">
-  <div class="arriba"><button class="redondo" id="ajustes-ab" aria-label="Ajustes"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
+  <div class="arriba"><button class="act" id="act"><svg width="20" height="20" viewBox="0 0 24 24"><path class="gira" d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/><path class="baja" d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14"/></svg><span id="act-t">Actualizar</span></button><button class="redondo" id="ajustes-ab" aria-label="Ajustes"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
   <div class="aire"></div>
   <h1>¿Qué querés hacer?</h1>
   <button class="nueva" id="nueva" hidden><span><b id="nueva-t"></b><span class="nota" id="nueva-n"></span></span><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 3v13m0 0 5-5m-5 5-5-5M4 21h16"/></svg></button>
@@ -154,6 +154,7 @@
 <script src="js/convertir.js"></script>
 <script src="js/separar.js"></script>
 <script src="js/editor.js"></script>
+<script src="js/actualizar.js"></script>
 <script src="js/inicio.js"></script>
 </body>
 </html>

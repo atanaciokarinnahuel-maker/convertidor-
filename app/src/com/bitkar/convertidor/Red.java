@@ -11,7 +11,8 @@ import org.json.JSONObject;
 /** Baja archivos solo desde las publicaciones de esta app en GitHub y comprueba que lleguen intactos. */
 final class Red extends Thread {
 
-    static final String ORIGEN = "https://github.com/atanaciokarinnahuel-maker/convertidor-/releases/download/";
+    private static final String CASA = "https://github.com/atanaciokarinnahuel-maker/convertidor-/releases/";
+    static final String ORIGEN = CASA + "download/", ULTIMA = CASA + "latest/download/version.json";
     private final String ficha, direccion, sha;
     private final File destino;
     private volatile boolean cancelada;
@@ -23,23 +24,42 @@ final class Red extends Thread {
 
     void cancelar() { cancelada = true; interrupt(); }
 
+    /** Sigue los desvíos a mano, para no salir nunca de una conexión segura. */
+    private static HttpURLConnection abrir(String u) throws Exception {
+        for (int i = 0; i < 6; i++) {
+            HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+            c.setConnectTimeout(20000); c.setReadTimeout(30000);
+            c.setInstanceFollowRedirects(false);
+            int cod = c.getResponseCode();
+            if (cod == 200) return c;
+            String otra = c.getHeaderField("Location");
+            c.disconnect();
+            if (cod < 300 || cod >= 400 || otra == null) throw new Exception("El servidor respondió " + cod);
+            u = new URL(new URL(u), otra).toString();
+            if (!u.startsWith("https://")) throw new Exception("Redirección insegura");
+        }
+        throw new Exception("Demasiados desvíos");
+    }
+
+    /** La ficha de la última versión publicada. Es un archivo común: no pide cuenta ni tiene límite de consultas. */
+    static String ultima() throws Exception {
+        HttpURLConnection c = abrir(ULTIMA);
+        try {
+            InputStream in = c.getInputStream();
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[8192]; int n;
+            while ((n = in.read(b)) > 0) { o.write(b, 0, n); if (o.size() > 200000) throw new Exception("Respuesta demasiado larga"); }
+            return new String(o.toByteArray(), "UTF-8");
+        } finally { c.disconnect(); }
+    }
+
     @Override public void run() {
         JSONObject r = new JSONObject();
         File t = new File(destino.getPath() + ".parte");
         try {
             r.put("ficha", ficha);
             if (!direccion.startsWith(ORIGEN)) throw new Exception("Dirección no permitida");
-            HttpURLConnection c = null;
-            String u = direccion;
-            for (int i = 0; i < 6; i++) {
-                c = (HttpURLConnection) new URL(u).openConnection();
-                c.setConnectTimeout(20000); c.setReadTimeout(30000);
-                c.setInstanceFollowRedirects(false);
-                int cod = c.getResponseCode();
-                if (cod >= 300 && cod < 400) { u = new URL(new URL(u), c.getHeaderField("Location")).toString(); c.disconnect(); if (!u.startsWith("https://")) throw new Exception("Redirección insegura"); continue; }
-                if (cod != 200) throw new Exception("El servidor respondió " + cod);
-                break;
-            }
+            HttpURLConnection c = abrir(direccion);
             long total = c.getContentLengthLong(), va = 0, marca = 0;
             if (total > 0 && destino.getParentFile().getUsableSpace() < total + (100L << 20)) throw new Exception("No hay lugar suficiente en el teléfono");
             MessageDigest d = MessageDigest.getInstance("SHA-256");

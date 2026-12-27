@@ -314,6 +314,10 @@ public final class Puente {
         if (c != null) c.cancelar();
     }
 
+    @JavascriptInterface public void compartirTexto(String texto) {
+        abrirIntent(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto), "Compartir"));
+    }
+
     @JavascriptInterface public void compartir(String urisJson, String mime) {
         try {
             JSONArray j = new JSONArray(urisJson);
@@ -448,6 +452,20 @@ public final class Puente {
         synchronized (descargas) { r = descargas.remove(ficha); }
         if (r != null) r.cancelar();
     }
+
+    /** Pregunta cuál es la última versión publicada y avisa con "version". */
+    @JavascriptInterface public void mirarVersion() {
+        auxiliar.execute(new Runnable() { @Override public void run() {
+            JSONObject r = new JSONObject();
+            try {
+                try { r.put("datos", Red.ultima()).put("ok", true); }
+                catch (Exception x) { r.put("ok", false).put("error", "" + x.getMessage()); }
+                avisar("version", r);
+            } catch (Exception x) { }
+        } });
+    }
+
+    @JavascriptInterface public boolean puedeInstalar() { return app.getPackageManager().canRequestPackageInstalls(); }
 
     /** Devuelve falso si antes hay que darle permiso a la app para instalar. */
     @JavascriptInterface public boolean instalar() {
