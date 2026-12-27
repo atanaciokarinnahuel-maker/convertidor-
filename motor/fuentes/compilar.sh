@@ -80,7 +80,7 @@ corre puente $CC -O2 -fPIC -shared "$AQUI/lanzar.c" -Wl,-z,max-page-size=16384 -
 # Copias sin partes de Android, para poder correr exactamente este mismo código en un servidor ARM
 if [ $ABI = arm64-v8a ]; then
   paso copias; mkdir -p "$RAIZ/hueco" "$RAIZ/prueba"; cd "$S/ffmpeg"
-  { echo '#include <stddef.h>'; for f in $($NM -u libavcodec/libavcodec.a libavutil/libavutil.a fftools/*.o fftools/*/*.o libavformat/libavformat.a 2>/dev/null | grep -oE '(AMedia|ANative|AImage|ASurface|__android_log)[A-Za-z_]*' | sort -u); do echo "__attribute__((weak)) void *$f(void) { return NULL; }"; done; } > "$RAIZ/hueco/h.c"
+  { echo '#include <stddef.h>'; for f in $($NM -u libavcodec/libavcodec.a libavutil/libavutil.a fftools/*.o fftools/*/*.o libavformat/libavformat.a 2>/dev/null | grep -oE '(AMedia|ANative|AImage|ASurface|__android_log)[A-Za-z0-9_]*' | sort -u) dlopen dlsym dlclose dlerror; do echo "__attribute__((weak)) void *$f(void) { return NULL; }"; done; } > "$RAIZ/hueco/h.c"
   $CC -O1 -w -c "$RAIZ/hueco/h.c" -o "$RAIZ/hueco/h.o"; for l in mediandk android log; do $AR rcs "$RAIZ/hueco/lib$l.a" "$RAIZ/hueco/h.o"; done
   [ -f "$LOG/estatico.listo" ] || rm -f ffmpeg ffmpeg_g
   corre estatico make ffmpeg LDEXEFLAGS="-static -L$RAIZ/hueco"; [ -f "$RAIZ/prueba/ffmpeg" ] || $STRIP ffmpeg -o "$RAIZ/prueba/ffmpeg"

@@ -210,7 +210,7 @@ async function compararArmar(f) {
   abrirComparar({ titulo: 'Cómo queda', onda: f, dur: f.datos.dur, desde: f.t0, hasta: f.t1, largo: L, pos: C && C.f === f ? C.pos : f.t0 + largo * .35, f, video, fuentes, sinImagenSrc: musical,
     sel: conCal ? (cals.includes(op[campo]) ? op[campo] : cals[0]) : 'asi',
     nota(k, l) {
-      if (k === 'src') return 'Este es tu archivo, sin tocar.'; if (l && l.mal) return 'Esta opción falló. Probá con otra.'; if (l && l.igual) return 'La imagen se copia sin tocar: queda idéntica y tarda segundos.'; if (!l || l.peso == null || !pesoSrc || musical || (!vid && v)) return '';
+      if (k === 'src') return 'Este es tu archivo, sin tocar.'; if (l && l.mal) return 'Esta opción falló. Probá con otra.'; if (l && l.igual) return 'La imagen se copia sin tocar: queda idéntica.'; if (!l || l.peso == null || !pesoSrc || musical || (!vid && v)) return '';
       const d = Math.round((1 - l.peso / pesoSrc) * 100); return d > 4 ? `Pesa cerca de ${d} % menos que tu archivo.` : d < -8 ? `Pesa más que tu archivo${l.peso > pesoSrc * 1.9 ? ', unas ' + (l.peso / pesoSrc).toFixed(1).replace('.', ',') + ' veces' : ''}.` : 'Pesa casi lo mismo que tu archivo.';
     },
     accion: k => k === 'src' ? '' : `Convertir a ${nombre}` + (N4[k] ? `, calidad ${N4[k].toLowerCase()}` : ''),

@@ -380,7 +380,7 @@ function muestraExportar() {
   const medios = [...new Set(E.pr.partes.map(p => E.medios[p.m]))]; sumar(); alOir.add(sumar); Promise.all(medios.map(verOnda)).then(() => { sumar(); alOir.delete(sumar); });
   abrirComparar({ titulo: 'Cómo queda', onda: total, dur, desde: 0, hasta: dur, largo: audioSolo ? 8 : 4, pos: Math.max(0, t - 1), video: audioSolo ? null : [w * k, h * k], sel: conCal ? (cals.some(c => c[0] === ex.cal) ? ex.cal : 'alta') : 'asi',
     fuentes: cals.map(([c, n]) => ({ k: c, n, async hacer(t0, L, id) { const limpiar = [], r = await planExportar(recortarProyecto(E.pr, t0, t0 + L), c === 'asi' ? ex.cal : c, id, limpiar); if (r.error) return { mal: r.error }; return hacerMuestra(r.intentos, r.out.split('/').pop(), L, dur, limpiar, q => C && C.fichas.push(q), !audioSolo); } })),
-    nota: () => 'Son unos segundos exportados de verdad, con tus cortes, textos y música.', accion: c => 'Guardar' + (conCal ? `, calidad ${c}` : ' en el teléfono'), alUsar(c) { if (conCal) { ex.cal = c; guardar('exportar', ex); } ir('editor'); exportar(); }, volver: () => { ir('editor'); hojaExportar(); } });
+    nota: () => 'Exportado de verdad, con todos tus cambios.', accion: c => 'Guardar' + (conCal ? `, calidad ${c}` : ' en el teléfono'), alUsar(c) { if (conCal) { ex.cal = c; guardar('exportar', ex); } ir('editor'); exportar(); }, volver: () => { ir('editor'); hojaExportar(); } });
 }
 alTerminar.editor = t => verResultados(t, 'Seguir editando', E ? 'editor' : 'inicio');
 addEventListener('resize', () => { if (E && vista === 'editor') escena(); });
