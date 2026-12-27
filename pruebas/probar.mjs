@@ -121,7 +121,7 @@ try {
   await js(`(abrirCorte(archivos[0]),0)`); await dormir(250); foto('07_abre_recorte'); await hasta(`$('rec-pant').classList.contains('listo')`, 'vista previa de un avi', 40); await js(`$('rec-est').querySelector('.tocar').click()`); ok(await hasta(`$('rec-video').currentTime>.4`, 'que avance el recorte', 15), 'el recorte reproduce el video', await js(`$('rec-video').currentTime`)); foto('07_recorte'); await js('cerrarCorte()');
   await js(`$('convertir').click()`); await hasta(`vista==='fin'`, 'convertir', 90); ok(await js('tarea.resultados.length===2&&tarea.resultados.every(r=>r.ok)'), 'convirtió la tanda', await js('JSON.stringify(tarea.resultados).slice(0,700)')); di(guardados('audio'));
   for (const [cl, f] of [['video', 'hevc'], ['video', 'webm'], ['video', 'gif'], ['video', 'wmv'], ['audio', 'opus'], ['audio', 'flac'], ['audio', 'm4r'], ['audio', 'aiff']]) {
-    await js(`(ir('armar'),op.clase='${cl}',op['${cl === 'audio' ? 'fmtA' : 'fmtV'}']='${f}',op.voz=false,op.ondas=true,op.estilo='disco',verOpciones(),0)`); await js(`$('convertir').click()`); await hasta(`vista==='fin'`, f, f === 'webm' ? 400 : 200);
+    await js(`(ir('armar'),op.clase='${cl}',op['${cl === 'audio' ? 'fmtA' : 'fmtV'}']='${f}',op.voz=false,op.ondas=true,op.estilo='disco',verOpciones(),0)`); await js(`$('convertir').click()`); await hasta(`vista==='fin'`, f, 700); // si el chip imitado se cuelga, la app pasa sola a x265 y tarda más
     ok(await js('tarea.resultados.length>0&&tarea.resultados.every(r=>r.ok)'), 'formato ' + f, await js(`JSON.stringify(tarea.resultados.map(r=>[r.nombre,r.donde,r.mime,r.bytes,r.ok?'':(r.error||'').slice(-300)]))`));
   }
   await js(`(ir('armar'),volverDe.armar())`);
