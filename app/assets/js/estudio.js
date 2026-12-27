@@ -101,7 +101,7 @@ let pulsando = false;
 function pulsoEst() { if (pulsando) return; pulsando = true; requestAnimationFrame(function paso() { if (!vivos.size) { pulsando = false; return; } requestAnimationFrame(paso); for (const e of vivos) e.pintar(); }); }
 
 // Pantalla del video: muestra enseguida un cuadro real mientras carga, y un cartel si hay que preparar una copia
-const pantallaHTML = (id, extra = '') => `<div class="pantalla" id="${id}-pant"><video id="${id}-video" crossorigin="anonymous" playsinline></video><button class="est-gran" aria-label="Reproducir">${IC.tocar}</button><p class="est-carga" hidden></p>${extra}</div>`;
+const pantallaHTML = (id, extra = '') => `<div class="pantalla" id="${id}-pant"><video id="${id}-video" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" crossorigin="anonymous" playsinline></video><button class="est-gran" aria-label="Reproducir">${IC.tocar}</button><p class="est-carga" hidden></p>${extra}</div>`;
 function ponerPantalla(id, f, t, est, alListo) {
   const p = $(id + '-pant'), v = $(id + '-video'), cg = p.querySelector('.est-carga'), hay = !!f.datos.video; p.hidden = !hay; p.classList.remove('listo'); p.style.backgroundImage = f.cartel ? `url(${f.cartel})` : f.mini ? `url(${f.mini})` : ''; cg.hidden = true; est.bloqueado = true; est.caja.classList.add('espera');
   if (hay && !f.cartel) { const q = f.datos.video, k = Math.min(1, 720 / Math.max(q.w, q.h)); cuadrosDe(f, [Math.max(t, Math.min(1, f.datos.dur / 4))], Math.round(q.w * k), Math.round(q.h * k), (_, u) => { f.cartel = u; if (!p.classList.contains('listo') && est.o === f) p.style.backgroundImage = `url(${u})`; }); }

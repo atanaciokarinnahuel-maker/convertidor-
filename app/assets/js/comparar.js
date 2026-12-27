@@ -13,7 +13,7 @@ function abrirComparar(q) {
 const fuenteC = k => C.fuentes.find(f => f.k === k);
 function escenaC() {
   const v = C.video, e = $('cmp-esc'); e.classList.toggle('sonido', !v); e.classList.toggle('alto', !!v && v[1] > v[0]);
-  e.innerHTML = v ? C.fuentes.map(f => `<div class="cel" data-k="${f.k}"><video muted playsinline loop></video><span class="cmp-et">${esc(f.n)}</span></div>`).join('') : '<canvas id="cmp-esp"></canvas>';
+  e.innerHTML = v ? C.fuentes.map(f => `<div class="cel" data-k="${f.k}"><video muted playsinline loop poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video><span class="cmp-et">${esc(f.n)}</span></div>`).join('') : '<canvas id="cmp-esp"></canvas>';
   $('cmp-nota2').hidden = !v; opsC(); verSelC(); acomodar();
 }
 function opsC() {
