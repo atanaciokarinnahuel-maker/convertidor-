@@ -1,0 +1,18 @@
+# Publica el reconocedor de voz que usa la app. Se baja la primera vez que alguien pide la letra cantada.
+name: Modelo de voz
+on:
+  push: { paths: ['.github/workflows/modelo-voz.yml'] }
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  modelo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+    steps:
+      - run: |
+          curl -sSfL -o oido.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
+          echo "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2  oido.bin" | sha256sum -c
+          gh release view modelo-4 >/dev/null 2>&1 || gh release create modelo-4 --prerelease --title "Modelo de voz" --notes "Lo que la app necesita para escribir la letra que se canta. Lo baja sola la primera vez, y no hay que borrarlo. Es Whisper large-v3-turbo, de OpenAI (licencia MIT), en el formato de whisper.cpp."
+          sleep 15; for i in 1 2 3 4; do gh release upload modelo-4 oido.bin && exit 0; gh release view modelo-4 --json assets -q '.assets[].name' | grep -q oido.bin && exit 0; sleep 20; done; exit 1

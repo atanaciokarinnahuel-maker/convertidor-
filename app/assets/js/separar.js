@@ -16,7 +16,7 @@ function llegaSeparar(f, que) {
   if (que === 'nuevo') { if (sepF && sepF !== f) soltar(sepF); sepF = f; if (vista !== 'separar') ir('separar'); }
   if (vista === 'separar' && f === sepF) verSeparar();
 }
-volverDe.separar = () => { if (bajando) { A.dejarDescarga(bajando); bajando = ''; } soltar(sepF); sepF = null; ir('inicio'); };
+volverDe.separar = () => { const vu = sepF && sepF.vuelve; if (bajando) { A.dejarDescarga(bajando); bajando = ''; } soltar(sepF); sepF = null; if (vu) return abrirProyecto(vu.proy); ir('inicio'); };
 const estaEl = k => A.modelo(MODELOS[k].archivo, '' + MODELOS[k].bytes), faltan = que => (que === 'todo' ? ['voces', 'instrumentos'] : ['voces']).filter(k => !estaEl(k));
 // Cada tramo de voces dura 13,35 s y el siguiente empieza 11,35 s después; los de instrumentos duran 7,8 s y avanzan 5,85
 const cuantoTarda = (dur, que) => {
@@ -30,7 +30,7 @@ function verSeparar() {
     <div><b>${esc(f.nombre)}</b><span class="nota">${f.error ? '' : d ? `<i>${hora(d.dur)}</i><i>${peso(f.bytes)}</i>` : f.parte < 1 ? 'Cargando ' + Math.round(f.parte * 100) + ' %' : 'Leyendo'}</span></div>
     <button class="redondo" id="sep-otro" aria-label="Elegir otro archivo">${svg('<path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/>', 20)}</button>
     ${f.error || sin ? `<p class="aviso">${esc(f.error || 'Este video no tiene sonido.')}</p>` : ''}</div>`;
-  $('sep-otro').onclick = empezarSeparar; $('sep-ver').onclick = () => { if (d && !sin && !f.error) abrirRepro(f); };
+  $('sep-otro').hidden = !!f.vuelve; $('sep-otro').onclick = empezarSeparar; $('sep-ver').onclick = () => { if (d && !sin && !f.error) abrirRepro(f); };
   const fv = faltan('voz'), no = !d || sin || !!f.error || !!bajando, mb = l => peso(l.reduce((a, k) => a + MODELOS[k].bytes, 0));
   $('sep-nota').textContent = bajando ? '' : fv.length ? `La primera vez hay que bajar lo que el separador aprendió: ${mb(fv)}, una sola vez. Después funciona sin internet.`
     : poca ? 'Tu teléfono tiene poca memoria: puede tardar bastante o cortarse. Cerrá las otras apps antes de empezar.' : 'Todo pasa dentro de tu teléfono. Podés seguir usando otras apps mientras tanto.';
@@ -57,7 +57,7 @@ async function separarYa(que) {
   const minutos = f.datos.dur / 60; if (+A.libre() < minutos * 90e6 + 2e8 + (v && v.kbps ? v.kbps * 125 * f.datos.dur : 0)) { A.borrarSeparacion(id); return cartel('No hay lugar suficiente en el teléfono'); }
   // De los videos se guarda la imagen (copiada tal cual) para verla en la mezcladora y para armar el video final
   const vid = v ? (['h264', 'hevc', 'av1', 'mpeg4'].includes(v.codec) ? 'original.mp4' : 'original.mkv') : '', conVid = vid ? ['-map', '0:v:0', '-c:v', 'copy', ...(v.codec === 'hevc' ? ['-tag:v', 'hvc1'] : []), '-an', '-sn', '-dn', ...(vid.endsWith('mp4') ? ['-movflags', '+faststart'] : []), dir + '/' + vid] : [];
-  const datos = { nombre: sinExt(f.nombre), dur: f.datos.dur, video: vid, info: f.datos, fecha: Date.now(), mini: f.mini || '', que };
+  const datos = { nombre: sinExt(f.nombre), dur: f.datos.dur, video: vid, info: f.datos, fecha: Date.now(), mini: f.mini || '', que, vuelve: f.vuelve };
   const son = ['-map', '0:a:0', '-ac', '2', '-ar', '44100', '-f', 'f32le', trabajo(raw)];
   const t = [{ id, nombre: datos.nombre, clase: 'interno', salida: dir + '/voz.wav', durUs: f.datos.dur * 1e6, intentos: [[
     { prog: 'ffmpeg', peso: 2, args: ['-i', f.ruta, ...son, ...conVid] },
@@ -95,8 +95,9 @@ let M = null; const mv = $('mez-video');
 const RAPIDOS_3 = [['Sin voz', { voz: 0, restos: RESTOS }], ['Más limpia', { voz: 0, restos: 0 }], ['Más llena', { voz: 0, restos: 100 }], ['Solo voz', ['voz']], ['Todo', {}]];
 const RAPIDOS_7 = [['Todo', {}], ['Sin voz', { voz: 0, restos: RESTOS }], ['Solo voz', ['voz']], ['Sin batería', { bateria: 0 }], ['Sin guitarra', { guitarra: 0 }], ['Sin bajo', { bajo: 0 }], ['Sin piano', { piano: 0 }], ['Solo batería y bajo', ['bateria', 'bajo']]]; let RAPIDOS = RAPIDOS_7;
 function ponerRapido(i) { const q = RAPIDOS[i][1], de = k => Array.isArray(q) ? (q.includes(k) ? 100 : 0) : q[k] ?? 100; M.solo = -1; M.vol = CANALES.map(([k]) => de(k) || 100); M.mudo = CANALES.map(([k]) => !de(k)); }
+let mezDesde = 'inicio'; volverDe.mezcla = () => { if (mezDesde === 'proyectos') pesProy = 'sep'; ir(mezDesde); };
 function abrirMezcla(s) {
-  CANALES = canalesDe(s); RAPIDOS = s.que === 'voz' ? RAPIDOS_3 : RAPIDOS_7; const ms = A.mezAbrir(s.id, CANALES.map(c => c[0]).join()); if (!ms) return ir('inicio');
+  CANALES = canalesDe(s); RAPIDOS = s.que === 'voz' ? RAPIDOS_3 : RAPIDOS_7; mezDesde = vista === 'proyectos' ? 'proyectos' : 'inicio'; const ms = A.mezAbrir(s.id, CANALES.map(c => c[0]).join()); if (!ms) return ir('inicio');
   M = { s, ms: +ms, pos: 0, suena: false, vel: 1, cuando: 0, solo: -1 }; ponerRapido(0);
   $('mez-t').textContent = s.nombre;
   mv.hidden = !s.video; if (s.video) { mv.src = `/separaciones/${s.id}/${s.video}`; mv.onerror = () => { if (mv.error) mv.hidden = true; }; mv.onloadeddata = () => { if (!mv.currentTime) mv.currentTime = .001; }; }
@@ -173,8 +174,12 @@ async function guardarMezcla(alEditor) {
     const id = 'e' + Date.now(), n = id + (s.video ? '.mp4' : '.wav'); cartel('Preparando para el editor');
     const r = await consultar([...ent, ...(s.video ? ['-i', orig] : []), '-filter_complex', g, ...(s.video ? ['-map', `${van.length}:v:0`] : []), '-map', '[m]', ...(s.video ? (['h264', 'hevc'].includes(v.codec) ? ['-c:v', 'copy', ...(v.codec === 'hevc' ? ['-tag:v', 'hvc1'] : [])] : ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p']) : []), ...(s.video ? ['-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart'] : ['-c:a', 'pcm_s16le']), trabajo(n)]);
     if (r.codigo) return verError(r.registro);
-    const f = mediosTodos[id] = { id, nombre: nom + (s.video ? '.mp4' : '.wav'), archivo: n, ruta: trabajo(n), web: enWeb(n), bytes: 0, parte: 1 };
-    f.datos = leerDatos((await consultar(['-i', f.ruta])).registro); return abrirEditor([f]);
+    const f = mediosTodos[id] = { id, nombre: nom + (s.video ? '.mp4' : '.wav'), archivo: n, ruta: trabajo(n), web: enWeb(n), bytes: 0, parte: 1, ext: s.video ? 'mp4' : 'wav', sep: s.id, mini: s.mini || '' };
+    f.datos = leerDatos((await consultar(['-i', f.ruta])).registro); const vu = s.vuelve;
+    if (vu && proyectos().some(p => p.id === vu.proy)) { // salió del editor: vuelve al mismo proyecto, con los mismos cortes
+      await abrirProyecto(vu.proy); if (E && E.medios[vu.m]) { adoptar(f); E.medios[id] = f; cambiar(pr => { pr.partes.forEach(p => { if (p.m === vu.m) p.m = id; }); }); prepararMedio(f); irA(E.t); return cartel('Listo: el proyecto quedó con esta mezcla'); }
+    }
+    return abrirEditor([f]);
   }
   let tr;
   const re = CANALES.findIndex(c => c[0] === 'restos'), conRestos = ['-i', `${arranque.separaciones}/${s.id}/pista.wav`, '-i', `${arranque.separaciones}/${s.id}/restos.wav`, '-filter_complex', `[1:a]volume=${N(re < 0 ? 0 : nivelDe(re) || (M.solo >= 0 ? RESTOS / 100 : 0))}[r];[0:a][r]amix=inputs=2:normalize=0,alimiter=limit=0.97:level=disabled[m]`, '-map', '[m]'];

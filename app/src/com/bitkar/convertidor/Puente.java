@@ -85,6 +85,8 @@ public final class Puente {
         try {
             o.put("trabajo", app.trabajo().getAbsolutePath());
             o.put("separaciones", app.separaciones().getAbsolutePath());
+            o.put("proyectos", app.proyectos().getAbsolutePath());
+            o.put("ffmpeg", app.programa("ffmpeg"));
             ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
             ((ActivityManager) app.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(m);
             o.put("memoria", m.totalMem);
@@ -164,7 +166,7 @@ public final class Puente {
             ParcelFileDescriptor p = null;
             try {
                 if (ruta.startsWith("arch:")) { p = app.abrirOriginal(ruta.substring(5)); m.setDataSource(p.getFileDescriptor()); }
-                else m.setDataSource(propio(ruta).getAbsolutePath());
+                else m.setDataSource((ruta.startsWith("/") ? app.interno(ruta) : propio(ruta)).getAbsolutePath());
                 JSONArray t = new JSONArray(tiempos);
                 for (int i = 0; i < t.length(); i++) {
                     synchronized (soltadas) { if (soltadas.remove(ficha)) break; }
@@ -371,6 +373,157 @@ public final class Puente {
             p.getWindow().getDecorView().performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
         } });
     }
+
+    // ---- Proyectos ----
+
+    private File proyecto(String id) { return new File(app.proyectos(), new File(id).getName()); }
+
+    private static void escribir(File f, String t) throws Exception {
+        // Primero a un archivo aparte: si el teléfono se apaga a la mitad, queda el anterior entero
+        File n = new File(f.getPath() + ".nuevo");
+        FileOutputStream o = new FileOutputStream(n);
+        try { o.write(t.getBytes("UTF-8")); o.getFD().sync(); } finally { o.close(); }
+        if (!n.renameTo(f)) throw new Exception("No se pudo guardar");
+    }
+
+    /** Los datos de cada proyecto, sin la edición completa. */
+    @JavascriptInterface public String proyectos() {
+        JSONArray l = new JSONArray();
+        File[] d = app.proyectos().listFiles();
+        if (d != null) for (File f : d) try {
+            JSONObject o = new JSONObject(new String(leer(new File(f, "proyecto.json")), "UTF-8"));
+            long b = 0;
+            File[] x = f.listFiles();
+            if (x != null) for (File y : x) b += y.length();
+            l.put(new JSONObject().put("id", f.getName()).put("nombre", o.optString("nombre")).put("fecha", o.optLong("fecha")).put("dur", o.optDouble("dur", 0))
+                    .put("tipo", o.optString("tipo")).put("mini", new File(f, "mini.jpg").exists()).put("bytes", b));
+        } catch (Exception e) { if (f.lastModified() < System.currentTimeMillis() - 864e5) App.borrarTodo(f); }
+        return l.toString();
+    }
+
+    @JavascriptInterface public String leerProyecto(String id) {
+        try { return new String(leer(new File(proyecto(id), "proyecto.json")), "UTF-8"); } catch (Throwable x) { return ""; }
+    }
+
+    @JavascriptInterface public boolean guardarProyecto(String id, String datos) {
+        try { File f = proyecto(id); f.mkdirs(); escribir(new File(f, "proyecto.json"), datos); return true; }
+        catch (Throwable x) { error("proyecto", x); return false; }
+    }
+
+    @JavascriptInterface public void borrarProyecto(String id) { if (!id.isEmpty()) App.borrarTodo(proyecto(id)); }
+
+    /** Copia un proyecto entero y avisa con "proyecto". */
+    @JavascriptInterface public void duplicarProyecto(final String id, final String nuevo, final String nombre) {
+        auxiliar.execute(new Runnable() { @Override public void run() {
+            boolean bien = false;
+            try {
+                File a = proyecto(id), b = proyecto(nuevo);
+                b.mkdirs();
+                for (File f : a.listFiles()) if (!f.getName().equals("proyecto.json")) copiar(new FileInputStream(f), new File(b, f.getName()));
+                JSONObject o = new JSONObject(new String(leer(new File(a, "proyecto.json")), "UTF-8"));
+                escribir(new File(b, "proyecto.json"), o.put("id", nuevo).put("nombre", nombre).put("fecha", System.currentTimeMillis()).toString());
+                bien = true;
+            } catch (Throwable x) { App.borrarTodo(proyecto(nuevo)); }
+            try { avisar("proyecto", new JSONObject().put("id", nuevo).put("ok", bien)); } catch (Exception x) { }
+        } });
+    }
+
+    private static void copiar(InputStream in, File f) throws Exception {
+        try { OutputStream o = new FileOutputStream(f); try { Cola.copiar(in, o, null); } finally { o.close(); } } finally { in.close(); }
+    }
+
+    /** Un archivo de la carpeta de paso pasa a ser del proyecto. */
+    @JavascriptInterface public String aProyecto(String nombre, String id) {
+        File a = propio(nombre), d = proyecto(id), b = new File(d, a.getName());
+        d.mkdirs();
+        return b.exists() || a.renameTo(b) ? b.getAbsolutePath() : "";
+    }
+
+    @JavascriptInterface public void escribirEnProyecto(String id, String nombre, String b64) {
+        try { File d = proyecto(id); d.mkdirs(); FileOutputStream o = new FileOutputStream(new File(d, new File(nombre).getName())); try { o.write(Base64.decode(b64, Base64.DEFAULT)); } finally { o.close(); } } catch (Throwable x) { }
+    }
+
+    @JavascriptInterface public void borrarDeProyecto(String id, String nombre) { try { if (!nombre.isEmpty()) new File(proyecto(id), new File(nombre).getName()).delete(); } catch (Throwable x) { } }
+
+    /** De dónde es un archivo original, y si el teléfono va a dejar abrirlo otro día. */
+    @JavascriptInterface public String uriDe(String id) {
+        App.Original o = app.original(id);
+        try {
+            boolean fijo = false;
+            if (o != null) for (android.content.UriPermission u : app.getContentResolver().getPersistedUriPermissions()) if (u.isReadPermission() && u.getUri().equals(o.uri)) fijo = true;
+            // Lo que la app misma guardó en la galería se puede volver a abrir siempre
+            if (o != null && "media".equals(o.uri.getAuthority())) { Cursor q = app.getContentResolver().query(o.uri, new String[]{"owner_package_name"}, null, null, null); if (q != null) try { fijo |= q.moveToFirst() && app.getPackageName().equals(q.getString(0)); } finally { q.close(); } }
+            return o == null ? "" : new JSONObject().put("uri", "" + o.uri).put("fijo", fijo).put("bytes", o.bytes).toString();
+        } catch (Throwable x) { return ""; }
+    }
+
+    /** Vuelve a abrir el video de un proyecto. Devuelve lo que pesa, o nada si ya no está. */
+    @JavascriptInterface public String reabrir(String id, String uri) {
+        Uri u = Uri.parse(uri);
+        return "content".equals(u.getScheme()) && app.anotarOriginal(id, u, app.getContentResolver().getType(u)) ? "" + app.original(id).bytes : "";
+    }
+
+    /** Guarda una copia del original dentro del proyecto, para los archivos que no se van a poder abrir otro día. Avisa con "copiado". */
+    @JavascriptInterface public void copiarAProyecto(final String idArchivo, final String id, final String nombre) {
+        auxiliar.execute(new Runnable() { @Override public void run() {
+            File d = proyecto(id), f = new File(d, new File(nombre).getName()), n = new File(f.getPath() + ".nuevo");
+            boolean bien = false;
+            try {
+                d.mkdirs();
+                if (app.original(idArchivo).bytes + (300L << 20) < d.getUsableSpace()) { copiar(new ParcelFileDescriptor.AutoCloseInputStream(app.abrirOriginal(idArchivo)), n); bien = n.renameTo(f); }
+            } catch (Throwable x) { }
+            if (!bien) n.delete();
+            try { avisar("copiado", new JSONObject().put("archivo", idArchivo).put("proyecto", id).put("nombre", f.getName()).put("ok", bien)); } catch (Exception x) { }
+        } });
+    }
+
+    // ---- Lo que la app ya guardó en el teléfono ----
+
+    @JavascriptInterface public String guardados() {
+        JSONArray l = new JSONArray();
+        for (int k = 0; k < 3; k++) {
+            Uri base = k == 0 ? android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI : k == 1 ? android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI : android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+            String[] c = k == 2 ? new String[]{"_id", "_display_name", "mime_type", "_size", "date_added"} : new String[]{"_id", "_display_name", "mime_type", "_size", "date_added", "duration"};
+            Cursor q = null;
+            try {
+                q = app.getContentResolver().query(base, c, "relative_path LIKE ? AND is_pending=0", new String[]{"%/Convertidor/%"}, "date_added DESC");
+                for (int i = 0; q != null && q.moveToNext() && i < 400; i++)
+                    l.put(new JSONObject().put("uri", "" + android.content.ContentUris.withAppendedId(base, q.getLong(0))).put("nombre", q.getString(1)).put("mime", q.getString(2)).put("bytes", q.getLong(3))
+                            .put("fecha", q.getLong(4) * 1000).put("dur", k == 2 ? 0 : q.getLong(5) / 1000.0).put("clase", k == 0 ? "video" : k == 1 ? "audio" : "imagen"));
+            } catch (Throwable x) { }
+            finally { if (q != null) q.close(); }
+        }
+        return l.toString();
+    }
+
+    /** Miniatura de algo ya guardado: llega con "miniatura". */
+    @JavascriptInterface public void miniatura(final String uri) {
+        cuadros.execute(new Runnable() { @Override public void run() {
+            try {
+                Bitmap b = app.getContentResolver().loadThumbnail(Uri.parse(uri), new android.util.Size(256, 256), null);
+                ByteArrayOutputStream o = new ByteArrayOutputStream();
+                b.compress(Bitmap.CompressFormat.JPEG, 80, o);
+                avisar("miniatura", new JSONObject().put("uri", uri).put("b64", Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP)));
+            } catch (Throwable x) { }
+        } });
+    }
+
+    /** Borra del teléfono algo que la app guardó. */
+    @JavascriptInterface public boolean borrarGuardado(String uri) {
+        Uri u = Uri.parse(uri);
+        try { return "content".equals(u.getScheme()) && "media".equals(u.getAuthority()) && app.getContentResolver().delete(u, null, null) > 0; } catch (Throwable x) { return false; }
+    }
+
+    // ---- Lo que se bajó una vez ----
+
+    @JavascriptInterface public String modelos() {
+        JSONArray l = new JSONArray();
+        File[] d = app.carpeta("modelo").listFiles();
+        if (d != null) for (File f : d) try { l.put(new JSONObject().put("nombre", f.getName()).put("bytes", f.length())); } catch (Exception x) { }
+        return l.toString();
+    }
+
+    @JavascriptInterface public void borrarModelo(String nombre) { try { app.modelo(nombre).delete(); } catch (Throwable x) { } }
 
     // ---- Separaciones guardadas y mezcladora ----
 

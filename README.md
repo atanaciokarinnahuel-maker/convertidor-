@@ -9,22 +9,24 @@ App para Android 12 en adelante que convierte, edita y separa los instrumentos d
 - Convierte entre 26 formatos de audio y video, varios archivos a la vez, con el chip de video del teléfono.
 - Muestra cómo queda antes de convertir: hace unos segundos de verdad con cada calidad y los compara.
 - Saca la voz de una canción y deja la pista, o reparte además batería, bajo, guitarra, piano y el resto, con una mezcladora para escuchar y guardar.
-- Edita con vista en vivo: cortar, unir, girar, encuadrar, velocidad, color, texto, logo, música y tono.
+- Edita con vista en vivo: cortar, unir, girar, encuadrar, velocidad, color, texto, logo, música y tono. Los proyectos se guardan solos.
+- Lee la letra escrita en un video, o la escucha de la voz, y la deja en estrofas para corregirla, cambiarle la fuente y ponerle otro fondo.
 - Arma videos musicales a partir de un audio.
 
 ## Cómo está armada
 
 | Carpeta | Qué tiene |
 |---|---|
-| `app/assets` | La pantalla: `js/recetas.js` (formatos), `js/estudio.js` (reproductor), `js/comparar.js` (antes y después), `js/chip.js` (chip de video), `js/render.js` y `js/editor.js` (editor), `js/separar.js` |
+| `app/assets` | La pantalla: `js/recetas.js` (formatos), `js/estudio.js` (reproductor), `js/comparar.js` (antes y después), `js/chip.js` (chip de video), `js/render.js` y `js/editor.js` (editor), `js/letra.js`, `js/fondo.js`, `js/proyectos.js`, `js/separar.js` |
 | `app/src` | La parte Android, en Java |
 | `motor` | FFmpeg 8.1 y el separador ya compilados, y `fuentes/compilar.sh`, que los compila con el NDK de Android |
 | `separador` | El separador, escrito desde cero en C++ sin bibliotecas ajenas: hilos, transformada de Fourier, multiplicación de matrices para cada procesador y las dos redes |
+| `lector` | Los programas que reconocen la letra: `leer.cpp` (la escrita en la imagen) y `escuchar.cpp` (la cantada), con sus modelos chicos adentro |
 | `modelo` | Pasa a nuestro formato lo que aprendieron los modelos libres, y comprueba que el separador dé lo mismo que los programas originales |
 | `oidos` | Mide cuánta voz queda, con himnos armados a partir de grabaciones de coro reales |
 | `pruebas` | Pruebas en emulador y un teléfono simulado para la computadora |
 
-Los motores se compilan aparte: `.github/workflows/motores.yml` los arma, los prueba en un procesador ARM y los deja en la publicación `motores`; de ahí se copian a `motor/`.
+Los motores se compilan aparte: `.github/workflows/motores.yml` los arma, los prueba en un procesador ARM y los deja en la publicación `motores`; de ahí se copian a `motor/`. Los dos programas de la letra se compilan igual, con `.github/workflows/lector.yml`.
 
 Cada cambio en `main` arma la app, la prueba en Android 12 y 15 y, si todo sale bien, publica el APK. Para sacar una versión nueva hay que subir `versionCode` y `versionName` en `app/AndroidManifest.xml`.
 
@@ -33,3 +35,5 @@ La firma sale del secreto `LLAVE_FIRMA` del repositorio.
 ## Licencias
 
 El código de esta app se distribuye bajo GPL versión 2 o posterior, porque incluye FFmpeg con x264, x265 y Rubber Band. El separador es propio. Usa los pesos de [BS PolarFormer](https://github.com/ZFTurbo/Music-Source-Separation-Training) (Roman Solovyev, repositorio con licencia MIT) para la voz y de [HT-Demucs](https://github.com/adefossez/demucs) (Meta, licencia MIT) para los instrumentos. La letra Red Hat tiene licencia OFL.
+
+La letra escrita se lee con [PP-OCRv6](https://github.com/PaddlePaddle/PaddleOCR) y el motor [MNN](https://github.com/alibaba/MNN) (los dos Apache 2.0). La cantada se escucha con [Whisper](https://github.com/openai/whisper) large-v3-turbo y [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (los dos MIT). Son programas aparte, que la app llama cuando hacen falta. Las fuentes del editor vienen de Google Fonts, con licencia OFL o Apache 2.0.

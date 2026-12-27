@@ -8,7 +8,8 @@ const durProyecto = pr => pr.partes.reduce((s, p) => s + durParte(p), 0);
 function girado(v, giro) { return giro % 180 ? [v.h, v.w] : [v.w, v.h]; }
 
 function lienzoDe(pr, medios) {
-  const p = pr.partes.find(x => medios[x.m] && medios[x.m].datos.video); if (!p) return [1080, 1080];
+  const p = pr.partes.find(x => medios[x.m] && medios[x.m].datos.video);
+  if (!p) { const [a, b] = RATIOS[pr.forma] || [16, 9]; return !pr.fondo ? [1080, 1080] : a >= b ? [1080 * a / b, 1080] : [1080, 1080 * b / a]; } // un audio con fondo elegido: es un video nuevo
   const [w, h] = girado(medios[p.m].datos.video, p.giro);
   if (pr.forma === 'igual') return [w, h];
   const [a, b] = RATIOS[pr.forma], L = Math.min(w, h);
@@ -34,11 +35,21 @@ const cssColor = c => `saturate(${c.s / 100}) brightness(${c.b / 100}) contrast(
 
 function tempo(v) { const r = []; while (v < .5) { r.push('atempo=0.5'); v /= .5; } while (v > 4) { r.push('atempo=4'); v /= 4; } if (Math.abs(v - 1) > .001) r.push('atempo=' + N(v)); return r; }
 
+// Qué fondo va en cada momento: uno fijo, o varios que cambian con las estrofas o en partes iguales
+function tramosFondo(pr) {
+  if (!pr.fondo) return []; if (pr.fondo.tramos) return pr.fondo.tramos; const n = pr.fondo.l.length, d = durProyecto(pr); if (n < 2) return [{ i: 0, a: 0, b: d }];
+  const e = pr.letra && pr.fondo.cada === 'estrofa' ? pr.letra.estrofas.filter(x => x.a < d).map(x => x.a).sort((x, y) => x - y).slice(1) : [];
+  const c = e.length ? e.filter((t, i) => t > 2.5 && t < d - 2.5 && (!i || t - e[i - 1] > 2.5)) : Array.from({ length: n - 1 }, (_, i) => d * (i + 1) / n), l = [0, ...c, d];
+  return l.slice(0, -1).map((t, i) => ({ i: i % n, a: t, b: l[i + 1] }));
+}
+const CAMBIO = 1; // segundos que tarda un fondo en pasar al siguiente
+
 /* pr: proyecto, medios: archivos, sal: {fmt, lado, fps, cal, peso}, s: archivo de salida,
-   capas: [{ruta, a, b}] imágenes transparentes del tamaño del video (textos y logo) */
-function armarVideo(pr, medios, sal, s, capas) {
+   capas: [{ruta, a, b}] imágenes transparentes del tamaño del video (textos y logo), o recortadas en {x, y} y con fundido (la letra).
+   fondos: una entrada por cada fondo del proyecto, {ruta} si es una imagen ya preparada o {m} si es un video */
+function armarVideo(pr, medios, sal, s, capas, fondos) {
   const dur = durProyecto(pr), clase = sal.clase, fmt = sal.fmt, fz = pr.fundidos, seg = Math.min(fz.seg, dur / 3);
-  const conImagen = clase === 'video', ent = [], g = [], pega = [];
+  const conImagen = clase === 'video', conPartes = conImagen && !pr.fondo, ent = [], g = [], pega = [];
   let [W, H] = lienzoDe(pr, medios), fps = 30, kv = null, ka = null;
   if (conImagen) {
     const base = Math.min(W, H);
@@ -47,15 +58,15 @@ function armarVideo(pr, medios, sal, s, capas) {
     if (fmt === '3gp') L = Math.min(L, 360);
     if (fmt === 'gif') L = Math.min(L, 480);
     const k = L / base; W = par(W * k); H = par(H * k);
-    const maxFps = Math.max(...pr.partes.map(p => (medios[p.m].datos.video || {}).fps || 0));
+    const maxFps = pr.fondo ? Math.max(30, ...pr.fondo.l.map(x => x.m ? medios[x.m].datos.video.fps || 0 : 0)) : Math.max(...pr.partes.map(p => (medios[p.m].datos.video || {}).fps || 0));
     fps = sal.fps === 'igual' ? (maxFps > 45 ? 60 : maxFps > 0 && maxFps < 24.5 && maxFps > 23 ? 24 : maxFps > 24.5 && maxFps < 26 ? 25 : 30) : +sal.fps;
     if (esMpg(fmt)) fps = fps === 24 ? 25 : fps; if (fmt === 'gif') fps = 12; if (fmt === '3gp') fps = 30;
   } else if (sal.peso) { const r = repartir(sal.peso, dur, false); if (r.poco) return { error: `Dura demasiado para entrar en ${sal.peso} MB. Cortalo o elegí más peso.` }; ka = r.a; }
 
   pr.partes.forEach((p, i) => {
     const m = medios[p.m], v = m.datos.video, d = durParte(p), D = N(d), e = Math.min(seg / 2, d / 3);
-    ent.push('-ss', N(p.a), '-t', N(p.b - p.a + .05), '-i', m.ruta);
-    if (conImagen) {
+    ent.push('-ss', N(p.a), '-t', N(p.b - p.a + .05), ...(pr.fondo && conImagen ? ['-vn'] : []), '-i', m.ruta);
+    if (conPartes) {
       const q = encuadre(p, v, pr.modo, W, H), f = [`setpts=(PTS-STARTPTS)/${N(p.vel)}`, `fps=${fps}`];
       if (p.giro === 90) f.push('transpose=1'); else if (p.giro === 270) f.push('transpose=2'); else if (p.giro === 180) f.push('hflip', 'vflip');
       if (p.espejo) f.push('hflip');
@@ -76,10 +87,10 @@ function armarVideo(pr, medios, sal, s, capas) {
     const fa = fz.entre && pr.partes.length > 1 ? [i ? `afade=t=in:st=0:d=${N(e)}` : '', i < pr.partes.length - 1 ? `afade=t=out:st=${N(d - e)}:d=${N(e)}` : ''].filter(Boolean) : [];
     g.push(sil ? `anullsrc=r=48000:cl=stereo,atrim=duration=${D},asetpts=PTS-STARTPTS[a${i}]`
       : `[${i}:a:0]asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,${[...tempo(p.vel), vol !== 1 ? `volume=${N(vol)}` : '', 'apad', `atrim=duration=${D}`, 'asetpts=PTS-STARTPTS', ...fa].filter(Boolean).join(',')}[a${i}]`);
-    pega.push((conImagen ? `[v${i}]` : '') + `[a${i}]`);
+    pega.push((conPartes ? `[v${i}]` : '') + `[a${i}]`);
   });
   const K = pr.partes.length;
-  g.push(`${pega.join('')}concat=n=${K}:v=${conImagen ? 1 : 0}:a=1${conImagen ? '[vc]' : ''}[ac]`);
+  g.push(`${pega.join('')}concat=n=${K}:v=${conPartes ? 1 : 0}:a=1${conPartes ? '[vc]' : ''}[ac]`);
   let na = 'ac', nv = 'vc', n = K;
   const son = filtroAudio({ ...pr.sonido, vol: 100 }); if (son.length) { g.push(`[${na}]${son.join(',')},aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[as]`); na = 'as'; }
   if (pr.musica) {
@@ -90,9 +101,24 @@ function armarVideo(pr, medios, sal, s, capas) {
   } else if (pr.partes.some(p => p.vol > 100)) { g.push(`[${na}]alimiter=limit=0.95:level=disabled[al]`); na = 'al'; }
   const af = [fz.ini ? `afade=t=in:st=0:d=${N(seg)}` : '', fz.fin ? `afade=t=out:st=${N(dur - seg)}:d=${N(seg)}` : ''].filter(Boolean);
   if (af.length) { g.push(`[${na}]${af.join(',')}[af]`); na = 'af'; }
+  if (conImagen && pr.fondo) { // el fondo nuevo reemplaza la imagen entera; del video queda el sonido
+    const F = pr.fondo, osc = N(1 - F.osc / 100), fr = t => Math.round(t * fps), tr = tramosFondo(pr).map(t => ({ i: t.i, a: fr(t.a), b: fr(t.b) })); // todo en cuadros enteros: si un cambio cae entre dos cuadros, la cadena se corta
+    tr.forEach((t, i) => {
+      const f = F.l[t.i], L = t.b - t.a + (i < tr.length - 1 ? CAMBIO * fps + 3 : 2), q = (fondos || [])[t.i] || {}, fin = `trim=end_frame=${L},setpts=PTS-STARTPTS,setsar=1,format=yuv420p,settb=1/${fps}[z${i}]`;
+      if (f.m) {
+        const m = medios[f.m], ds = F.des ? `scale=${par(W / 8)}:${par(H / 8)},gblur=sigma=${N(F.des * .22)},scale=${W}:${H},` : ''; ent.push('-stream_loop', '-1', '-t', N(L / fps + 1), '-i', m.ruta);
+        g.push(`[${n}:v:0]setpts=N/(${N(m.datos.video.fps || 30)}*TB),fps=${fps},scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},${ds}format=yuv420p,lutyuv=y='(val-16)*${osc}+16':u='(val-128)*${osc}+128':v='(val-128)*${osc}+128',tpad=stop_mode=clone:stop_duration=1,${fin}`);
+      } else { ent.push('-i', q.ruta || 'x.jpg'); g.push(`[${n}:v]scale=${W}:${H},format=yuv420p,settb=1/${fps},loop=loop=-1:size=1:start=0,setpts=N/(${fps}*TB),fps=${fps},${fin}`); }
+      n++;
+    });
+    let z = 'z0'; for (let i = 1; i < tr.length; i++) { g.push(`[${z}][z${i}]xfade=transition=fade:duration=${CAMBIO}:offset=${(tr[i].a / fps).toFixed(6)}[w${i}]`); z = 'w' + i; } nv = z;
+  }
   if (conImagen) {
     (capas || []).forEach((c, i) => {
       ent.push('-i', c.ruta);
+      if (c.fun != null) { // un renglón de letra: solo su pedacito de imagen, que aparece y se va de a poco
+        const L = c.b - c.a, d = Math.min(c.fun, L / 3); g.push(`[${n}:v]format=rgba,settb=1/${fps},loop=loop=-1:size=1:start=0,setpts=N/(${fps}*TB),trim=duration=${N(L)}${d > .02 ? `,fade=t=in:st=0:d=${N(d)}:alpha=1,fade=t=out:st=${N(L - d)}:d=${N(d)}:alpha=1` : ''},setpts=PTS+${N(c.a)}/TB[c${i}]`, `[${nv}][c${i}]overlay=${c.x}:${c.y}:format=auto:eof_action=pass:enable='between(t,${N(c.a)},${N(c.b)})'[k${i}]`); nv = 'k' + i; n++; return;
+      }
       g.push(`[${n}:v]scale=${W}:${H},format=rgba[c${i}]`, `[${nv}][c${i}]overlay=0:0:format=auto${c.a > .01 || c.b < dur - .01 ? `:enable='between(t,${N(c.a)},${N(c.b)})'` : ''}[k${i}]`); nv = 'k' + i; n++;
     });
     const ff = [fz.ini ? `fade=t=in:st=0:d=${N(seg)}` : '', fz.fin ? `fade=t=out:st=${N(dur - seg)}:d=${N(seg)}` : '', 'format=yuv420p'].filter(Boolean);
@@ -117,5 +143,7 @@ function recortarProyecto(pr, t0, t1) {
   const q = JSON.parse(JSON.stringify(pr)), partes = []; let s = 0;
   for (const p of q.partes) { const d = durParte(p), a = Math.max(t0, s), b = Math.min(t1, s + d); if (b - a > .02) partes.push({ ...p, a: p.a + (a - s) * p.vel, b: p.a + (b - s) * p.vel }); s += d; }
   q.partes = partes; q.textos = q.textos.filter(o => o.a < t1 && o.b > t0).map(o => ({ ...o, a: Math.max(0, o.a - t0), b: Math.min(t1, o.b) - t0 })); if (q.musica) q.musica.desde += t0;
+  if (q.letra) q.letra.estrofas = q.letra.estrofas.filter(o => o.a < t1 && o.b > t0).map(o => ({ ...o, a: Math.max(0, o.a - t0), b: Math.min(t1, o.b) - t0 }));
+  if (q.fondo) q.fondo.tramos = tramosFondo(pr).filter(o => o.a < t1 && o.b > t0).map(o => ({ i: o.i, a: Math.max(0, o.a - t0), b: Math.min(t1, o.b) - t0 }));
   q.fundidos = { ...q.fundidos, ini: q.fundidos.ini && t0 < .01, fin: q.fundidos.fin && t1 > s - .01, entre: false }; return q;
 }

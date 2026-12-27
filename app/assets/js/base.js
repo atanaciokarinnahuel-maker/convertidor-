@@ -49,7 +49,7 @@ const letras = () => document.fonts.load('800 40px Titulos');
 
 // Hoja que sube desde abajo
 function abrirHoja(html, alTocar) {
-  $('hoja-c').innerHTML = html; $('hoja').hidden = false;
+  $('cartel').classList.remove('ver'); $('hoja-c').innerHTML = html; $('hoja').hidden = false;
   $('hoja-c').onclick = e => { const b = e.target.closest('button'); if (b) alTocar(b, e); };
 }
 function cerrarHoja() { $('hoja').hidden = true; $('hoja-c').innerHTML = ''; }
@@ -68,7 +68,7 @@ oir('problema', d => cartel({ imagen: 'No se pudo abrir esa imagen', compartir: 
 const cielo = $('cielo'), pintar = crearAurora(cielo);
 const PORTE = {
   inicio: { alto: .74, fuerza: 1, suelo: 0 }, armar: { alto: .62, fuerza: .8, suelo: 0 }, comparar: { alto: .8, fuerza: .55, suelo: 0 }, separar: { alto: .66, fuerza: 1, suelo: .34 },
-  proceso: { alto: .52, fuerza: .55, suelo: .30 }, fin: { alto: .74, fuerza: 1.15, suelo: 0 }, mezcla: { alto: .66, fuerza: .7, suelo: 0 }, editor: { alto: .9, fuerza: .3, suelo: 0 }
+  proceso: { alto: .52, fuerza: .55, suelo: .30 }, fin: { alto: .74, fuerza: 1.15, suelo: 0 }, mezcla: { alto: .66, fuerza: .7, suelo: 0 }, editor: { alto: .9, fuerza: .3, suelo: 0 }, letra: { alto: .84, fuerza: .4, suelo: 0 }, proyectos: { alto: .84, fuerza: .62, suelo: 0 }, guardados: { alto: .84, fuerza: .62, suelo: 0 }, ajustes: { alto: .84, fuerza: .62, suelo: 0 }
 };
 const aire = { ...PORTE.inicio };
 let activo = false, ultimo = 0, reloj = 40, pulso = 0, tema = 'boreal';
@@ -103,15 +103,15 @@ function ponerTema(t) {
 }
 
 // ---------- navegación ----------
-const VISTAS = ['inicio', 'armar', 'comparar', 'separar', 'proceso', 'fin', 'mezcla', 'editor'];
+const PESTANAS = ['inicio', 'proyectos', 'guardados', 'ajustes'], VISTAS = [...PESTANAS, 'armar', 'comparar', 'separar', 'proceso', 'fin', 'mezcla', 'editor', 'letra'];
 const alEntrar = {}, alSalir = {}, volverDe = {};
-function mostrar(v) { for (const id of VISTAS) $(id).hidden = id !== v; $(v).scrollTop = 0; }
+function mostrar(v) { for (const id of VISTAS) $(id).hidden = id !== v; $(v).scrollTop = 0; $('pestanas').hidden = !PESTANAS.includes(v); $('pestanas').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v ? 'page' : 'false')); }
 function ir(v) {
   const antes = vista;
   if (antes !== v && alSalir[antes]) alSalir[antes](v);
   vista = v;
   mostrar(v);
-  if (antes !== v) { const c = $(v).classList; c.remove('entra'); void $(v).offsetWidth; c.add('entra'); setTimeout(() => c.remove('entra'), 420); }
+  if (antes !== v && !(PESTANAS.includes(v) && PESTANAS.includes(antes))) { const c = $(v).classList; c.remove('entra'); void $(v).offsetWidth; c.add('entra'); setTimeout(() => c.remove('entra'), 420); }
   if (alEntrar[v]) alEntrar[v](antes);
   if (quieto) cieloFijo();
 }
@@ -299,9 +299,7 @@ function verResultados(t, volverTexto, volverVista) {
   const bien = t.resultados.filter(r => r.ok), mal = t.resultados.filter(r => !r.ok && !r.cancelado);
   volverA = volverVista;
   if (!bien.length && !mal.length) { cartel('Cancelado'); return ir(volverVista); }
-  const nuevos = bien.map(r => { const c = t.cola.find(x => x.id === r.id) || {}; return { nombre: r.nombre, uri: r.uri, mime: r.mime, bytes: r.bytes, ext: c.ext || '', clase: c.clase || 'audio' }; });
-  guardar('ultimos', [...nuevos.reverse(), ...guardado('ultimos', [])].slice(0, 12));
-  $('fin-t').textContent = !bien.length ? 'No se pudo terminar' : mal.length ? bien.length + ' de ' + (bien.length + mal.length) + ' salieron bien' : bien.length === 1 ? 'Tu archivo está listo' : 'Tus ' + bien.length + ' archivos están listos';
+    $('fin-t').textContent = !bien.length ? 'No se pudo terminar' : mal.length ? bien.length + ' de ' + (bien.length + mal.length) + ' salieron bien' : bien.length === 1 ? 'Tu archivo está listo' : 'Tus ' + bien.length + ' archivos están listos';
   const d = [...new Set(bien.map(r => r.donde))];
   $('fin-d').textContent = bien.length ? 'Guardado en tu teléfono, carpeta ' + d.map(x => x + '/Convertidor').join(' y ') + '.' : 'Abrí el detalle para ver qué pasó.';
   $('resultados').innerHTML = t.resultados.filter(r => !r.cancelado).map(r => {
@@ -310,7 +308,7 @@ function verResultados(t, volverTexto, volverVista) {
       <span class="${r.ok ? 'nota' : 'aviso'}">${r.ok ? (c.antes ? 'De ' + peso(c.antes) + ' a ' + peso(r.bytes) : peso(r.bytes)) : 'No se pudo terminar'}</span></div></div>
       <div class="acc">${r.ok ? `<button class="chico" data-ab>${c.clase === 'audio' ? 'Escuchar' : 'Ver'}</button><button class="chico" data-co>Compartir</button>` : '<button class="chico" data-de style="grid-column:1/-1">Ver detalle</button>'}</div></div>`;
   }).join('');
-  $('compartir-todo').hidden = bien.length < 2; $('volver').hidden = volverVista === 'inicio'; $('volver').textContent = volverTexto;
+  $('compartir-todo').hidden = bien.length < 2; $('volver').hidden = PESTANAS.includes(volverVista); $('volver').textContent = volverTexto;
   ir('fin');
 }
 $('resultados').onclick = e => {

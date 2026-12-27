@@ -113,6 +113,7 @@ public final class Principal extends Activity {
             File f = null;
             if (r.startsWith("/trabajo/")) f = new File(app.trabajo(), r.substring(9));
             else if (r.startsWith("/separaciones/")) f = new File(app.separaciones(), r.substring(14));
+            else if (r.startsWith("/proyectos/")) f = new File(app.proyectos(), r.substring(11));
             Map<String, String> c = new HashMap<String, String>();
             FileInputStream in;
             long largo;

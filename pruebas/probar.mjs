@@ -35,13 +35,28 @@ function enorme() {
   adb('push', 'construido/ini.bin', '/sdcard/Movies/Enorme.mp4'); adb('push', 'construido/cola.bin', '/data/local/tmp/cola.bin'); di('enorme:', n, 'tablas', sh('dd if=/data/local/tmp/cola.bin of=/sdcard/Movies/Enorme.mp4 bs=1048576 seek=2400 conv=notrunc 2>&1; ls -la /sdcard/Movies/Enorme.mp4').split('\n').pop());
 }
 
+// Himno con letra: leerla de la imagen, cambiar el fondo, exportar, cerrar la app y seguir el proyecto; y escuchar la que se canta
+async function letraYFondo() {
+  await js(`(cerrarHoja(),ir('inicio'),0)`); await dormir(500); foto('20_inicio'); compartir('Himno.mp4'); await hasta(`!$('hoja').hidden`, 'himno compartido'); await js(`$('hoja-c').querySelector('[data-q=letra]').click()`); await hasta(`E&&V[E.cur].readyState>=2&&!$('hoja').hidden`, 'himno en el editor'); await dormir(500); foto('21_de_donde');
+  let t0 = Date.now(); await js(`$('hoja-c').querySelector('[data-q=lee]').click()`); await hasta(`vista==='proceso'`, 'empezar a leer', 20); await hasta(`vista==='editor'`, 'leer la letra', 400); di('leer 24 s de video tardó', Math.round((Date.now() - t0) / 1000), 's');
+  const l = JSON.parse(await js(`JSON.stringify(E.pr.letra?E.pr.letra.estrofas:[])`)); ok(l.length === 3 && /Castillo fuerte es nuestro Dios/.test(l[0].t) && /todo duerme en derredor/.test(l[1].t) && /solo encuentro paz en ti/.test(l[2].t), 'leyó las tres estrofas', JSON.stringify(l)); if (l.length !== 3) return; ok(Math.abs(l[1].a - 9) < .6 && Math.abs(l[2].a - 17) < .6, 'con sus tiempos', l.map(e => e.a).join(' '));
+  await js(`($('hoja-c').querySelector('[data-fon]').click(),$('panel-ed').querySelectorAll('[data-fo]')[11].click(),irA(12),0)`); await dormir(1200); foto('22_fondo');
+  await js(`(cerrarPanel(),abrirPanel('letra'),$('l-fue').querySelector('[data-v=great-vibes]').click(),0)`); await dormir(1200); foto('23_fuente'); await js(`(cerrarPanel(),irA(7),tocar(),0)`); ok(await hasta('E.t>9.5', 'que avance con el fondo nuevo', 20), 'reproduce con el fondo nuevo', await js('E.t')); await js('(parar(),0)');
+  await js(`(ir('letra'),0)`); await dormir(900); foto('24_corregir'); await js(`($('le-lista').querySelector('[data-ir]').click(),0)`); await dormir(1500); foto('25_tiempos'); await js(`(atras(),0)`); await dormir(500);
+  await js(`(ex.v='mp4',ex.solo=false,ex.lado='igual',ex.wsp=false,exportar())`); await hasta(`vista==='fin'`, 'exportar el himno', 200); ok(await js('tarea.resultados[0].ok'), 'exportó el himno con fondo y letra nuevos', await js('JSON.stringify(tarea.resultados).slice(0,900)')); await js(`($('resultados').querySelector('[data-ab]').click(),0)`); await hasta(`repF&&$('rep-video').currentTime>.3`, 'ver el himno', 20); await js(`(repE.m.pausar(),repE.ir(12),0)`); await dormir(1500); foto('26_exportado'); await js(`(cerrarRepro(),ir('editor'),cerrarEditor(),0)`); await dormir(1200); foto('27_proyectos');
+  const pid = await js(`proyectos()[0].id`); ok(!!pid, 'quedó en Proyectos', await js(`JSON.stringify(proyectos())`)); await dormir(1500);
+  sh('am force-stop ' + PK); await dormir(1500); sh(`am start -W -n ${PK}/.Principal`); await conectar(); await dormir(2500); foto('28_seguir'); await js(`$('seguir-l').querySelector('button').click()`); ok(await hasta(`E&&V[E.cur].readyState>=2&&E.pr.letra.estrofas.length===3&&E.pr.fondo`, 'volver a abrir el proyecto', 30), 'sigue igual después de cerrar la app', await js(`$('hoja-c').textContent.slice(0,200)`)); await js(`(tocar(),0)`); ok(await hasta('E&&E.t>.8&&E.suena', 'que suene el proyecto', 20), 'el proyecto reabierto se reproduce'); foto('29_reabierto'); await js(`(parar(),cerrarEditor(),ir('guardados'),0)`); await dormir(2500); ok(await js('listaG.length>0'), 'Guardados muestra lo exportado', await js('listaG.length')); foto('30_guardados');
+  // La que se canta
+  compartir('Cancion de prueba.mp3'); await hasta(`!$('hoja').hidden`, 'canción compartida'); await js(`$('hoja-c').querySelector('[data-q=letra]').click()`); await hasta(`E&&!$('hoja').hidden`, 'canción en el editor'); await js(`$('hoja-c').querySelector('[data-q=oye]').click()`); await dormir(800); foto('31_bajar_oido'); await js(`$('oi-ya')&&$('oi-ya').click()`); await hasta(`vista==='proceso'`, 'bajar el reconocedor', 300); t0 = Date.now(); await hasta(`vista!=='proceso'`, 'escuchar la letra', 900); di('escuchar 20 s tardó', Math.round((Date.now() - t0) / 1000), 's');
+  const o = await js(`E&&E.pr.letra?E.pr.letra.estrofas.map(e=>e.t).join(' / '):$('det-t').textContent.slice(0,600)`); ok(/canci[oó]n de prueba/i.test(o) && /instrumentos/i.test(o), 'escribió lo que se canta', o); await dormir(500); foto('32_escuchada'); await js(`(cerrarHoja(),$('detalle').hidden=true,ir('inicio'),0)`);
+}
 async function probarBoton() {
   // Botón Actualizar: con la publicación de verdad, haciéndole creer a la app que es vieja
-  await js(`(cerrarHoja(),ir('inicio'),A.compartirTexto('hola'),0)`); await dormir(1500); foto('14_compartir_app'); sh('input keyevent BACK'); await dormir(800);
+  await js(`(cerrarHoja(),ir('ajustes'),A.compartirTexto('hola'),0)`); await dormir(1500); foto('14_compartir_app'); sh('input keyevent BACK'); await dormir(800);
   await js(`($('act').click(),0)`); await hasta('!buscando', 'consultar la versión', 60); await dormir(300); foto('14_al_dia'); ok(await js('!nueva'), 'no ofrece una versión que no es más nueva', await js(`$('cartel').textContent`));
   await js(`(arranque.version='1.0',$('act').click(),0)`); await hasta('!buscando', 'consultar la versión', 60); await dormir(700); foto('14_version_nueva');
   if (await js('!!nueva')) {
-    ok(await js(`!!$('act-hoja')&&$('act').classList.contains('hay')`), 'ofrece la versión nueva', await js('JSON.stringify([nueva.v,nueva.url,nueva.bytes])')); await js(`($('act-ya').click(),0)`); await dormir(400); ok(await js(`fase==='permiso'`), 'primero pide el permiso'); foto('14_permiso');
+    ok(await js(`!!$('act-hoja')&&!$('hay-nueva').hidden`), 'ofrece la versión nueva', await js('JSON.stringify([nueva.v,nueva.url,nueva.bytes])')); await js(`($('act-ya').click(),0)`); await dormir(400); ok(await js(`fase==='permiso'`), 'primero pide el permiso'); foto('14_permiso');
     sh(`appops set ${PK} REQUEST_INSTALL_PACKAGES allow`); await js(`(enPantalla(true),seguirActualizando(),0)`); ok(await hasta(`fase==='lista'`, 'bajar la versión nueva', 120), 'bajó y comprobó la versión nueva'); await dormir(4000); foto('14_instalar'); sh('input keyevent BACK'); await dormir(1000);
   } else di('no se pudo consultar', await js(`$('cartel').textContent`));
   await js(`(arranque=JSON.parse(A.inicio()),nueva=null,fase='',guardar('nueva',null),verNueva(),cerrarHoja(),0)`);
@@ -62,6 +77,7 @@ try {
   di('lector', await js(`await probarLector('h264',1280,720)`), await js(`await probarLector('hevc',1280,720)`));
 
   if (process.env.SOLO === 'version') { await probarBoton(); throw 'fin'; }
+  if (process.env.SOLO === 'letra') { await letraYFondo(); throw 'fin'; }
   if (process.env.SOLO === 'chip') throw new Error('solo chip');
 
   // Editor: ver, moverse, cortar, girar, texto y exportar
@@ -123,10 +139,11 @@ try {
     await js(`(A.mezIr(12000),0)`); await dormir(1200); const p2 = await js('M.pos'); ok(p2 > 12000 && p2 < 15000, 'salta a otro punto', p2); await js(`(mezE.ponerVel(2),0)`); const v0 = await js('M.pos'); await dormir(1500); const v1 = await js('M.pos'); ok(v1 - v0 > 2000 && v1 - v0 < 4500, 'va al doble de velocidad', v1 - v0 + ' ms en 1,5 s'); await js(`(mezE.ponerVel(1),0)`); await js(`$('rapidos').children[1].click()`); await js(`(gu={que:'mezcla',fmt:'mp3'},guardarMezcla())`); await hasta(`vista==='fin'`, 'guardar sin voz', 90);
     ok(await js('tarea.resultados[0].ok'), 'guardó el tema sin voz', await js('JSON.stringify(tarea.resultados[0]).slice(0,500)')); await js(`ir('inicio')`); await dormir(900); foto('12_inicio_con_historial');
   }
+  await letraYFondo();
   // Segundo plano y cierre
   compartir('Video musical.mp4'); await hasta(`!$('hoja').hidden`, 'video compartido'); await js(`$('hoja-c').querySelector('[data-q=convertir]').click()`); await hasta('archivos.length===1&&archivos[0].datos', 'leído'); await js(`(op.clase='video',op.fmtV='hevc',op.calV='alta',op.tam='igual',verOpciones(),$('convertir').click())`); await dormir(3500);
   sh('input keyevent HOME'); await dormir(6000); di('avisos', sh(`dumpsys notification --noredact | grep -E "android.title|android.text" | head -6`)); ok(/isForeground=true/.test(sh(`dumpsys activity services ${PK}`)), 'sigue trabajando en segundo plano'); sh(`am start -n ${PK}/.Principal`); await dormir(1500); foto('13_vuelve'); await hasta(`vista==='fin'`, 'termina después de volver', 400); ok(await js('tarea.resultados[0].ok'), 'terminó en segundo plano');
-  await js(`(ponerTema('violeta'),ir('inicio'),hojaAjustes())`); await dormir(1500); foto('14_ajustes');
+  await js(`(ponerTema('violeta'),ir('ajustes'))`); await dormir(1500); foto('14_ajustes');
 
   await probarBoton();
 

@@ -25,4 +25,9 @@ $F -f lavfi -i "testsrc2=s=1280x720:r=30:d=20" -i "Cancion de prueba.mp3" -c:v l
 $F -f lavfi -i "gradients=s=720x1280:c0=0x0b3d91:c1=0xf2a65a:x0=0:y0=0:x1=720:y1=1280:d=6:speed=0.02:r=30" -f lavfi -i "sine=330:d=6" -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac "Video vertical.mp4"
 $F -f lavfi -i "color=red:s=640x360:r=25:d=2,format=yuv420p" -f lavfi -i "color=lime:s=640x360:r=25:d=2,format=yuv420p" -f lavfi -i "color=blue:s=640x360:r=25:d=2,format=yuv420p" -f lavfi -i "sine=440:d=6" -filter_complex "[0][1][2]concat=n=3[v]" -map "[v]" -map 3:a -c:v libx264 -g 10 -c:a aac "Tres colores.mp4"
 $F -f lavfi -i "testsrc2=s=640x480:r=25:d=5" -f lavfi -i "sine=500:d=5" -c:v mpeg4 -vtag xvid -c:a libmp3lame "Video viejo.avi"
+# Himno con la letra escrita en la imagen: tres estrofas de dominio público sobre un fondo que se mueve
+L=$(fc-match -f '%{file}' "DejaVu Serif:bold" 2>/dev/null || ls /usr/share/fonts/truetype/dejavu/*Bold.ttf | head -1)
+printf 'Castillo fuerte es nuestro Dios,\ndefensa y buen escudo;' > l1.txt; printf 'Noche de paz, noche de amor,\ntodo duerme en derredor;' > l2.txt; printf 'Roca de la eternidad,\nsolo encuentro paz en ti.' > l3.txt
+T="fontfile=$L:fontsize=52:line_spacing=22:fontcolor=white:borderw=4:bordercolor=black:x=(w-tw)/2:y=(h-th)/2"
+$F -f lavfi -i "gradients=s=1280x720:c0=0x0b3d2e:c1=0x3f7fa6:x0=0:y0=0:x1=1280:y1=720:d=24:speed=0.03:r=25" -f lavfi -i "sine=262:d=24" -vf "drawtext=textfile=l1.txt:$T:enable='between(t,1,8)',drawtext=textfile=l2.txt:$T:enable='between(t,9,16)',drawtext=textfile=l3.txt:$T:enable='between(t,17,23)'" -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac "Himno.mp4"; rm -f l1.txt l2.txt l3.txt
 cp voz.wav "Charla.wav"; rm -f base.wav voz.wav; ls -la

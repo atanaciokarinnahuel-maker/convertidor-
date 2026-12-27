@@ -31,15 +31,17 @@ public final class App extends Application {
                 if (previo != null) previo.uncaughtException(t, e);
             }
         });
+        // Se conserva el permiso de leer los videos que usa algún proyecto; los demás se devuelven
+        String usados = usadosPorProyectos();
         for (UriPermission u : getContentResolver().getPersistedUriPermissions())
-            try { getContentResolver().releasePersistableUriPermission(u.getUri(), Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception x) { }
+            if (!usados.contains("\"" + u.getUri() + "\"")) try { getContentResolver().releasePersistableUriPermission(u.getUri(), Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception x) { }
         for (String v : new String[]{"separador-6.onnx", "separador.mnn"}) new File(carpeta("modelo"), v).delete(); // los separadores de versiones anteriores
         // Restos de una sesión anterior
         File[] viejos = trabajo().listFiles();
         if (viejos != null) for (File f : viejos) f.delete();
     }
 
-    private File carpeta(String n) {
+    File carpeta(String n) {
         File t = new File(getNoBackupFilesDir(), n);
         t.mkdirs();
         return t;
@@ -51,9 +53,26 @@ public final class App extends Application {
     /** Canciones ya separadas: quedan guardadas para no repetir la espera. */
     File separaciones() { return carpeta("separaciones"); }
 
+    /** Las ediciones guardadas: una carpeta por proyecto, con proyecto.json y los archivos que son solo de él. */
+    File proyectos() { return carpeta("proyectos"); }
+
+    private String usadosPorProyectos() {
+        StringBuilder b = new StringBuilder();
+        File[] l = proyectos().listFiles();
+        if (l != null) for (File f : l) try { b.append(new String(java.nio.file.Files.readAllBytes(new File(f, "proyecto.json").toPath()), "UTF-8")).append('\n'); } catch (Exception x) { }
+        return b.toString();
+    }
+
+    /** Un archivo de la app nombrado con su ruta completa. Fuera de sus carpetas no se toca nada. */
+    File interno(String ruta) throws Exception {
+        File f = new File(ruta).getCanonicalFile();
+        if (!f.getPath().startsWith(getNoBackupFilesDir().getCanonicalPath() + "/")) throw new java.io.FileNotFoundException(ruta);
+        return f;
+    }
+
     /** Lo que el separador aprendió: un archivo para voces y otro para instrumentos. */
     File modelo(String nombre) {
-        if (!nombre.matches("[a-z0-9-]{1,30}\\.sep")) throw new IllegalArgumentException(nombre);
+        if (!nombre.matches("[a-z0-9-]{1,30}\\.(sep|bin)")) throw new IllegalArgumentException(nombre);
         return new File(carpeta("modelo"), nombre);
     }
 

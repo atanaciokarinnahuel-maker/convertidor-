@@ -1,0 +1,30 @@
+# Compila los programas que reconocen la letra, los prueba en un procesador ARM y los deja en la publicación "motores".
+name: Lector de letra
+on:
+  push: { paths: ['lector/**', '.github/workflows/lector.yml'] }
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: 'lector-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  compilar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { abi: [arm64-v8a, x86_64] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: 'obra-lector-${{ matrix.abi }}', key: "lector-${{ matrix.abi }}-${{ hashFiles('lector/compilar.sh') }}" }
+      - run: bash lector/compilar.sh ${{ matrix.abi }}
+      - uses: actions/upload-artifact@v4
+        with: { name: 'lector-${{ matrix.abi }}', path: 'obra-lector-${{ matrix.abi }}/salida/*', retention-days: 5 }
+  publicar:
+    needs: compilar
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: m }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir s; for a in arm64-v8a x86_64; do for f in m/lector-$a/*; do cp "$f" "s/$a-$(basename "$f")"; done; done; ls -la s; gh release upload motores s/* --clobber

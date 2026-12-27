@@ -17,19 +17,17 @@ async function buscarVersion(aMano) {
   if (buscando || fase === 'baja') return; buscando = true; verNueva();
   try {
     const n = await pedirVersion(); guardar('miro', Date.now());
-    if (esNueva(n)) { if (!nueva || nueva.v !== n.v) fase = ''; nueva = n; guardar('nueva', n); } else { nueva = null; guardar('nueva', null); if (aMano) cartel(`Ya tenés la última versión, la ${arranque.version}`); }
+    if (esNueva(n)) { if (!nueva || nueva.v !== n.v) fase = ''; nueva = n; guardar('nueva', n); if (!aMano && vista === 'inicio' && guardado('avisada', '') !== n.v) { guardar('avisada', n.v); cartel(`Hay una versión nueva, la ${n.v}. Está en Ajustes`); } } else { nueva = null; guardar('nueva', null); if (aMano) cartel(`Ya tenés la última versión, la ${arranque.version}`); }
   } catch (e) { if (aMano) cartel('No se pudo consultar. Revisá la conexión a internet.'); }
   buscando = false; verNueva(); if (aMano && nueva) hojaNueva();
 }
 
-// ---------- el botón de arriba, el aviso del inicio y la hoja ----------
+// ---------- el puntito, la pestaña Ajustes y la hoja ----------
+const cuantoBajo = () => nueva && nueva.bytes ? Math.min(100, Math.floor(bajado / nueva.bytes * 100)) : 0;
+const textoVersion = () => buscando ? 'Consultando si hay una más nueva' : !nueva ? 'Es la última que se conoce' : fase === 'baja' ? `Bajando la ${nueva.v}, ${cuantoBajo()} %` : fase === 'lista' ? `La ${nueva.v} está lista para instalar` : fase === 'mal' ? 'No se pudo actualizar. Tocá para probar de nuevo' : `Hay una versión nueva, la ${nueva.v}`;
 function verNueva() {
-  const b = $('act'), p = nueva && nueva.bytes ? Math.min(100, Math.floor(bajado / nueva.bytes * 100)) : 0;
-  b.classList.toggle('hay', !!nueva); b.classList.toggle('busca', buscando); $('act-t').textContent = buscando ? 'Buscando' : fase === 'baja' ? `Bajando ${p} %` : 'Actualizar';
-  $('nueva').hidden = !nueva; if (!nueva) return;
-  $('nueva-t').textContent = fase === 'baja' ? 'Bajando la versión ' + nueva.v : fase === 'lista' ? 'Lista para instalar' : fase === 'mal' ? 'No se pudo actualizar' : 'Hay una versión nueva, la ' + nueva.v;
-  $('nueva-n').textContent = fase === 'baja' ? `${peso(bajado)} de ${peso(nueva.bytes)}` : fase === 'mal' ? 'Tocá para probar de nuevo' : 'Tocá para ver qué trae y actualizar';
-  const h = $('act-hoja'); if (!h) return;
+  const p = cuantoBajo(); $('hay-nueva').hidden = !nueva; if ($('act') && fase === 'baja') $('act-e').textContent = textoVersion(); else verAjustes();
+  const h = $('act-hoja'); if (!h || !nueva) return;
   h.querySelector('.barra').hidden = fase !== 'baja'; h.querySelector('.barra i').style.width = p + '%'; const y = $('act-ya'); y.disabled = fase === 'baja';
   h.querySelector('[data-no]').textContent = fase === 'baja' ? 'Cerrar' : 'Ahora no'; y.textContent = { baja: `Bajando ${p} %`, permiso: 'Dar permiso', lista: 'Instalar', mal: 'Probar de nuevo' }[fase] || 'Actualizar';
   $('act-n').textContent = fase === 'permiso' ? 'Android pide un permiso, una sola vez: tocá el botón, activá "Permitir de esta fuente" y volvé acá. Sigue sola.' : fase === 'lista' ? 'Android te va a pedir que confirmes. Cuando termine, abrí la app de nuevo.' : fase === 'mal' ? nueva.falla || '' : '';
@@ -41,8 +39,6 @@ function hojaNueva() {
     <div class="par"><button class="chico" data-no>Ahora no</button><button class="grande" id="act-ya"></button></div></div>`, b => { if (b.id === 'act-ya') seguirActualizando(); else cerrarHoja(); });
   verNueva();
 }
-$('act').onclick = () => { toque(); if (nueva) hojaNueva(); else buscarVersion(true); };
-$('nueva').onclick = () => { toque(); hojaNueva(); };
 
 // ---------- permiso, descarga e instalación ----------
 function seguirActualizando() {

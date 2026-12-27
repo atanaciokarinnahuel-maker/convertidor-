@@ -10,20 +10,22 @@
 <body>
 <canvas id="cielo" aria-hidden="true"></canvas>
 
-<main id="inicio" class="vista">
-  <div class="arriba"><button class="act" id="act"><svg width="20" height="20" viewBox="0 0 24 24"><path class="gira" d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/><path class="baja" d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14"/></svg><span id="act-t">Actualizar</span></button><button class="redondo" id="ajustes-ab" aria-label="Ajustes"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
+<main id="inicio" class="vista pest">
   <div class="aire"></div>
   <h1>¿Qué querés hacer?</h1>
-  <button class="nueva" id="nueva" hidden><span><b id="nueva-t"></b><span class="nota" id="nueva-n"></span></span><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 3v13m0 0 5-5m-5 5-5-5M4 21h16"/></svg></button>
   <div class="accesos">
-    <button class="acceso" data-ir="convertir"><div class="dib conv"><i>MOV</i><i>MP4</i></div><b>Convertir</b><span>Audio y video, uno o varios a la vez</span></button>
-    <button class="acceso" data-ir="separar"><div class="dib sep"><i style="--h:62px;--k:var(--voz);--d:0s"></i><i style="--h:44px;--k:var(--bateria);--d:-.5s"></i><i style="--h:70px;--k:var(--bajo);--d:-.9s"></i><i style="--h:52px;--k:var(--guitarra);--d:-.3s"></i><i style="--h:36px;--k:var(--piano);--d:-1.1s"></i></div><b>Separar</b><span>Quitar voz, batería, guitarra y más</span></button>
-    <button class="acceso" data-ir="editar"><div class="dib edi"><i style="--f:3"></i><i style="--f:2"></i><i style="--f:4"></i><u></u></div><b>Editar</b><span>Cortar, unir, girar, texto y música</span></button>
-    <button class="acceso" data-ir="musical"><div class="dib mus"><svg viewBox="0 0 78 78"><circle cx="39" cy="39" r="35"/><circle cx="39" cy="39" r="11"/><g><path d="M39 12a27 27 0 0 1 27 27M39 66a27 27 0 0 1-27-27"/></g></svg></div><b>Video musical</b><span>Un audio con imagen y ondas</span></button>
+    <button class="acceso ancha" data-ir="editar"><span class="dib edi"><i style="--f:3"></i><i style="--f:2"></i><i style="--f:4"></i><u></u></span><span class="tx"><b>Editar</b><span>Cortar, unir, texto, fondo y música</span></span></button>
+    <button class="acceso" data-ir="letra"><span class="dib let"><i></i><i></i><i></i></span><b>Himno con letra</b></button>
+    <button class="acceso" data-ir="separar"><span class="dib sep"><i style="--h:34px;--k:var(--voz);--d:0s"></i><i style="--h:24px;--k:var(--bateria);--d:-.5s"></i><i style="--h:40px;--k:var(--bajo);--d:-.9s"></i><i style="--h:29px;--k:var(--guitarra);--d:-.3s"></i><i style="--h:20px;--k:var(--piano);--d:-1.1s"></i></span><b>Quitar la voz</b></button>
+    <button class="acceso" data-ir="convertir"><span class="dib conv"><i>MOV</i><i>MP4</i></span><b>Convertir</b></button>
+    <button class="acceso" data-ir="musical"><span class="dib mus"><svg viewBox="0 0 78 78"><circle cx="39" cy="39" r="35"/><circle cx="39" cy="39" r="11"/><g><path d="M39 12a27 27 0 0 1 27 27M39 66a27 27 0 0 1-27-27"/></g></svg></span><b>Video musical</b></button>
   </div>
-  <section id="mis-sep" class="panel" hidden><h2>Canciones separadas</h2><div id="lista-sep"></div></section>
-  <section id="ultimos" class="panel" hidden><div class="titulo"><h2>Últimos guardados</h2><button class="chico" id="limpiar">Limpiar</button></div><div id="lista-ultimos"></div></section>
+  <section id="seguir" hidden><h2>Seguir editando</h2><div id="seguir-l"></div></section>
 </main>
+
+<main id="proyectos" class="vista pest" hidden><h1>Proyectos</h1><div class="dos" id="pro-cual"></div><div id="pro-lista"></div></main>
+<main id="guardados" class="vista pest" hidden><h1>Guardados</h1><div class="dos" id="gua-cual"></div><div id="gua-lista"></div></main>
+<main id="ajustes" class="vista pest" hidden><h1>Ajustes</h1><div id="aju"></div></main>
 
 <main id="armar" class="vista" hidden>
   <header class="cabeza"><button class="redondo" data-atras aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="cuantos"></h1><button class="chico" id="mas">Agregar</button></header>
@@ -112,13 +114,27 @@
 
 <main id="editor" class="vista" hidden>
   <header class="cabeza"><button class="redondo" data-atras aria-label="Cerrar el editor"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button class="redondo" id="deshacer" aria-label="Deshacer"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="redondo" id="rehacer" aria-label="Rehacer"><svg width="21" height="21" viewBox="0 0 24 24"><path d="m16 5 4 4-4 4M20 9H10a6 6 0 0 0 0 12h3"/></svg></button><span class="espacio"></span><button id="exportar">Exportar</button></header>
-  <div id="visor"><div id="escena"><canvas id="esc-fondo" width="64" height="64"></canvas><video id="vid0" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" crossorigin="anonymous" playsinline></video><video id="vid1" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" crossorigin="anonymous" playsinline></video><canvas id="esc-ondas" hidden></canvas><canvas id="esc-textos"></canvas><div id="esc-negro"></div></div><div id="prep" hidden></div></div>
+  <div id="visor"><div id="escena"><canvas id="esc-fondo" width="64" height="64"></canvas><video id="vid0" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" crossorigin="anonymous" playsinline></video><video id="vid1" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" crossorigin="anonymous" playsinline></video><canvas id="esc-nuevo" hidden></canvas><canvas id="esc-ondas" hidden></canvas><canvas id="esc-textos"></canvas><div id="esc-negro"></div></div><div id="prep" hidden></div></div>
   <div id="ed-mando"><span class="num"><span id="ed-t">0:00</span> <small id="ed-d"></small></span><button class="tocar" id="ed-tocar" aria-label="Reproducir"></button><div class="der"><button class="redondo" id="menos" aria-label="Alejar la línea de tiempo"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button class="redondo" id="zmas" aria-label="Acercar la línea de tiempo"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div></div>
   <div id="linea"><div id="rollo"><div id="cinta"><div id="regla"></div></div></div><div id="cursor"></div></div>
   <div id="panel-ed" hidden></div>
   <nav id="herr"></nav>
 </main>
+<main id="letra" class="vista" hidden>
+  <header class="cabeza"><button class="redondo" data-atras aria-label="Volver al editor"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Letra</h1><button class="chico" id="le-marcar">Tiempos</button></header>
+  <div id="le-lista"></div>
+  <div id="le-mando"><button class="tocar" id="le-tocar"></button><span class="num" id="le-t0">0:00</span><button class="grande" id="le-listo">Listo</button></div>
+  <div id="le-marca" hidden><p class="nota" id="le-cual"></p><button class="grande" id="le-ya"><span id="le-sig"></span></button><button class="chico" id="le-deja">Terminar acá</button></div>
+</main>
 <audio id="musica" crossorigin="anonymous" loop></audio>
+<video id="vidf" crossorigin="anonymous" muted loop playsinline hidden></video>
+
+<nav id="pestanas" aria-label="Secciones">
+  <button data-v="inicio"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19zM9.5 20v-5.5h5V20"/></svg>Inicio</button>
+  <button data-v="proyectos"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="12" rx="2.5"/><path d="M6 5.2h12M8.5 2.5h7"/></svg>Proyectos</button>
+  <button data-v="guardados"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 4v10.5m0 0 4.5-4.5M12 14.5 7.5 10M4.5 16v2.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V16"/></svg>Guardados</button>
+  <button data-v="ajustes"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>Ajustes<i id="hay-nueva" hidden></i></button>
+</nav>
 
 <div id="recorte" class="velo" hidden><div class="hoja" role="dialog" aria-label="Recortar">
   <h2 id="rec-t"></h2>
@@ -154,6 +170,9 @@
 <script src="js/convertir.js"></script>
 <script src="js/separar.js"></script>
 <script src="js/editor.js"></script>
+<script src="js/fondo.js"></script>
+<script src="js/letra.js"></script>
+<script src="js/proyectos.js"></script>
 <script src="js/actualizar.js"></script>
 <script src="js/inicio.js"></script>
 </body>
