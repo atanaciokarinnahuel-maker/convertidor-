@@ -127,7 +127,7 @@ public final class Cola extends Thread {
                 ok = codigo == 0;
                 hecho += peso(o);
             }
-            if (ok && !cancelada && interno) { r.put("ok", true); return; }
+            if (ok && !cancelada && interno) { r.put("ok", true).put("registro", registro); return; }
             if (ok && !cancelada && salida.length() > 0) {
                 long peso = salida.length();
                 JSONObject g = guardar(app, salida, t.getString("nombre"), t.getString("ext"), clase);

@@ -1,5 +1,5 @@
 // Separar una canción en instrumentos y mezclarlos a gusto.
-const MODELO = { url: `https://github.com/${REPO}/releases/download/modelo-1/separador-6.onnx`, sha: '7ff28a5f4b0ce56253314ffd96dd35e5ea5705396641ecd96c03702f86674e04', bytes: '57801368' };
+const MODELO = { url: `https://github.com/${REPO}/releases/download/modelo-2/separador.mnn`, sha: 'SHA_MODELO', bytes: 'BYTES_MODELO' };
 const CANALES = [['voz', 'Voz'], ['bateria', 'Batería'], ['bajo', 'Bajo'], ['guitarra', 'Guitarra'], ['piano', 'Piano'], ['otros', 'El resto']];
 let sepF = null, bajando = '';
 
@@ -10,38 +10,62 @@ function llegaSeparar(f, que) {
   if (vista === 'separar' && f === sepF) verSeparar();
 }
 volverDe.separar = () => { if (bajando) { A.dejarDescarga(bajando); bajando = ''; } soltar(sepF); sepF = null; ir('inicio'); };
+const segTramo = () => guardado('segTramo', 0); // lo que tarda este teléfono con cada tramo de 7,8 segundos
+const cuantoTarda = (dur, maxima) => { const s = segTramo(); if (!s) return ''; const t = Math.ceil(dur / 7.8 / (maxima ? .375 : .9)) * (s + .12) + 2; return t < 50 ? 'unos ' + Math.max(5, Math.round(t / 5) * 5) + ' segundos' : t < 95 ? 'cerca de un minuto' : 'unos ' + Math.round(t / 60) + ' minutos'; };
 function verSeparar() {
   const f = sepF, d = f.datos, v = d && d.video, sin = d && !d.audio, hay = A.modelo(MODELO.bytes), poca = arranque.memoria && arranque.memoria < 5e9;
-  $('sep-arch').innerHTML = `<div class="arch"><div class="mini ${v ? 'v' : ''}" ${f.mini ? `style="background-image:url(${f.mini})"` : ''}>${f.mini ? '' : IC[v ? 'video' : 'audio']}</div>
+  $('sep-arch').innerHTML = `<div class="arch"><button class="mini ${v ? 'v' : ''} ${d && !sin && !f.error ? 'toca' : ''}" id="sep-ver" aria-label="Escuchar" ${f.mini ? `style="background-image:url(${f.mini})"` : ''}>${f.mini ? '' : IC[v ? 'video' : 'audio']}</button>
     <div><b>${esc(f.nombre)}</b><span class="nota">${f.error ? '' : d ? `<i>${hora(d.dur)}</i><i>${peso(f.bytes)}</i>` : f.parte < 1 ? 'Cargando ' + Math.round(f.parte * 100) + ' %' : 'Leyendo'}</span></div>
     <button class="redondo" id="sep-otro" aria-label="Elegir otro archivo">${svg('<path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/>', 20)}</button>
     ${f.error || sin ? `<p class="aviso">${esc(f.error || 'Este video no tiene sonido.')}</p>` : ''}</div>`;
-  $('sep-otro').onclick = empezarSeparar;
+  $('sep-otro').onclick = empezarSeparar; $('sep-ver').onclick = () => { if (d && !sin && !f.error) abrirRepro(f); };
   $('sep-nota').textContent = bajando ? '' : !hay ? 'La primera vez hay que bajar el separador: son 58 MB, una sola vez. Después funciona sin internet.'
-    : poca ? 'Tu teléfono tiene poca memoria: puede tardar bastante o cortarse. Cerrá las otras apps antes de empezar.'
-      : d && d.dur > 720 ? 'Es largo: va a tardar bastante. Conviene tener el teléfono enchufado.' : 'Todo pasa dentro de tu teléfono. Podés seguir usando otras apps mientras tanto.';
-  const b = $('sep-ya'); b.disabled = !d || sin || !!f.error || !!bajando; b.hidden = !!bajando; b.textContent = !d && !f.error ? 'Cargando' : hay ? 'Separar' : 'Bajar el separador y empezar';
-  $('sep-baja').hidden = !bajando;
+    : poca ? 'Tu teléfono tiene poca memoria: puede tardar bastante o cortarse. Cerrá las otras apps antes de empezar.' : 'Todo pasa dentro de tu teléfono. Podés seguir usando otras apps mientras tanto.';
+  const no = !d || sin || !!f.error || !!bajando;
+  $('sep-modos').hidden = !!bajando; $('sep-modos').innerHTML = [['rapido', 'Rápido', 'Muy buen resultado en la mayoría de las canciones.', '<path d="M13 2 5 13.5h6L10 22l9-12.5h-6.5z"/>'], ['maxima', 'Máxima calidad', 'Repasa la canción dos veces y deja menos restos de los otros instrumentos.', '<path d="m12 3 2.6 5.9 6.4.6-4.8 4.2 1.4 6.3L12 16.7 6.4 20l1.4-6.3L3 9.5l6.4-.6z"/>']]
+    .map(([k, n, t, i]) => `<button class="modo ${k}" data-modo="${k}" ${no ? 'disabled' : ''}>${svg(i, 26)}<span><b>${n}</b><span class="nota">${t}</span></span><em>${d ? cuantoTarda(d.dur, k === 'maxima') : ''}</em></button>`).join('');
+  $('sep-muestra').disabled = no; $('sep-muestra').hidden = !!bajando; $('sep-baja').hidden = !bajando;
 }
-$('sep-ya').onclick = () => { if (A.modelo(MODELO.bytes)) return separarYa(); bajando = 'modelo'; verSeparar(); A.bajar('modelo', MODELO.url, MODELO.sha, 'modelo'); };
+let sepDespues = null; // qué hacer cuando termina de bajar el separador
+function conModelo(fn) { if (A.modelo(MODELO.bytes)) return fn(); sepDespues = fn; bajando = 'modelo'; verSeparar(); A.bajar('modelo', MODELO.url, MODELO.sha, 'modelo'); }
+$('sep-modos').onclick = e => { const b = e.target.closest('[data-modo]'); if (!b) return; toque(); const m = b.dataset.modo; conModelo(() => separarYa(m)); };
+$('sep-muestra').onclick = () => { toque(); conModelo(muestraSeparar); };
 oir('bajando', d => { if (d.ficha !== 'modelo') return; const p = d.total > 0 ? d.bytes / d.total : 0; $('sep-baja').querySelector('i').style.width = p * 100 + '%'; $('sep-baja').querySelector('p').textContent = `Bajando el separador, ${peso(d.bytes)} de ${peso(d.total)}`; });
-oir('bajado', d => { if (d.ficha !== 'modelo') return; bajando = ''; if (vista !== 'separar') return; if (d.ok) separarYa(); else { verSeparar(); if (!d.cancelada) $('sep-nota').textContent = 'No se pudo bajar. ' + d.error; } });
+oir('bajado', d => { if (d.ficha !== 'modelo') return; bajando = ''; if (vista !== 'separar') return; verSeparar(); if (d.ok) sepDespues(); else if (!d.cancelada) $('sep-nota').textContent = 'No se pudo bajar. ' + d.error; });
+const anotarTramos = t => { const l = [...String(t).matchAll(/tramo \d+ de \d+: ([\d.]+) s/g)].map(m => +m[1]); if (l.length) guardar('segTramo', Math.min(...l)); };
+const argsSeparar = (raw, dir, modo) => { const m = A.modelo(MODELO.bytes); return [m, raw, dir, modo, m.replace(/[^/]+$/, 'hilos-' + arranque.version)]; };
 
-async function separarYa() {
+async function separarYa(modo) {
   const f = sepF, id = 's' + Date.now(), dir = A.nuevaSeparacion(id), raw = f.id + '_entrada.f32', v = f.datos.video;
-  const minutos = f.datos.dur / 60; if (+A.libre() < minutos * 90e6 + 2e8) { A.borrarSeparacion(id); return cartel('No hay lugar suficiente en el teléfono'); }
-  const ext = f.archivo.split('.').pop(), orig = A.moverASeparacion(f.archivo, id, 'original.' + ext); if (!orig) return cartel('No se pudo preparar el archivo');
-  const datos = { nombre: sinExt(f.nombre), dur: f.datos.dur, video: v ? 'original.' + ext : '', orig: 'original.' + ext, info: f.datos, fecha: Date.now(), mini: f.mini || '' };
-  const hilos = Math.max(2, Math.min(6, (arranque.nucleos || 4) - 2));
+  const minutos = f.datos.dur / 60; if (+A.libre() < minutos * 90e6 + 2e8 + (v && v.kbps ? v.kbps * 125 * f.datos.dur : 0)) { A.borrarSeparacion(id); return cartel('No hay lugar suficiente en el teléfono'); }
+  // De los videos se guarda la imagen (copiada tal cual) para verla en la mezcladora y para armar el video final
+  const vid = v ? (['h264', 'hevc', 'av1', 'mpeg4'].includes(v.codec) ? 'original.mp4' : 'original.mkv') : '', conVid = vid ? ['-map', '0:v:0', '-c:v', 'copy', ...(v.codec === 'hevc' ? ['-tag:v', 'hvc1'] : []), '-an', '-sn', '-dn', ...(vid.endsWith('mp4') ? ['-movflags', '+faststart'] : []), dir + '/' + vid] : [];
+  const datos = { nombre: sinExt(f.nombre), dur: f.datos.dur, video: vid, info: f.datos, fecha: Date.now(), mini: f.mini || '', modo };
+  const son = ['-map', '0:a:0', '-ac', '2', '-ar', '44100', '-f', 'f32le', trabajo(raw)];
   const t = [{ id, nombre: datos.nombre, clase: 'interno', salida: dir + '/voz.wav', durUs: f.datos.dur * 1e6, intentos: [[
-    { prog: 'ffmpeg', peso: 3, args: ['-i', orig, '-map', '0:a:0', '-ac', '2', '-ar', '44100', '-f', 'f32le', trabajo(raw)] },
-    { prog: 'separar', peso: 97, args: [A.modelo(MODELO.bytes), trabajo(raw), dir, String(hilos)] }]] }];
+    { prog: 'ffmpeg', peso: modo === 'maxima' ? 2 : 4, args: ['-i', f.ruta, ...son, ...conVid] },
+    { prog: 'separar', peso: 97, args: argsSeparar(trabajo(raw), dir, modo) }]] }];
   sepF = null; delete mediosTodos[f.id];
-  if (!await trabajar({ tipo: 'separar', verbo: 'Separando', cola: [{ id, nombre: datos.nombre, ext: '', clase: 'audio' }], sep: id, datos, limpiar: [raw] }, t)) A.borrarSeparacion(id);
+  if (!await trabajar({ tipo: 'separar', verbo: 'Separando', cola: [{ id, nombre: datos.nombre, ext: '', clase: 'audio' }], sep: id, datos, limpiar: [raw, f.archivo].filter(Boolean), soltar: f.archivo ? [] : [f.id] }, t)) A.borrarSeparacion(id);
+}
+
+// Separa solo 7,7 segundos y deja comparar: sirve para decidir antes de esperar toda la canción
+function muestraSeparar() {
+  const f = sepF, d = f.datos, L = Math.min(7.7, d.dur); let nom = {};
+  const pistas = (k, n, lista) => ({ k, n, async hacer() { return { wavs: lista.map(p => nom[p]), archivos: lista.map(p => nom[p]) }; } }), todas = CANALES.map(c => c[0]);
+  abrirComparar({ titulo: 'Muestra de la separación', onda: f, dur: d.dur, desde: 0, hasta: d.dur, largo: L, pos: d.dur * .4, video: null, sel: 'sinvoz',
+    fuentes: [fuenteOriginal(f, 'Tu canción', null, false), pistas('sinvoz', 'Sin voz', todas.filter(p => p !== 'voz')), pistas('voz', 'Solo voz', ['voz']), pistas('sinbat', 'Sin batería', todas.filter(p => p !== 'bateria')), pistas('guitarra', 'Solo guitarra', ['guitarra'])],
+    async antes(t, Lm, id, atar) {
+      const raw = id + '.f32', a = await consultar(['-ss', N(t), '-t', N(Lm), '-i', f.ruta, '-map', '0:a:0', '-ac', '2', '-ar', '44100', '-f', 'f32le', trabajo(raw)], atar); if (a.codigo) return a.registro;
+      const r = await consultar({ prog: 'separar', args: argsSeparar(trabajo(raw), arranque.trabajo, 'rapido') }, atar); A.borrar(raw); if (r.codigo) return r.registro; anotarTramos(r.registro);
+      nom = {}; for (const p of todas) { nom[p] = id + '_' + p + '.wav'; A.renombrar(p + '.wav', nom[p]); } return '';
+    },
+    nota: k => k === 'src' ? 'Así suena tu canción entera.' : 'Tocá otra opción mientras suena para comparar. Arrastrá el recuadro para probar otra parte.', accion: () => '', volver: () => { ir('separar'); verSeparar(); } });
+  $('cmp-ya').hidden = true; verOnda(f);
 }
 alTerminar.separar = t => {
   const r = t.resultados[0] || {};
-  if (r.ok) { A.anotarSeparacion(t.sep, JSON.stringify(t.datos)); podar(); return abrirMezcla({ ...t.datos, id: t.sep }); }
+  if (r.ok) { anotarTramos(r.registro || ''); A.anotarSeparacion(t.sep, JSON.stringify(t.datos)); podar(); return abrirMezcla({ ...t.datos, id: t.sep }); }
   A.borrarSeparacion(t.sep); ir('inicio');
   if (r.cancelado) cartel('Cancelado'); else { cartel('No se pudo separar'); verError((/137|Killed/.test(r.error || '') ? 'Al teléfono le faltó memoria. Cerrá otras apps y probá de nuevo.\n\n' : '') + (r.error || '')); }
 };
@@ -53,21 +77,21 @@ let M = null; const mv = $('mez-video');
 const RAPIDOS = [['Todo', null], ['Sin voz', ['voz'], 0], ['Solo voz', ['voz'], 1], ['Sin batería', ['bateria'], 0], ['Sin guitarra', ['guitarra'], 0], ['Sin bajo', ['bajo'], 0], ['Sin piano', ['piano'], 0], ['Solo batería y bajo', ['bateria', 'bajo'], 1]];
 function abrirMezcla(s) {
   const ms = A.mezAbrir(s.id); if (!ms) return ir('inicio');
-  M = { s, ms: +ms, pos: 0, suena: false, vol: CANALES.map(() => 100), mudo: CANALES.map(() => false), solo: -1, tocandoBarra: false };
-  $('mez-t').textContent = s.nombre; $('mez-b').textContent = hora(M.ms / 1000);
+  M = { s, ms: +ms, pos: 0, suena: false, vel: 1, cuando: 0, vol: CANALES.map(() => 100), mudo: CANALES.map(() => false), solo: -1, tocandoBarra: false };
+  $('mez-t').textContent = s.nombre;
   mv.hidden = !s.video; if (s.video) { mv.src = `/separaciones/${s.id}/${s.video}`; mv.onerror = () => { mv.hidden = true; }; }
   $('rapidos').innerHTML = RAPIDOS.map(([n], i) => `<button data-i="${i}" aria-pressed="${!i}">${n}</button>`).join('');
-  $('canales').innerHTML = CANALES.map(([k, n], i) => `<div class="canal" data-i="${i}" style="--c:var(--${k})"><button class="nom" aria-pressed="true" aria-label="Encender o apagar ${n}"><span>${n}</span></button><input type="range" min="0" max="150" step="5" value="100" style="--p:66.6%;--c:var(--${k})" aria-label="Volumen de ${n}"><button class="solo" aria-pressed="false" aria-label="Escuchar solo ${n}">Solo</button></div>`).join('');
-  ir('mezcla'); botonMez(); posMez(0);
+  $('canales').innerHTML = CANALES.map(([k, n], i) => `<div class="canal" data-i="${i}" style="--c:var(--${k})"><button class="nom" aria-pressed="true" aria-label="Encender o apagar ${n}"><span>${n}</span></button><div class="cv"><canvas></canvas><input type="range" min="0" max="150" step="5" value="100" style="--p:66.6%;--c:var(--${k})" aria-label="Volumen de ${n}"></div><button class="solo" aria-pressed="false" aria-label="Escuchar solo ${n}">Solo</button></div>`).join('');
+  ir('mezcla'); if (!mezE) mezE = new Estudio($('mez-est'), FM); M.total = { onda: null, ondaVa: 0 }; mezE.abrir(M.total, M.ms / 1000); ondasMez();
 }
-alSalir.mezcla = v => { if (!M || v === 'proceso') { if (M && M.suena) { A.mezPausa(); mv.pause(); M.suena = false; } return; } A.mezCerrar(); mv.pause(); mv.removeAttribute('src'); mv.load(); M = null; pulso = 0; };
+alSalir.mezcla = v => { if (!M || v === 'proceso') { if (M && M.suena) { A.mezPausa(); mv.pause(); M.suena = false; } return; } A.mezCerrar(); mv.pause(); mv.removeAttribute('src'); mv.load(); M = null; pulso = 0; mezE.cerrar(); };
 const nivelDe = i => M.solo >= 0 ? (i === M.solo ? M.vol[i] / 100 : 0) : M.mudo[i] ? 0 : M.vol[i] / 100;
 function aplicarMez(rapido) {
   CANALES.forEach((c, i) => {
     A.mezNivel(i, nivelDe(i)); const el = $('canales').children[i], r = el.querySelector('input');
     el.classList.toggle('mudo', nivelDe(i) === 0); r.value = M.vol[i]; relleno(r); el.querySelector('.solo').setAttribute('aria-pressed', M.solo === i);
   });
-  if (rapido !== -2) [...$('rapidos').children].forEach((b, i) => b.setAttribute('aria-pressed', i === rapido));
+  sumaMez(); if (rapido !== -2) [...$('rapidos').children].forEach((b, i) => b.setAttribute('aria-pressed', i === rapido));
 }
 $('rapidos').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, [, q, solo] = RAPIDOS[i]; M.solo = -1; M.vol = CANALES.map(() => 100);
@@ -79,20 +103,29 @@ $('canales').addEventListener('click', e => {
   toque(); aplicarMez(-1);
 });
 $('canales').addEventListener('input', e => { const i = +e.target.closest('.canal').dataset.i; let v = +e.target.value; if (Math.abs(v - 100) < 5) v = 100; M.vol[i] = v; M.mudo[i] = false; if (M.solo >= 0 && M.solo !== i) M.solo = -1; aplicarMez(-1); });
-function botonMez() { $('mez-tocar').innerHTML = M.suena ? IC.pausa : IC.tocar; $('mez-tocar').setAttribute('aria-label', M.suena ? 'Pausar' : 'Reproducir'); }
-function posMez(ms) { M.pos = ms; $('mez-a').textContent = hora(ms / 1000); if (!M.tocandoBarra) { $('mez-pos').value = ms / M.ms * 1000; relleno($('mez-pos')); } }
-$('mez-tocar').onclick = () => { M.suena = !M.suena; if (M.suena) { A.mezTocar(); if (M.s.video) { mv.currentTime = M.pos / 1000; mv.play().catch(() => { }); } } else { A.mezPausa(); mv.pause(); } botonMez(); };
-$('mez-pos').oninput = () => { M.tocandoBarra = true; relleno($('mez-pos')); $('mez-a').textContent = hora($('mez-pos').value / 1000 * M.ms / 1000); if (M.s.video && !mv.seeking) mv.currentTime = $('mez-pos').value / 1000 * M.ms / 1000; };
-$('mez-pos').onchange = () => { const ms = Math.round($('mez-pos').value / 1000 * M.ms); M.tocandoBarra = false; A.mezIr(ms); if (M.s.video) mv.currentTime = ms / 1000; posMez(ms); };
+let mezE = null;
+// La mezcladora suena en la parte nativa: acá se sigue su reloj entre un aviso y el siguiente
+const FM = {
+  t: () => !M ? 0 : M.suena ? Math.min(M.ms, M.pos + Math.min(400, performance.now() - M.cuando) * M.vel) / 1000 : M.pos / 1000, suena: () => !!M && M.suena,
+  tocar() { M.suena = true; M.cuando = performance.now(); A.mezTocar(); if (M.s.video) { mv.currentTime = M.pos / 1000; mv.play().catch(() => { }); } },
+  pausar() { if (!M || !M.suena) return; M.pos = this.t() * 1000; M.suena = false; A.mezPausa(); mv.pause(); },
+  ir(t) { const ms = Math.round(t * 1000); M.pos = ms; M.cuando = performance.now(); M.espera = performance.now() + 130; A.mezIr(ms); if (M.s.video && !mv.seeking) mv.currentTime = t; },
+  vel(v) { if (!M) return; M.vel = v; A.mezVelocidad(v); mv.playbackRate = v; }
+};
+async function ondasMez() { // una onda por instrumento, y arriba la suma de lo que está encendido
+  const m = M, dir = '/separaciones', n = 420, dur = m.ms / 1000; m.ondas = CANALES.map(() => ({}));
+  const pintar = () => { if (M !== m) return; sumaMez(); m.ondas.forEach((o, i) => { const c = $('canales').children[i]; if (c) dibujarOnda(c.querySelector('canvas'), { onda: o.onda, va: o.ondaVa || 0, p: 1, a: 0, b: 1, v0: 0, v1: 1, paso: 3.4, color: getComputedStyle(document.documentElement).getPropertyValue('--' + CANALES[i][0]).trim() }); }); };
+  const fn = o => { if (m.ondas.includes(o)) pintar(); }; alOir.add(fn); await Promise.all(CANALES.map(([k], i) => ondaDe(m.ondas[i], arranque.separaciones + '/' + m.s.id + '/' + k + '.wav', dur, n))); alOir.delete(fn); pintar();
+}
+function sumaMez() { const O = M.ondas; if (!O || !O[0].onda) return; const n = O[0].onda.length, t = M.total, g = CANALES.map((_, i) => nivelDe(i)); t.ondaVa = Math.min(...O.map(o => o.ondaVa || 0)); const u = new Uint8Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let k = 0; k < O.length; k++) { const v = (O[k].onda ? O[k].onda[i] : 0) / 255; s += v * v * v * v * g[k] * g[k]; } u[i] = Math.min(255, Math.sqrt(Math.sqrt(s)) * 255); } t.onda = u; if (mezE) mezE.visto = ''; }
 oir('mezcla', d => {
   if (!M) return;
   d.niveles.forEach((n, i) => { const e = $('canales').children[i]; if (e) e.querySelector('.nom').style.setProperty('--n', d.fin ? 0 : Math.min(1, Math.sqrt(n))); });
   pulso = d.fin ? 0 : Math.min(1, Math.max(...d.niveles) * 1.1);
-  if (d.fin) { M.suena = false; mv.pause(); posMez(0); return botonMez(); }
-  if (!M.suena) return; posMez(d.ms);
+  if (d.fin) { M.suena = false; mv.pause(); M.pos = 0; return; }
+  if (!M.suena || performance.now() < (M.espera || 0)) return; M.pos = d.ms; M.cuando = performance.now();
   if (M.s.video && !mv.seeking && Math.abs(mv.currentTime - d.ms / 1000) > .12) mv.currentTime = d.ms / 1000 + .04;
 });
-oir('oculta', () => { if (M && M.suena) { M.suena = false; mv.pause(); botonMez(); } });
 
 // ---------- guardar ----------
 let gu = { que: 'mezcla', fmt: 'mp3' };
@@ -133,4 +166,4 @@ async function guardarMezcla(alEditor) {
   trabajar({ tipo: 'mezcla', verbo: 'Guardando', sep: s, cola: tr.map(t => ({ id: t.id, nombre: t.nombre, ext: t.ext, clase: t.clase, antes: 0 })) }, tr);
 }
 alTerminar.mezcla = t => verResultados(t, 'Volver a la mezcla', M ? 'mezcla' : 'inicio');
-alEntrar.mezcla = () => { if (M) { botonMez(); aplicarMez(-2); } };
+alEntrar.mezcla = () => { if (M) aplicarMez(-2); };

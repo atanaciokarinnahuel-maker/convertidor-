@@ -47,8 +47,8 @@ function agregarPartes(fs) {
 }
 function preparando(t) { $('prep').textContent = t; $('prep').hidden = !t; }
 async function prepararMedio(f) {
-  if (!f.vista) { if (!seVe(f)) preparando('Preparando la vista previa'); await hacerVisible(f); preparando(''); if (E && !f.vista) cartel('No se puede mostrar ' + f.nombre + ', pero sí se exporta'); if (E) { cargarParte(); } }
-  await hacerTira(f); if (E) lineaTiempo();
+  if (!f.vista) { if (!seVe(f)) { const pon = () => preparando('Preparando la vista previa' + (f.vaVista ? ', ' + Math.round(f.vaVista * 100) + ' %' : '')); f.alVista = pon; pon(); } await hacerVisible(f); f.alVista = null; preparando(''); if (E && !f.vista) cartel('No se puede mostrar ' + f.nombre + ', pero sí se exporta'); if (E) { cargarParte(); } }
+  f.alTira = () => { if (E && E.medios[f.id] === f && !estira) lineaTiempo(); }; await hacerTira(f); if (E) lineaTiempo();
 }
 function cerrarEditor() {
   parar(); for (const v of V) { v.removeAttribute('src'); v.load(); v.de = null; } mus.removeAttribute('src'); mus.load(); mus.de = null;
@@ -347,24 +347,37 @@ function hojaExportar() {
     ${audioSolo || wsp || k === 'gif' ? '' : `<p class="rot">Tamaño de la imagen</p><div class="fmts" id="x-l" style="grid-template-columns:repeat(3,1fr)">${[['igual', 'Original'], ['480', '480p'], ['720', '720p'], ['1080', '1080p'], ['1440', '1440p'], ['2160', '4K']].map(([v, t]) => `<button data-v="${v}" aria-pressed="${ex.lado === v}" style="height:48px;font-size:15.5px">${t}</button>`).join('')}</div>`}
     ${grande ? `<p class="aviso" style="margin-top:10px">Tu video es de ${Math.round(lado)}p: agrandarlo no suma detalle. Sirve para subirlo a YouTube.</p>` : ''}
     ${F.c ? llave('x-w', 'Achicar para WhatsApp', '', ex.wsp) + (ex.wsp ? grupo('x-p', [['16', '16 MB'], ['32', '32 MB'], ['64', '64 MB'], ['100', '100 MB']], ex.peso) : '') : ''}
-    <button class="grande" id="x-ya" style="margin-top:18px">Guardar en el teléfono</button>`, b => {
-    const g = b.parentElement.id, v = b.dataset.v; if (b.id === 'x-ya') { cerrarHoja(); return exportar(); }
+    <div class="par ancho"><button class="chico" id="x-ve">Ver cómo queda</button><button class="grande" id="x-ya">Guardar</button></div>`, b => {
+    const g = b.parentElement.id, v = b.dataset.v; if (b.id === 'x-ya') { cerrarHoja(); return exportar(); } if (b.id === 'x-ve') { cerrarHoja(); return muestraExportar(); }
     if (g === 'x-solo') ex.solo = v === '1'; else if (g === 'x-f') ex[audioSolo ? 'a' : 'v'] = v; else if (g === 'x-c') ex.cal = v; else if (g === 'x-l') ex.lado = v; else if (g === 'x-p') ex.peso = +v; else if (b.id === 'x-w') ex.wsp = !ex.wsp; else return;
     guardar('exportar', ex); const y = $('hoja-c').scrollTop; hojaExportar(); $('hoja-c').style.animation = 'none'; $('hoja-c').scrollTop = y;
   });
 }
-async function exportar() {
-  const audioSolo = E.tipo === 'audio' || ex.solo, clase = audioSolo ? 'audio' : 'video', f = audioSolo ? ex.a : ex.v, F = FORMATOS[clase][f], ext = extDe(clase, f), id = 'x' + Date.now(), out = trabajo(id + '.' + ext);
-  const sal = { clase, fmt: f, lado: ex.lado, fps: ex.fps, cal: ex.cal, peso: ex.wsp && F.c ? ex.peso : 0 }, dur = durProyecto(E.pr), limpiar = [], capas = [];
-  const plan = armarVideo(E.pr, E.medios, sal, out, []); if (plan.error) return cartel(plan.error);
+// Arma la orden completa para un proyecto: medidas, textos y logo dibujados, y el chip si conviene
+async function planExportar(pr, cal, id, limpiar) {
+  const audioSolo = E.tipo === 'audio' || ex.solo, clase = audioSolo ? 'audio' : 'video', f = audioSolo ? ex.a : ex.v, F = FORMATOS[clase][f], ext = extDe(clase, f), out = trabajo(id + '.' + ext);
+  const dur = durProyecto(pr), sal = { clase, fmt: f, lado: ex.lado, fps: ex.fps, cal, peso: ex.wsp && F.c ? ex.peso * dur / durProyecto(E.pr) : 0 }, capas = [];
+  const plan = armarVideo(pr, E.medios, sal, out, []); if (plan.error) return plan;
   if (!audioSolo) {
+    if (acelerar() && !sal.peso && conChip(f)) sal.chip = await probarChip(conChip(f), plan.W, plan.H);
     await letras(); const dib = (fn, a, b) => { const c = document.createElement('canvas'); c.width = plan.W; c.height = plan.H; fn(c.getContext('2d')); const n = `capa${capas.length}_${id}.png`; limpiar.push(n); capas.push({ ruta: A.escribirB64(n, c.toDataURL('image/png').split(',')[1]), a, b: Math.min(b, dur) }); };
-    if (E.pr.logo) dib(x => dibujarLogo(x, E.pr.logo, plan.W, plan.H), 0, dur);
-    E.pr.textos.forEach(o => { if (o.t.trim() && o.a < dur) dib(x => dibujarTexto(x, o, plan.W, plan.H), o.a, o.b); });
+    if (pr.logo) dib(x => dibujarLogo(x, pr.logo, plan.W, plan.H), 0, dur);
+    pr.textos.forEach(o => { if (o.t.trim() && o.a < dur) dib(x => dibujarTexto(x, o, plan.W, plan.H), o.a, o.b); });
   }
-  const r = armarVideo(E.pr, E.medios, sal, out, capas); (r.borrar || []).forEach(x => limpiar.push(x.split('/').pop()));
-  const nom = limpio(E.medios[E.pr.partes[0].m].nombre).replace(/ editado$/, '') + ' editado';
-  trabajar({ tipo: 'editor', verbo: 'Exportando', cola: [{ id, nombre: nom, ext, clase: f === 'gif' ? 'imagen' : clase, antes: 0 }], limpiar }, [{ id, nombre: nom, ext, clase: f === 'gif' ? 'imagen' : clase, salida: out, durUs: r.largo * 1e6, intentos: r.intentos }]);
+  const r = armarVideo(pr, E.medios, sal, out, capas); (r.borrar || []).forEach(x => limpiar.push(x.split('/').pop())); return { ...r, clase, f, ext, out };
+}
+async function exportar() {
+  const id = 'x' + Date.now(), limpiar = [], r = await planExportar(E.pr, ex.cal, id, limpiar); if (r.error) return cartel(r.error);
+  const nom = limpio(E.medios[E.pr.partes[0].m].nombre).replace(/ editado$/, '') + ' editado', clase = r.f === 'gif' ? 'imagen' : r.clase;
+  trabajar({ tipo: 'editor', verbo: 'Exportando', cola: [{ id, nombre: nom, ext: r.ext, clase, antes: 0 }], limpiar }, [{ id, nombre: nom, ext: r.ext, clase, salida: r.out, durUs: r.largo * 1e6, intentos: r.intentos }]);
+}
+// Exporta de verdad unos segundos, con cada calidad, para comparar antes de esperar todo
+function muestraExportar() {
+  const audioSolo = E.tipo === 'audio' || ex.solo, clase = audioSolo ? 'audio' : 'video', f = audioSolo ? ex.a : ex.v, F = FORMATOS[clase][f], dur = durProyecto(E.pr), conCal = !(ex.wsp && F.c) && f !== 'gif' && (F.c || clase === 'video'), [w, h] = lienzoDe(E.pr, E.medios), k = LARGO_VISTA / Math.min(w, h), t = E.t;
+  const cals = conCal ? [['alta', 'Alta'], ['buena', 'Buena'], ['liviana', 'Liviana']] : [['asi', 'Así queda']];
+  abrirComparar({ titulo: 'Cómo va a quedar', onda: { onda: null, ondaVa: 0 }, dur, desde: 0, hasta: dur, largo: audioSolo ? 8 : 4, pos: Math.max(0, t - 1), video: audioSolo ? null : [w * k, h * k], sel: conCal ? (cals.some(c => c[0] === ex.cal) ? ex.cal : 'alta') : 'asi',
+    fuentes: cals.map(([c, n]) => ({ k: c, n, async hacer(t0, L, id) { const limpiar = [], r = await planExportar(recortarProyecto(E.pr, t0, t0 + L), c === 'asi' ? ex.cal : c, id, limpiar); if (r.error) return { mal: r.error }; return hacerMuestra(r.intentos, r.out.split('/').pop(), L, dur, limpiar, q => C && C.fichas.push(q), !audioSolo); } })),
+    nota: () => 'Son unos segundos exportados de verdad, con tus cortes, textos y música.', accion: c => 'Guardar' + (conCal ? `, calidad ${c}` : ' en el teléfono'), alUsar(c) { if (conCal) { ex.cal = c; guardar('exportar', ex); } ir('editor'); exportar(); }, volver: () => { ir('editor'); hojaExportar(); } });
 }
 alTerminar.editor = t => verResultados(t, 'Seguir editando', E ? 'editor' : 'inicio');
 addEventListener('resize', () => { if (E && vista === 'editor') escena(); });

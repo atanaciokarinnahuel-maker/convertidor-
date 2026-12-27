@@ -1,7 +1,7 @@
 // Inicio, ajustes, versiones nuevas y arranque de la app.
 const IRA = { convertir: () => empezarConvertir('convertir'), musical: () => empezarConvertir('musical'), separar: empezarSeparar, editar: empezarEditar };
 document.querySelector('.accesos').onclick = e => { const b = e.target.closest('[data-ir]'); if (b) { toque(); IRA[b.dataset.ir](); } };
-alEntrar.inicio = () => { if (M) { A.mezCerrar(); mv.pause(); mv.removeAttribute('src'); mv.load(); M = null; pulso = 0; } if (E) { const x = E; E = null; Object.values(x.medios).forEach(soltar); V.forEach(v => { v.removeAttribute('src'); v.load(); v.de = null; v.p = null; }); } verUltimos(); };
+alEntrar.inicio = () => { if (M) { A.mezCerrar(); mv.pause(); mv.removeAttribute('src'); mv.load(); M = null; pulso = 0; mezE.cerrar(); } if (E) { const x = E; E = null; Object.values(x.medios).forEach(soltar); V.forEach(v => { v.removeAttribute('src'); v.load(); v.de = null; v.p = null; }); } verUltimos(); };
 function verUltimos() {
   const s = separadas(); $('mis-sep').hidden = !s.length;
   $('lista-sep').innerHTML = s.map((x, i) => `<div class="fila"><button class="mini ${x.video ? 'v' : ''}" data-s="${i}" aria-label="Abrir" style="width:52px;height:52px;${x.mini ? `background-image:url(${x.mini})` : ''}">${x.mini ? '' : IC.audio}</button><button class="txt" data-s="${i}"><b>${esc(x.nombre)}</b><span class="nota">${hora(x.dur)}, ocupa ${peso(x.bytes)}</span></button><button class="redondo" data-b="${i}" aria-label="Borrar ${esc(x.nombre)}">${IC.borrar}</button></div>`).join('');
@@ -10,7 +10,7 @@ function verUltimos() {
   const l = guardado('ultimos', []); $('ultimos').hidden = !l.length;
   $('lista-ultimos').innerHTML = l.map((r, i) => `<div class="fila"><span class="sello ${r.clase === 'audio' ? '' : 'v'}">${esc(r.ext.toUpperCase())}</span><button class="txt" data-abrir="${i}"><b>${esc(r.nombre)}</b><span class="nota">${peso(r.bytes)}</span></button><button class="redondo" data-comp="${i}" aria-label="Compartir ${esc(r.nombre)}">${IC.comp}</button></div>`).join('');
 }
-$('lista-ultimos').onclick = e => { const b = e.target.closest('button'); if (!b) return; const l = guardado('ultimos', []); if (b.dataset.abrir) { const r = l[b.dataset.abrir]; A.abrir(r.uri, r.mime); } else { const r = l[b.dataset.comp]; A.compartir(JSON.stringify([r.uri]), r.mime); } };
+$('lista-ultimos').onclick = e => { const b = e.target.closest('button'); if (!b) return; const l = guardado('ultimos', []); if (b.dataset.abrir) verGuardado(l[b.dataset.abrir]); else { const r = l[b.dataset.comp]; A.compartir(JSON.stringify([r.uri]), r.mime); } };
 $('limpiar').onclick = () => { guardar('ultimos', []); verUltimos(); cartel('Lista vacía. Los archivos siguen en tu teléfono.'); };
 
 // Archivos compartidos desde otra app: se pregunta qué hacer con ellos
@@ -53,10 +53,11 @@ oir('instalacion', d => { verNueva('No se instaló', 'Tocá para probar de nuevo
 $('ajustes-ab').onclick = hojaAjustes;
 function hojaAjustes() {
   abrirHoja(`<h2>Colores de la app</h2><div class="temas">${Object.entries(PALETAS).map(([k, p]) => { const c = p.colores.map(x => `rgb(${x.map(y => Math.round(y * 225))})`); return `<button data-t="${k}" aria-pressed="${k === tema}" style="background:linear-gradient(200deg,${c.join(',')} 62%,${TEMAS[k].noche})">${p.n}</button>`; }).join('')}</div>
-    <button class="op" data-ver style="margin-top:14px"><span><b>Buscar una versión nueva</b><span class="nota">Tenés la ${esc(arranque.version || '')}</span></span>${svg('<path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/>')}</button>
+    ${llave('aj-chip', 'Acelerar con el chip de video', 'Convierte varias veces más rápido. Apagalo si algún video sale con problemas.', acelerar()).replace('class="op"', 'class="op" style="margin-top:14px"')}
+    <button class="op" data-ver><span><b>Buscar una versión nueva</b><span class="nota">Tenés la ${esc(arranque.version || '')}</span></span>${svg('<path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/>')}</button>
     <button class="op" data-lic><span><b>Con qué está hecha</b><span class="nota">Programas libres y sus licencias.</span></span>${svg('<path d="M9 5l7 7-7 7"/>')}</button>`, b => {
-    if (b.dataset.t) { ponerTema(b.dataset.t); op.paleta = b.dataset.t; hojaAjustes(); $('hoja-c').style.animation = 'none'; } else if ('ver' in b.dataset) { cerrarHoja(); buscarVersion(true); }
-    else if ('lic' in b.dataset) abrirHoja(`<h2>Con qué está hecha</h2><p class="nota" style="margin-top:10px">FFmpeg con x264, x265 y Rubber Band (GPL 2 o posterior), LAME, Opus, Vorbis, VP9, dav1d y zimg. ONNX Runtime de Microsoft (MIT). El modelo que separa instrumentos es HT-Demucs, de Meta (MIT). Letra Red Hat (OFL).</p><p class="nota" style="margin-top:10px">El código completo de esta app está en github.com/${REPO}</p><button class="grande" style="margin-top:16px" data-x>Cerrar</button>`, () => cerrarHoja());
+    if (b.id === 'aj-chip') { guardar('acelerar', !acelerar()); b.setAttribute('aria-checked', acelerar()); toque(); } else if (b.dataset.t) { ponerTema(b.dataset.t); op.paleta = b.dataset.t; hojaAjustes(); $('hoja-c').style.animation = 'none'; } else if ('ver' in b.dataset) { cerrarHoja(); buscarVersion(true); }
+    else if ('lic' in b.dataset) abrirHoja(`<h2>Con qué está hecha</h2><p class="nota" style="margin-top:10px">FFmpeg con x264, x265 y Rubber Band (GPL 2 o posterior), LAME, Opus, Vorbis, VP9, dav1d y zimg. MNN, de Alibaba (Apache 2.0). El modelo que separa instrumentos es HT-Demucs, de Meta (MIT). Letra Red Hat (OFL).</p><p class="nota" style="margin-top:10px">El código completo de esta app está en github.com/${REPO}</p><button class="grande" style="margin-top:16px" data-x>Cerrar</button>`, () => cerrarHoja());
   });
 }
 

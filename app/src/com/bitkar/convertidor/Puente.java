@@ -124,20 +124,26 @@ public final class Puente {
     @JavascriptInterface public void consultar(final String ficha, final String argsJson) {
         final Motor m;
         final List<String> args = new ArrayList<String>();
+        boolean avisa = false;
         try {
             String prog = "ffmpeg";
             JSONArray j;
-            if (argsJson.startsWith("{")) { JSONObject o = new JSONObject(argsJson); prog = o.getString("prog"); j = o.getJSONArray("args"); }
+            if (argsJson.startsWith("{")) { JSONObject o = new JSONObject(argsJson); prog = o.optString("prog", "ffmpeg"); j = o.getJSONArray("args"); avisa = o.optBoolean("avisa"); }
             else j = new JSONArray(argsJson);
             for (int i = 0; i < j.length(); i++) args.add(j.getString(i));
             m = new Motor(app, prog, 400);
         } catch (Throwable x) { error("consulta", x); return; }
         synchronized (consultas) { consultas.put(ficha, m); }
+        final Motor.Escucha e = !avisa ? null : new Motor.Escucha() {
+            @Override public void avance(long us, double vel) {
+                try { avisar("va", new JSONObject().put("ficha", ficha).put("us", us)); } catch (Exception x) { }
+            }
+        };
         auxiliar.execute(new Runnable() { @Override public void run() {
             JSONObject r = new JSONObject();
             try {
                 r.put("ficha", ficha);
-                int c = m.ejecutar(args, null);
+                int c = m.ejecutar(args, e);
                 r.put("codigo", c).put("registro", m.registro());
             } catch (Throwable x) {
                 try { r.put("codigo", -1).put("registro", "" + x); } catch (Exception y) { }
@@ -262,6 +268,16 @@ public final class Puente {
 
     @JavascriptInterface public void borrar(String nombre) {
         try { propio(nombre).delete(); } catch (Throwable x) { }
+    }
+
+    @JavascriptInterface public String bytes(String nombre) { return "" + propio(nombre).length(); }
+
+    @JavascriptInterface public boolean renombrar(String de, String a) { return propio(de).renameTo(propio(a)); }
+
+    /** Vuelve a abrir algo que la app ya guardó, para verlo en su propio reproductor. */
+    @JavascriptInterface public boolean abrirGuardado(String id, String uri) {
+        Uri u = Uri.parse(uri);
+        return "content".equals(u.getScheme()) && "media".equals(u.getAuthority()) && app.anotarOriginal(id, u, app.getContentResolver().getType(u));
     }
 
     /** Solo se tocan archivos de la carpeta de trabajo de la app. */

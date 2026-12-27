@@ -59,7 +59,9 @@ $('hoja').addEventListener('click', e => { if (e.target.id === 'hoja') cerrarHoj
 const oidos = {};
 function oir(tipo, fn) { (oidos[tipo] = oidos[tipo] || []).push(fn); }
 function nativo(tipo, datos) { for (const f of oidos[tipo] || []) f(datos); }
-oir('consulta', d => { const p = pedidos[d.ficha]; delete pedidos[d.ficha]; if (p) p(d); });
+const van = {}; // avance de los pedidos largos
+oir('va', d => { if (van[d.ficha]) van[d.ficha](d.us); });
+oir('consulta', d => { const p = pedidos[d.ficha]; delete pedidos[d.ficha]; delete van[d.ficha]; if (p) p(d); });
 oir('problema', d => cartel({ imagen: 'No se pudo abrir esa imagen', compartir: 'No se pudo compartir', abrir: 'No hay una app para abrirlo', mezcla: 'No se pudo reproducir la mezcla', consulta: 'El motor no respondió' }[d.donde] || 'Algo falló: ' + d.detalle));
 
 // ---------- cielo ----------
@@ -209,9 +211,9 @@ async function hacerVisible(f) {
   if (f.haciendo) return f.haciendo;
   return f.haciendo = (async () => {
     const v = f.datos.video, n = f.id + '_vista.' + (v ? 'mp4' : 'm4a');
-    const r = await consultar(['-i', f.ruta, ...(v ? ['-map', '0:v:0'] : []), ...(f.datos.audio ? ['-map', '0:a:0'] : []), '-sn', '-dn',
+    const r = await consultar({ avisa: true, args: ['-i', f.ruta, ...(v ? ['-map', '0:v:0'] : []), ...(f.datos.audio ? ['-map', '0:a:0'] : []), '-sn', '-dn',
       ...(v ? ['-vf', (Math.min(v.w, v.h) > 432 ? (v.w <= v.h ? 'scale=432:-2:flags=fast_bilinear' : 'scale=-2:432:flags=fast_bilinear') : 'scale=trunc(iw/2)*2:trunc(ih/2)*2') + (v.fps > 31 ? ',fps=30' : '') + ',format=yuv420p', '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'fastdecode', '-crf', '25', '-g', '30'] : []),
-      '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', trabajo(n)], k => (f.fichas = f.fichas || []).push(k));
+      '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', trabajo(n)] }, k => { (f.fichas = f.fichas || []).push(k); van[k] = us => { f.vaVista = Math.min(1, us / 1e6 / f.datos.dur); if (f.alVista) f.alVista(); }; });
     f.haciendo = null; if (r.codigo) return null;
     f.proxy = n; return f.vista = enWeb(n);
   })();
@@ -306,14 +308,14 @@ function verResultados(t, volverTexto, volverVista) {
     const c = t.cola.find(x => x.id === r.id) || {};
     return `<div class="res" data-r="${r.id}"><div class="fila"><span class="sello ${c.clase === 'audio' ? '' : 'v'}">${esc((c.ext || '').toUpperCase())}</span><div class="txt"><b>${esc(r.ok ? r.nombre : c.nombre)}</b>
       <span class="${r.ok ? 'nota' : 'aviso'}">${r.ok ? (c.antes ? 'De ' + peso(c.antes) + ' a ' + peso(r.bytes) : peso(r.bytes)) : 'No se pudo terminar'}</span></div></div>
-      <div class="acc">${r.ok ? '<button class="chico" data-ab>Abrir</button><button class="chico" data-co>Compartir</button>' : '<button class="chico" data-de style="grid-column:1/-1">Ver detalle</button>'}</div></div>`;
+      <div class="acc">${r.ok ? '<button class="chico" data-ab>${c.clase === 'audio' ? 'Escuchar' : 'Ver'}</button><button class="chico" data-co>Compartir</button>' : '<button class="chico" data-de style="grid-column:1/-1">Ver detalle</button>'}</div></div>`;
   }).join('');
   $('compartir-todo').hidden = bien.length < 2; $('volver').hidden = volverVista === 'inicio'; $('volver').textContent = volverTexto;
   ir('fin');
 }
 $('resultados').onclick = e => {
   const c = e.target.closest('[data-r]'), b = e.target.closest('button'); if (!c || !b) return; const r = tarea.resultados.find(x => x.id === c.dataset.r);
-  if ('ab' in b.dataset) A.abrir(r.uri, r.mime); else if ('co' in b.dataset) A.compartir(JSON.stringify([r.uri]), r.mime); else verError(r.error || '');
+  if ('ab' in b.dataset) { const t = tarea.cola.find(x => x.id === r.id) || {}; verGuardado({ ...r, clase: t.clase, ext: t.ext }); } else if ('co' in b.dataset) A.compartir(JSON.stringify([r.uri]), r.mime); else verError(r.error || '');
 };
 $('compartir-todo').onclick = () => { const b = tarea.resultados.filter(r => r.ok), m = [...new Set(b.map(r => r.mime.split('/')[0]))]; A.compartir(JSON.stringify(b.map(r => r.uri)), m.length === 1 ? m[0] + '/*' : '*/*'); };
 $('otros').onclick = () => ir('inicio');

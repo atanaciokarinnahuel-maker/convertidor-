@@ -33,6 +33,7 @@ public final class App extends Application {
         });
         for (UriPermission u : getContentResolver().getPersistedUriPermissions())
             try { getContentResolver().releasePersistableUriPermission(u.getUri(), Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception x) { }
+        new File(carpeta("modelo"), "separador-6.onnx").delete(); // el separador de la versión 2.0
         // Restos de una sesión anterior
         File[] viejos = trabajo().listFiles();
         if (viejos != null) for (File f : viejos) f.delete();

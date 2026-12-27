@@ -107,5 +107,15 @@ function armarVideo(pr, medios, sal, s, capas) {
       ['-i', medio, '-map', '0:v:0', '-vf', 'palettegen=stats_mode=diff', '-update', '1', '-frames:v', '1', pal],
       ['-i', medio, '-i', pal, '-lavfi', '[0:v:0][1:v]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle', '-an', '-loop', '0', s]]] };
   }
-  return { largo: dur, W, H, fps, intentos: [[[...ent, '-filter_complex', g.join(';'), '-map', `[${nv}]`, '-map', `[${na}]`, ...base, ...codecVideo(fmt, sal.cal, kv), ...codecAudio(fmt, sal.cal === 'original' ? 'alta' : sal.cal, ka, true), '-r', String(fps), s]]] };
+  const van = cv => [...ent, '-filter_complex', g.join(';'), '-map', `[${nv}]`, '-map', `[${na}]`, ...base, ...cv, ...codecAudio(fmt, sal.cal === 'original' ? 'alta' : sal.cal, ka, true), '-r', String(fps), s];
+  const ch = sal.peso ? null : codecChip(fmt, sal.cal, { w: W, h: H, fps, modo: sal.chip });
+  return { largo: dur, W, H, fps, intentos: [...(ch ? [[van(ch)]] : []), [van(codecVideo(fmt, sal.cal, kv))]] };
+}
+
+// El mismo proyecto, pero solo desde t0 hasta t1: para hacer una muestra sin exportar todo
+function recortarProyecto(pr, t0, t1) {
+  const q = JSON.parse(JSON.stringify(pr)), partes = []; let s = 0;
+  for (const p of q.partes) { const d = durParte(p), a = Math.max(t0, s), b = Math.min(t1, s + d); if (b - a > .02) partes.push({ ...p, a: p.a + (a - s) * p.vel, b: p.a + (b - s) * p.vel }); s += d; }
+  q.partes = partes; q.textos = q.textos.filter(o => o.a < t1 && o.b > t0).map(o => ({ ...o, a: Math.max(0, o.a - t0), b: Math.min(t1, o.b) - t0 })); if (q.musica) q.musica.desde += t0;
+  q.fundidos = { ...q.fundidos, ini: q.fundidos.ini && t0 < .01, fin: q.fundidos.fin && t1 > s - .01, entre: false }; return q;
 }
