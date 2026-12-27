@@ -138,7 +138,7 @@ function codecChip(fmt, cal, q) { // q: {w, h, fps, modo, kbps: los del original
 }
 
 // El MKV necesita el encabezado del video antes de empezar, y el chip lo entrega recién con el primer cuadro: se pasa por un MP4
-const pasosChip = (fmt, args) => fmt !== 'mkv' ? [args] : (m => [[...args.slice(0, -1), m], ['-i', m, '-map', '0', '-c', 'copy', args[args.length - 1]]])(args[args.length - 1].replace(/\.mkv$/, '_chip.mp4'));
+const pasosChip = (fmt, args) => fmt !== 'mkv' ? [args] : (m => [[...args.slice(0, -1), m], { prog: 'ffmpeg', peso: .05, args: ['-i', m, '-map', '0', '-c', 'copy', args[args.length - 1]] }])(args[args.length - 1].replace(/\.mkv$/, '_chip.mp4'));
 
 const esMpg = f => f === 'mpg' || f === 'vob';
 const fpsMpg = f => [24, 25, 30, 50, 60].reduce((a, b) => Math.abs(b - f) < Math.abs(a - f) ? b : a);
