@@ -14,11 +14,12 @@ jobs:
       - run: |
           sudo apt-get update -qq; sudo apt-get install -y -qq fluidsynth musescore-general-soundfont-lossless >/dev/null || sudo apt-get install -y -qq fluidsynth musescore-general-soundfont >/dev/null; ls -l /usr/share/sounds/sf*/
           pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
-          pip install -q numpy scipy soundfile pretty_midi einops beartype rotary-embedding-torch PoPE-pytorch==0.1.8 pyyaml librosa packaging 2>&1 | tail -2 || pip install -q PoPE-pytorch
-          pip install -q numpy scipy soundfile pretty_midi einops beartype rotary-embedding-torch PoPE-pytorch pyyaml librosa packaging
+          pip install -q numpy scipy soundfile pretty_midi einops beartype rotary-embedding-torch pyyaml librosa packaging
           [ "${{ matrix.modelo }}" = actual ] && pip install -q demucs || true
           git clone -q --depth 1 https://github.com/ZFTurbo/Music-Source-Separation-Training msst
-          curl -s https://zenodo.org/api/records/2649950 | python -c "import json,sys;d=json.load(sys.stdin);print(d['metadata']['license']);[print(f['key'],f['size'],f['links']['self']) for f in d['files']]" | tee f.txt
-          grep http f.txt | awk '{print $NF}' | while read u; do curl -sL -o d.zip "$u"; mkdir -p csd; unzip -q -o d.zip -d csd || true; done
+          UA="Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"
+          for i in 1 2 3 4 5; do curl -sL -A "$UA" -o f.json -w "zenodo %{http_code} %{content_type}\n" https://zenodo.org/api/records/2649950; python -c "import json;json.load(open('f.json'))" 2>/dev/null && break; head -c 300 f.json; sleep $((i*20)); done
+          python -c "import json;d=json.load(open('f.json'));print(d['metadata'].get('license'));[print(f['key'],f['size'],f['links']['self']) for f in d['files']]" | tee f.txt
+          grep http f.txt | awk '{print $NF}' | while read u; do curl -sL -A "$UA" -o d.zip -w "%{http_code} %{size_download} $u\n" "$u"; mkdir -p csd; unzip -q -o d.zip -d csd || head -c 300 d.zip; done
           S=$(ls -S /usr/share/sounds/sf*/MuseScore* | head -1); python oidos/himnos.py csd himnos "$S"
           python oidos/comparar.py "${{ matrix.modelo }}" himnos
