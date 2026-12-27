@@ -3,15 +3,15 @@
 #include <algorithm>
 namespace {
 typedef float E;
-static const int LE = LARGO, LF = LARGO;
+static const int LE = LARGO, LF = LARGO, BA = LARGO == 16 ? 4 : 3, BB = LARGO == 16 ? 6 : 4;
 typedef float VE __attribute__((vector_size(LARGO * 4), aligned(4)));
 #define CARGA(p) (*(const VE *)(p))
 #define GUARDA(p, v) (*(VE *)(p) = (v))
 #define SUMAPOR(c, a, b) ((c) + (a) * (b))
 #define CERO VE{}
-// y[MR][NR] = suma de a[k][MR] por b[k][NR]
-static inline void nucleo(int K, const E *__restrict a, const E *__restrict b, E *__restrict y) {
-    VE c[MR][VN]; for (auto &f : c) for (auto &v : f) v = VE{};
+// y[MR][NR] = suma de a[k][MR] por b[k][NR]; con "sigue" se agrega a lo que ya había
+static inline void nucleo(int K, const E *__restrict a, const E *__restrict b, E *__restrict y, bool sigue = false) {
+    VE c[MR][VN]; for (int i = 0; i < MR; i++) for (int j = 0; j < VN; j++) c[i][j] = sigue ? *(const VE *)(y + (i * VN + j) * LE) : VE{};
     for (int k = 0; k < K; k++, a += MR, b += LE * VN) {
         const VE *q = (const VE *)b;
 #pragma GCC unroll 16

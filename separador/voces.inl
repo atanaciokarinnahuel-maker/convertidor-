@@ -4,8 +4,8 @@ struct Voces : Red {
     int FR, D, H, DH, DQ, capas, nfft, salto, T, P, bins, J; bool polar; // DQ: largo de consultas y claves ya giradas
     struct Capa { Bloque<float> ga, gf, sesgo; Lineal qkv, puerta, sal, f1, f2; };
     std::vector<Capa> capa; std::vector<std::vector<int>> franja; std::vector<Lineal> entra, m1, m2; std::vector<Bloque<float>> gent;
-    Bloque<float> gfin, x, esp, giros; std::vector<float> veces, frec; Bloque<C> cua; Fourier F4;
-    struct Taller { Bloque<E> nx, qkv, q, k, v, tk, gt, s, o, y, h; Bloque<float> masc, en; double r[8] = {0}; }; std::vector<Taller> taller;
+    Bloque<float> gfin, x, esp, giros; std::vector<float> veces, frec; Bloque<E> girosT; Bloque<C> cua; Fourier F4;
+    struct Taller { Bloque<E> nx, qkv, q, k, v, tk, gt, s, o, y, h, am; Bloque<float> masc, en; double r[8] = {0}; }; std::vector<Taller> taller;
 
     Voces(const Pesos &w, Equipo &eq) : F4(w.entero("fft")) {
         FR = w.entero("franjas"); D = w.entero("ancho"); H = w.entero("cabezas"); DH = w.entero("cabeza"); capas = 2 * w.entero("capas"); nfft = w.entero("fft"); salto = w.entero("salto");
@@ -31,10 +31,11 @@ struct Voces : Red {
         x.pide((size_t)FR * P * D * NR); esp.pide((size_t)bins * 4 * P * NR); cua.pide((size_t)T * nfft); taller.resize(eq.n);
         const int M = std::max(FR, P * NR); giros.pide((size_t)M * J * 2);
         for (int t = 0; t < M; t++) for (int j = 0; j < J; j++) { const double a = (double)t * frec[j]; giros[((size_t)t * J + j) * 2] = (float)cos(a); giros[((size_t)t * J + j) * 2 + 1] = (float)sin(a); }
+        girosT.pide((size_t)P * NR * J * 2); for (int t = 0; t < P * NR; t++) for (int j = 0; j < J; j++) for (int l = 0; l < 2; l++) girosT[((size_t)(t / NR) * J + j) * 2 * NR + l * NR + t % NR] = (E)giros[((size_t)t * J + j) * 2 + l];
         for (auto &t : taller) {
             const Capa &c = capa[0]; const size_t M2 = std::max(FR, P);
             t.nx.pide((size_t)D * NR); t.qkv.pide((size_t)c.qkv.alto() * NR); t.tk.pide((size_t)H * DQ * NR); t.gt.pide(M2 * c.puerta.alto() * NR); t.o.pide((size_t)H * DH * NR);
-            t.y.pide((size_t)c.sal.alto() * NR); t.h.pide((size_t)c.f1.alto() * NR); t.q.pide(M2 * H * DQ * NR); t.k.pide(M2 * H * DQ * NR); t.v.pide(M2 * H * DH * NR); t.s.pide((size_t)(std::max(P * NR, FR) + 2 * MR) * NR);
+            t.y.pide((size_t)c.sal.alto() * NR); t.h.pide((size_t)c.f1.alto() * NR); t.q.pide(M2 * H * DQ * NR); t.k.pide(M2 * H * DQ * NR); t.v.pide(M2 * H * DH * NR); t.s.pide(std::max((size_t)(P * NR + 2 * MR) * NR, (size_t)FR * FR * LE));
         }
     }
 
@@ -48,35 +49,35 @@ struct Voces : Red {
     static void suma(float *a, const E *y, int n) { for (int i = 0; i < n * NR; i += LF) *(F *)(a + i) += cargaF(y + i); }
 
     // Pone la posición en consultas (q) y claves (k): cada columna es un momento o franja, con su coseno y su seno
-    void ubica(const Capa &c, const E *qkv, const F *co, const F *se, int i, E *qs, size_t dq, E *ks, size_t dk) const {
+    void ubica(const Capa &c, const E *qkv, const VE *co, const VE *se, int i, E *qs, size_t dq, E *ks, size_t dk, size_t paso) const { // paso: distancia entre características a la salida
         for (int h = 0; h < H; h++) {
-            const E *q = qkv + (size_t)h * DH * NR + i, *k = qkv + (size_t)(H + h) * DH * NR + i; E *a = qs + h * dq + i, *b = ks + h * dk + i;
+            const E *q = qkv + (size_t)h * DH * NR + i, *k = qkv + (size_t)(H + h) * DH * NR + i; E *a = qs + h * dq, *b = ks + h * dk;
             if (polar) for (int j = 0; j < DH; j++) {
-                const F mq = masblando(cargaF(q + (size_t)j * NR)), mk = masblando(cargaF(k + (size_t)j * NR)); const float cb = c.sesgo[(h * DH + j) * 2], sb = c.sesgo[(h * DH + j) * 2 + 1];
-                guardaF(a + (size_t)j * NR, mq * co[j]); guardaF(a + (size_t)(DH + j) * NR, mq * se[j]);
-                guardaF(b + (size_t)j * NR, mk * (co[j] * cb - se[j] * sb)); guardaF(b + (size_t)(DH + j) * NR, mk * (se[j] * cb + co[j] * sb));
+                const VE mq = masblandoV(CARGA(q + (size_t)j * NR)), mk = masblandoV(CARGA(k + (size_t)j * NR)); const E cb = (E)c.sesgo[(h * DH + j) * 2], sb = (E)c.sesgo[(h * DH + j) * 2 + 1];
+                GUARDA(a + (size_t)j * paso, mq * co[j]); GUARDA(a + (size_t)(DH + j) * paso, mq * se[j]);
+                GUARDA(b + (size_t)j * paso, mk * (co[j] * cb - se[j] * sb)); GUARDA(b + (size_t)(DH + j) * paso, mk * (se[j] * cb + co[j] * sb));
             } else for (int j = 0; j < DH; j += 2) {
-                const F cs = co[j / 2], sn = se[j / 2]; auto gira = [&](const E *r, E *z) { const F u = cargaF(r + (size_t)j * NR), v = cargaF(r + (size_t)(j + 1) * NR); guardaF(z + (size_t)j * NR, u * cs - v * sn); guardaF(z + (size_t)(j + 1) * NR, v * cs + u * sn); };
+                const VE cs = co[j / 2], sn = se[j / 2]; auto gira = [&](const E *r, E *z) { const VE u = CARGA(r + (size_t)j * NR), v = CARGA(r + (size_t)(j + 1) * NR); GUARDA(z + (size_t)j * paso, u * cs - v * sn); GUARDA(z + (size_t)(j + 1) * paso, v * cs + u * sn); };
                 gira(q, a); gira(k, b);
             }
         }
     }
-    // Con la atención ya mezclada en w.o: aplica las compuertas, suma y pasa por la parte densa
-    void cierra(const Capa &c, float *a, const E *gt, Taller &w) const {
-        for (int h = 0; h < H; h++) for (int d = 0; d < DH; d++) for (int i = 0; i < NR; i += LF) { E *r = w.o.p + (size_t)(h * DH + d) * NR + i; guardaF(r, cargaF(r) * cargaF(gt + h * NR + i)); }
-        c.sal.corre(w.o, w.y); suma(a, w.y, D);
-        norma(a, c.gf, D, w.nx); c.f1.corre(w.nx, w.h); cada(w.h.p, w.h.p, c.f1.sal * NR, [](F v) { return gelu(v); }); c.f2.corre(w.h, w.y); suma(a, w.y, D);
+    // Con la atención ya mezclada (o): aplica las compuertas, suma y pasa por la parte densa
+    void cierra(const Capa &c, float *a, E *o, const E *gt, Taller &w) const {
+        for (int h = 0; h < H; h++) for (int d = 0; d < DH; d++) for (int i = 0; i < NR; i += LF) { E *r = o + (size_t)(h * DH + d) * NR + i; guardaF(r, cargaF(r) * cargaF(gt + h * NR + i)); }
+        c.sal.corre(o, w.y); suma(a, w.y, D);
+        norma(a, c.gf, D, w.nx); c.f1.corre(w.nx, w.h); cadaV(w.h.p, w.h.p, (size_t)c.f1.sal * NR, [](VE v) { return geluV(v); }); c.f2.corre(w.h, w.y); suma(a, w.y, D);
     }
 
     static double reloj() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
     // Una franja: cada momento atiende a todos los momentos
     void tiempo(const Capa &c, int f, Taller &w) const {
-        const int TP = P * NR, GD = DH / MR, GT = NR / MR, ag = c.puerta.alto(); float *a = x.p + (size_t)f * P * D * NR; F co[64], se[64]; double z0 = reloj(), z1;
+        const int TP = P * NR, GD = DH / MR, GT = NR / MR, ag = c.puerta.alto(); float *a = x.p + (size_t)f * P * D * NR; VE co[64], se[64]; double z0 = reloj(), z1;
         for (int p = 0; p < P; p++) {
             norma(a + (size_t)p * D * NR, c.ga, D, w.nx); c.qkv.corre(w.nx, w.qkv); E *g = w.gt.p + (size_t)p * ag * NR; c.puerta.corre(w.nx, g); cada(g, g, H * NR, [](F v) { return sigmoide(v); });
-            for (int i = 0; i < NR; i += LF) {
-                for (int j = 0; j < J; j++) for (int l = 0; l < LF; l++) { const float *z = giros.p + ((size_t)(p * NR + i + l) * J + j) * 2; co[j][l] = z[0]; se[j][l] = z[1]; }
-                ubica(c, w.qkv, co, se, i, w.q.p + (size_t)p * DQ * NR, (size_t)P * DQ * NR, w.tk, (size_t)DQ * NR);
+            for (int i = 0; i < NR; i += LE) {
+                for (int j = 0; j < J; j++) { const E *z = girosT.p + ((size_t)p * J + j) * 2 * NR + i; co[j] = CARGA(z); se[j] = CARGA(z + NR); }
+                ubica(c, w.qkv, co, se, i, w.q.p + (size_t)p * DQ * NR + i, (size_t)P * DQ * NR, w.tk.p + i, (size_t)DQ * NR, NR);
             }
             for (int h = 0; h < H; h++) {
                 E *kd = w.k.p + ((size_t)h * P + p) * DQ * NR; const E *ks = w.tk.p + (size_t)h * DQ * NR;
@@ -92,34 +93,33 @@ struct Voces : Red {
             for (int h = 0; h < H; h++) {
                 const E *q = w.q.p + ((size_t)h * P + p) * DQ * NR, *k = w.k.p + (size_t)h * P * DQ * NR;
                 for (int t = 0; t < T; t += MR) nucleo(DQ, k + (size_t)t * DQ, q, w.s.p + (size_t)t * NR);
-                reparto(w.s, T, esc);
-                for (int d = 0; d < GD; d++) nucleo(T, w.v.p + ((size_t)h * GD + d) * TP * MR, w.s, w.o.p + (size_t)(h * DH + d * MR) * NR);
+                reparto<NR>(w.s, T, esc);
+                junta(T, w.v.p + (size_t)h * GD * TP * MR, (size_t)TP * MR, w.s, w.o.p + (size_t)h * DH * NR, GD);
             }
             z1 = reloj(); w.r[1] += z1 - z0; z0 = z1;
-            cierra(c, a + (size_t)p * D * NR, w.gt.p + (size_t)p * ag * NR, w); z1 = reloj(); w.r[2] += z1 - z0; z0 = z1;
+            cierra(c, a + (size_t)p * D * NR, w.o, w.gt.p + (size_t)p * ag * NR, w); z1 = reloj(); w.r[2] += z1 - z0; z0 = z1;
         }
     }
 
     // NR momentos: en cada uno, cada franja atiende a todas las franjas
     void ancho(const Capa &c, int p, Taller &w) const {
-        const int ag = c.puerta.alto(); F co[64], se[64]; const float esc = 1.f / sqrtf((float)DH); double z0 = reloj(), z1;
+        const int ag = c.puerta.alto(); VE co[64], se[64]; const float esc = 1.f / sqrtf((float)DH); double z0 = reloj(), z1;
         for (int f = 0; f < FR; f++) {
             norma(x.p + ((size_t)f * P + p) * D * NR, c.ga, D, w.nx); c.qkv.corre(w.nx, w.qkv); E *g = w.gt.p + (size_t)f * ag * NR; c.puerta.corre(w.nx, g); cada(g, g, H * NR, [](F v) { return sigmoide(v); });
-            for (int j = 0; j < J; j++) { const float *z = giros.p + ((size_t)f * J + j) * 2; co[j] = todo(z[0]); se[j] = todo(z[1]); }
-            for (int i = 0; i < NR; i += LF) ubica(c, w.qkv, co, se, i, w.q.p + (size_t)f * DQ * NR, (size_t)FR * DQ * NR, w.k.p + (size_t)f * DQ * NR, (size_t)FR * DQ * NR);
-            for (int h = 0; h < H; h++) memcpy(w.v.p + ((size_t)h * FR + f) * DH * NR, w.qkv.p + (size_t)(2 * H + h) * DH * NR, (size_t)DH * NR * sizeof(E));
+            for (int j = 0; j < J; j++) { const float *z = giros.p + ((size_t)f * J + j) * 2; E t[LE]; for (int l = 0; l < LE; l++) t[l] = (E)z[0]; co[j] = CARGA(t); for (int l = 0; l < LE; l++) t[l] = (E)z[1]; se[j] = CARGA(t); }
+            // todo ordenado [cabeza][columna][franja][característica][LE], para que cada cuenta lea de corrido
+            const size_t una = (size_t)FR * DQ * LE; for (int i = 0; i < NR; i += LE) { const size_t o = (size_t)(i / LE) * una + (size_t)f * DQ * LE; ubica(c, w.qkv, co, se, i, w.q.p + o, una * VN, w.k.p + o, una * VN, LE); }
+            for (int h = 0; h < H; h++) for (int d = 0; d < DH; d++) for (int u = 0; u < VN; u++) memcpy(w.v.p + ((((size_t)h * VN + u) * DH + d) * FR + f) * LE, w.qkv.p + (size_t)((2 * H + h) * DH + d) * NR + u * LE, LE * sizeof(E));
         }
-        z1 = reloj(); w.r[3] += z1 - z0; z0 = z1;
-        for (int f = 0; f < FR; f++) {
-            for (int h = 0; h < H; h++) {
-                const E *q = w.q.p + ((size_t)h * FR + f) * DQ * NR, *k = w.k.p + (size_t)h * FR * DQ * NR, *v = w.v.p + (size_t)h * FR * DH * NR;
-                for (int i = 0; i < NR; i += LE) for (int g = 0; g < FR; g += 8) aparejo(DQ, q + i, k + (size_t)g * DQ * NR + i, (size_t)DQ * NR, std::min(8, FR - g), w.s.p + (size_t)g * NR + i);
-                reparto(w.s, FR, esc);
-                for (int i = 0; i < NR; i += LE) for (int d = 0; d < DH; d += 8) mezcla(FR, w.s.p + i, v + (size_t)d * NR + i, (size_t)DH * NR, w.o.p + (size_t)(h * DH + d) * NR + i);
-            }
-            z1 = reloj(); w.r[4] += z1 - z0; z0 = z1;
-            cierra(c, x.p + ((size_t)f * P + p) * D * NR, w.gt.p + (size_t)f * ag * NR, w); z1 = reloj(); w.r[5] += z1 - z0; z0 = z1;
+        w.am.pide((size_t)FR * H * DH * NR); z1 = reloj(); w.r[3] += z1 - z0; z0 = z1;
+        for (int h = 0; h < H; h++) for (int u = 0; u < VN; u++) {
+            const size_t una = (size_t)FR * DQ * LE, o = (size_t)h * VN + u; cruce(DQ, w.q.p + o * una, (size_t)DQ * LE, FR, w.k.p + o * una, (size_t)DQ * LE, FR, w.s, (size_t)FR * LE, LE);
+            for (int f = 0; f < FR; f++) reparto<LE>(w.s.p + (size_t)f * FR * LE, FR, esc);
+            cruce(FR, w.s, (size_t)FR * LE, FR, w.v.p + o * DH * FR * LE, (size_t)FR * LE, DH, w.am.p + (size_t)h * DH * NR + u * LE, (size_t)H * DH * NR, NR);
         }
+        z1 = reloj(); w.r[4] += z1 - z0; z0 = z1;
+        for (int f = 0; f < FR; f++) cierra(c, x.p + ((size_t)f * P + p) * D * NR, w.am.p + (size_t)f * H * DH * NR, w.gt.p + (size_t)f * ag * NR, w);
+        z1 = reloj(); w.r[5] += z1 - z0;
     }
 
     void espectro(const float *const e[2], Equipo &eq) { // dos canales por transformada: uno en la parte real y otro en la imaginaria

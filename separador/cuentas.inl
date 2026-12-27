@@ -54,14 +54,24 @@ struct Lineal {
     int alto() const { return (sal + MR - 1) / MR * MR; }
 };
 
+template <class G> AD void cadaV(E *y, const E *x, size_t n, G g) { for (size_t i = 0; i < n; i += LE) GUARDA(y + i, g(CARGA(x + i))); }
 template <class G> AD void cada(E *y, const E *x, int n, G g) { for (int i = 0; i < n; i += LF) guardaF(y + i, g(cargaF(x + i))); }
 
-// Softmax hacia abajo de cada columna: s[filas][NR]. Deja cada columna sumando uno, multiplicada antes por "esc"
-AD void reparto(E *s, int filas, float esc) {
-    for (int c = 0; c < NR; c += LF) {
-        F m = todo(-1e30f); for (int t = 0; t < filas; t++) m = mayor(m, cargaF(s + (size_t)t * NR + c));
-        F suma = todo(0.f); const F e = todo(esc);
-        for (int t = 0; t < filas; t++) { E *q = s + (size_t)t * NR + c; F v = expo((cargaF(q) - m) * e); suma += v; guardaF(q, v); }
-        suma = 1.f / suma; for (int t = 0; t < filas; t++) { E *q = s + (size_t)t * NR + c; guardaF(q, cargaF(q) * suma); }
-    }
+#ifdef MEDIOS
+#include "medios.inl"
+#else
+AD VE geluV(VE x) { return (VE)gelu((F)x); }
+AD VE masblandoV(VE x) { return (VE)masblando((F)x); }
+// Softmax hacia abajo de cada columna: s[filas][COL]. Deja cada columna sumando uno, multiplicada antes por "esc"
+template <int COL> AD void reparto(E *s, int filas, float esc) {
+    const F e = todo(esc); F m[COL / LF], suma[COL / LF]; for (int c = 0; c < COL / LF; c++) { m[c] = todo(-1e30f); suma[c] = todo(0.f); }
+    for (int t = 0; t < filas; t++) for (int c = 0; c < COL / LF; c++) m[c] = mayor(m[c], cargaF(s + (size_t)t * COL + c * LF));
+    for (int t = 0; t < filas; t++) for (int c = 0; c < COL / LF; c++) { E *q = s + (size_t)t * COL + c * LF; const F v = expo((cargaF(q) - m[c]) * e); suma[c] += v; guardaF(q, v); }
+    for (int c = 0; c < COL / LF; c++) suma[c] = 1.f / suma[c];
+    for (int t = 0; t < filas; t++) for (int c = 0; c < COL / LF; c++) { E *q = s + (size_t)t * COL + c * LF; guardaF(q, cargaF(q) * suma[c]); }
+}
+#endif
+// salida = valores · reparto, de a tramos cortos para que todo quede en la memoria más rápida
+AD void junta(int filas, const E *v, size_t salto, const E *s, E *o, int tiras) {
+    for (int t = 0; t < filas; t += 96) for (int d = 0; d < tiras; d++) nucleo(std::min(96, filas - t), v + d * salto + (size_t)t * MR, s + (size_t)t * NR, o + (size_t)d * MR * NR, t > 0);
 }

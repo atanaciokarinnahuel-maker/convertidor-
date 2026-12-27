@@ -17,6 +17,7 @@
 #include <sys/stat.h>
 #include <thread>
 #include <unistd.h>
+#include <type_traits>
 #include <vector>
 
 // Un equipo de hilos que se reparte tareas numeradas: el que termina primero toma la siguiente, así los núcleos lentos no frenan

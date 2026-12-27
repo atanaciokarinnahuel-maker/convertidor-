@@ -59,7 +59,7 @@ struct Instrumentos : Red {
     static void normaliza(E *a, int c, const Suma &z, const float *wb) { const float m = z.media(), k = z.inv(1e-5); for (int i = 0; i < c; i++) { const float w = wb[2 * i] * k, b = wb[2 * i + 1] - m * w; for (int j = 0; j < NR; j += LF) { E *p = a + (size_t)i * NR + j; guardaF(p, cargaF(p) * w + b); } } }
     // y = a · sigmoide(b), con a y b las dos mitades de un mazo de 2c canales
     static void compuerta(const E *a, int c, float *y) { for (int i = 0; i < c * NR; i += LF) *(F *)(y + i) = cargaF(a + i) * sigmoide(cargaF(a + (size_t)c * NR + i)); }
-    static void geluE(E *a, size_t n) { for (size_t i = 0; i < n; i += LF) guardaF(a + i, gelu(cargaF(a + i))); }
+    static void geluE(E *a, size_t n) { cadaV(a, a, n, [](VE v) { return geluV(v); }); }
 
     // Junta los tres pasos de una convolución corta sobre el tiempo: columnas corridas d lugares a cada lado, con ceros en las puntas
     static void corrido(const float *x, int P, int p, int c, int d, E *y) { // x: [P][c][NR]
@@ -171,7 +171,7 @@ struct Instrumentos : Red {
         std::vector<Suma> su(P); const float esc = 1.f / sqrtf((float)DH);
         eq.reparte(P, [&](int p, int yo) { Taller &w = taller[yo]; w.a.pide((size_t)D * NR); w.b.pide((size_t)(D * 4 + MR) * NR); w.c.pide((size_t)(D + MR) * NR); w.s.pide((size_t)(TK + 2 * MR) * NR); float *a = x + (size_t)p * D * NR; E *q = qq + (size_t)p * D * NR;
             capa(a, c.n1, w.a); c.q.corre(w.a, q);
-            for (int h = 0; h < H; h++) { for (int t = 0; t < Tk; t += MR) nucleo(DH, kk + ((size_t)h * TK + t) * DH, q + (size_t)h * DH * NR, w.s.p + (size_t)t * NR); reparto(w.s, Tk, esc); for (int d = 0; d < GD; d++) nucleo(Tk, vv + ((size_t)h * GD + d) * TK * MR, w.s, w.a.p + (size_t)(h * DH + d * MR) * NR); }
+            for (int h = 0; h < H; h++) { for (int t = 0; t < Tk; t += MR) nucleo(DH, kk + ((size_t)h * TK + t) * DH, q + (size_t)h * DH * NR, w.s.p + (size_t)t * NR); reparto<NR>(w.s, Tk, esc); junta(Tk, vv + (size_t)h * GD * TK * MR, (size_t)TK * MR, w.s, w.a.p + (size_t)h * DH * NR, GD); }
             c.sal.corre(w.a, w.c); w.f.pide((size_t)D * NR); for (int i = 0; i < D; i++) for (int j = 0; j < NR; j += LF) *(F *)(w.f.p + (size_t)i * NR + j) = *(const F *)(a + (size_t)i * NR + j) + cargaF(w.c.p + (size_t)i * NR + j) * c.g1[i];
             capa(w.f, c.cruza ? c.n3 : c.n2, w.a); c.f1.corre(w.a, w.b); geluE(w.b, (size_t)c.f1.sal * NR); c.f2.corre(w.b, w.c);
             float *z = sale.p + (size_t)p * D * NR; for (int i = 0; i < D; i++) for (int j = 0; j < NR; j += LF) *(F *)(z + (size_t)i * NR + j) = *(const F *)(w.f.p + (size_t)i * NR + j) + cargaF(w.c.p + (size_t)i * NR + j) * c.g2[i];
