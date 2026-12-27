@@ -86,4 +86,4 @@ if [ $ABI = arm64-v8a ]; then
   corre estatico make ffmpeg LDEXEFLAGS="-static -L$RAIZ/hueco"; [ -f "$RAIZ/prueba/ffmpeg" ] || $STRIP ffmpeg -o "$RAIZ/prueba/ffmpeg"
   corre estatico2 separar -static -L"$RAIZ/hueco" -llog -o "$RAIZ/prueba/separar"
 fi
-ls -la "$RAIZ"/salida "$RAIZ"/prueba 2>/dev/null; paso fin
+ls -la "$RAIZ"/salida; paso fin
