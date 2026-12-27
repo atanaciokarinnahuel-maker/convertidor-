@@ -59,7 +59,7 @@ async function cargarC(f, r) {
   if (r.video && C && C.video) {
     const v = $('cmp-esc').querySelector(`[data-k="${f.k}"] video`); if (!v) return; r.v = v;
     await new Promise(ok => { let rehice = false; const t = setTimeout(ok, 9000); v.onloadeddata = () => { clearTimeout(t); if (C && !C.suena) v.currentTime = Math.min(C.t, C.L - .05); ok(); };
-      v.onerror = async () => { if (rehice || !C) { clearTimeout(t); return ok(); } rehice = true; const n = r.video.replace(/\.\w+$/, '_ver.mp4'), q = await consultar(paraVer(trabajo(r.video), trabajo(n))); if (!C || q.codigo) { clearTimeout(t); return ok(); } C.borrar.push(n); v.src = enWeb(n); };
+      v.onerror = async () => { if (!v.error) return; if (rehice || !C) { clearTimeout(t); return ok(); } rehice = true; const n = r.video.replace(/\.\w+$/, '_ver.mp4'), q = await consultar(paraVer(trabajo(r.video), trabajo(n))); if (!C || q.codigo) { clearTimeout(t); return ok(); } C.borrar.push(n); v.src = enWeb(n); };
       v.src = enWeb(r.video); });
   }
 }

@@ -225,7 +225,7 @@ function mostrarEn(v, f, t, alListo, alEsperar) {
   const cargar = async () => {
     if (!seVe(f) || f.noAnda) if (!f.vista && alEsperar) alEsperar();
     const u = await hacerVisible(f); if (!sigue()) return; if (!u) return alListo(null);
-    v.onerror = () => { if (sigue() && !f.noAnda) { f.noAnda = true; f.vista = null; cargar(); } };
+    v.onerror = () => { if (v.error && sigue() && !f.noAnda) { f.noAnda = true; f.vista = null; cargar(); } };
     v.onloadeddata = () => { if (!sigue()) return; if (f.datos.video && !v.videoWidth && !f.noAnda) { f.noAnda = true; f.vista = null; return cargar(); } alListo(u); };
     v.src = u; if (t) v.currentTime = t;
   };
