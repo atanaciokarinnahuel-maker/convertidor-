@@ -119,7 +119,7 @@ alTerminar.letra = async t => {
     cambiar(pr => pr.letra = { ...letraNueva(l, true), ...(pr.letra ? estiloDe(pr.letra) : {}) }); return hojaLeida(l.length);
   }
   const pal = res.map(([m, j]) => [m, palabrasDe(j)]);
-  if (t.alinear && E.pr.letra) { const w = pal.flatMap(([m, p]) => alProyecto(E.pr, m, p.map(x => ({ t: x.t, a: x.a, b: x.b })))).sort((a, b) => a.a - b.a); const n = acomodar(E.pr.letra.estrofas, w, durProyecto(E.pr)); if (!n) return sinLetra('No pude encontrar esa letra en la voz. Podés marcar los tiempos vos, mientras suena.', true); cambiar(pr => pr.letra.estrofas = n); ir('letra'); return cartel('Letra acomodada. Repasala mientras suena.'); }
+  if (t.alinear && E.pr.letra) { const w = pal.flatMap(([m, p]) => alProyecto(E.pr, m, p.map(x => ({ t: x.t, a: x.a, b: x.b })))).sort((a, b) => a.a - b.a); const n = acomodarLetra(E.pr.letra.estrofas, w, durProyecto(E.pr)); if (!n) return sinLetra('No pude encontrar esa letra en la voz. Podés marcar los tiempos vos, mientras suena.', true); cambiar(pr => pr.letra.estrofas = n); ir('letra'); return cartel('Letra acomodada. Repasala mientras suena.'); }
   const l = pal.flatMap(([m, p]) => alProyecto(E.pr, m, enEstrofas(p))).sort((a, b) => a.a - b.a); if (!l.length) return sinLetra('No escuché a nadie cantando. Si le sacaste la voz, usá la canción original.');
   cambiar(pr => pr.letra = { ...letraNueva(l), ...(pr.letra ? estiloDe(pr.letra) : {}) }); ir('letra'); cartel('Repasá las palabras: cantadas se entienden peor que habladas.');
 };
@@ -144,7 +144,7 @@ function enEstrofas(pal) {
   r.forEach((x, i) => { const s = r[i + 1]; if (s) x.b = s.a - x.b < 4 ? s.a : x.b + 1; }); return r;
 }
 const suelta = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
-function acomodar(est, pal, dur) { // busca cada palabra de la letra en lo que se escuchó, respetando el orden
+function acomodarLetra(est, pal, dur) { // busca cada palabra de la letra en lo que se escuchó, respetando el orden
   const L = est.flatMap((e, i) => suelta(e.t).map(w => ({ w, i }))), P = pal.flatMap(p => suelta(p.t).map(w => ({ w, a: p.a, b: p.b }))), n = L.length, m = P.length; if (!n || !m) return null;
   const pega = (a, b) => a === b ? 2 : a.length > 3 && b.length > 3 && (a.startsWith(b.slice(0, 4)) || a.endsWith(b.slice(-4))) ? 1.2 : a[0] === b[0] && Math.abs(a.length - b.length) < 2 && a.length > 2 ? .2 : -1, w = m + 1, S = new Float32Array((n + 1) * w), V = new Uint8Array((n + 1) * w);
   for (let i = 1; i <= n; i++) { S[i * w] = -.4 * i; V[i * w] = 1; } for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) { const d = S[(i - 1) * w + j - 1] + pega(L[i - 1].w, P[j - 1].w), u = S[(i - 1) * w + j] - .4, v = S[i * w + j - 1] - .25, x = Math.max(d, u, v); S[i * w + j] = x; V[i * w + j] = x === d ? 0 : x === u ? 1 : 2; }
