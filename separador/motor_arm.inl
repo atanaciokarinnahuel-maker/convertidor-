@@ -2,6 +2,7 @@
 #include "comun.hpp"
 #include <algorithm>
 #include <arm_neon.h>
+#include <asm/hwcap.h>
 #include <sys/auxv.h>
 namespace {
 #ifdef MEDIOS

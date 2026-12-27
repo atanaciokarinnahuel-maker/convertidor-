@@ -51,24 +51,27 @@ static std::vector<int> candidatos(int &total) {
 }
 
 struct Pasada {
-    Equipo &eq; Red *red; std::string nota; std::vector<int> prueba; size_t van = 0; double mejor = 1e9; int gana; double lleva = 0; int tramos = 0;
+    Equipo &eq; Red *red; std::string nota; std::vector<int> prueba; size_t van = 0; double mejor = 1e9; int gana; double lleva = 0; int tramos = 0; double punto = 0, tajada = 0, rapido = 1e9; // qué parte del avance le toca a la cuenta que está corriendo
     Pasada(Equipo &e, Red *r, const std::string &n, int fijo, const std::vector<int> &cand) : eq(e), red(r), nota(n) {
         int h = fijo; if (h < 1 && !nota.empty()) if (FILE *f = fopen(nota.c_str(), "r")) { if (fscanf(f, "%d", &h) != 1) h = 0; fclose(f); }
         if (h < 1 || h > eq.n) { prueba = cand; h = prueba[0]; if (prueba.size() < 2) prueba.clear(); } gana = h; eq.usar(h);
+        red->dice = [this](double p) { avisa(p); };
     }
+    void avisa(double p) const { printf("avance=%.4f\n", punto + tajada * p); fflush(stdout); }
     void corre(const float *const x[2], float *const *y) {
-        const double t = reloj(); red->correr(x, y, eq); const double s = reloj() - t; lleva += s; tramos++; fprintf(stderr, "tramo: %.2f s con %d hilos\n", s, eq.usando());
+        const double t = reloj(); red->correr(x, y, eq); const double s = reloj() - t; lleva += s; tramos++; avisa(1); punto += tajada; rapido = std::min(rapido, s); fprintf(stderr, "tramo: %.2f s con %d hilos\n", s, eq.usando());
         if (prueba.empty()) return; // la primera vez se cronometra cada cantidad de hilos y se queda con la más veloz
         if (s < mejor) { mejor = s; gana = eq.usando(); }
         if (++van < prueba.size()) eq.usar(prueba[van]); else { prueba.clear(); eq.usar(gana); if (!nota.empty()) if (FILE *f = fopen(nota.c_str(), "w")) { fprintf(f, "%d\n", gana); fclose(f); } }
     }
     // Recorre la canción con tramos que se pisan y entrega lo que ya quedó firme: da(desde, cuántos, pistas[2 * red->pistas])
-    void recorre(Entrada &en, double pisa, double a, double b, bool espejo, const std::function<void(int64_t, int, float *const *)> &da) {
+    void recorre(const char *quien, Entrada &en, double pisa, double a, double b, bool espejo, const std::function<void(int64_t, int, float *const *)> &da) {
         const int N = red->N, S = red->pistas * 2, borde = (int)(N * pisa), paso = N - borde; const int64_t T = en.total, ini0 = -(int64_t)borde / 2, cuantos = std::max<int64_t>(1, (T - ini0 - borde / 2 + paso - 1) / paso);
         std::vector<float> l(N), r(N), pesos(N, 0.f), ven(N, 1.f); std::vector<std::vector<float>> s(S, std::vector<float>(N, 0.f)), t(S, std::vector<float>(N)); std::vector<float *> q(S), d(S); for (int i = 0; i < S; i++) q[i] = t[i].data();
         for (int i = 0; i < borde; i++) { const float v = .5f - .5f * cosf((float)M_PI * (i + .5f) / borde); ven[i] = ven[N - 1 - i] = v; if (borde * 2 > N) break; } if (borde * 2 == N) for (int i = 0; i < borde; i++) ven[i] = ven[N - 1 - i] = .5f - .5f * cosf((float)M_PI * (i + .5f) / borde);
         for (int64_t k = 0; k < cuantos; k++) {
             const int64_t ini = ini0 + k * paso; en.lee(ini, N, l.data(), r.data()); float pico = 0; for (int i = 0; i < N; i++) pico = std::max(pico, std::max(fabsf(l[i]), fabsf(r[i])));
+            tajada = (b - a) / cuantos / (espejo ? 2 : 1); punto = a + (b - a) * k / cuantos;
             if (pico > 2e-5f) {
                 const float *x[2] = {l.data(), r.data()}; corre(x, q.data()); for (int c = 0; c < S; c++) for (int i = 0; i < N; i++) s[c][i] += t[c][i] * ven[i] * (espejo ? .5f : 1.f);
                 if (espejo) { for (int i = 0; i < N; i++) { const float z = -l[i]; l[i] = -r[i]; r[i] = z; } corre(x, q.data()); for (int c = 0; c < S; c++) for (int i = 0; i < N; i++) s[c][i] -= t[c ^ 1][i] * ven[i] * .5f; } // canales cruzados y al revés: promedia los errores
@@ -77,9 +80,9 @@ struct Pasada {
             const int listo = k + 1 == cuantos ? N : paso; const int64_t desde = std::max<int64_t>(0, ini), hasta = std::min(T, ini + listo); const int o = (int)(desde - ini), n = (int)(hasta - desde);
             if (n > 0) { for (int c = 0; c < S; c++) { d[c] = s[c].data() + o; for (int i = 0; i < n; i++) d[c][i] /= std::max(pesos[o + i], 1e-6f); } da(desde, n, d.data()); }
             for (int c = 0; c < S; c++) { memmove(s[c].data(), s[c].data() + listo, (size_t)(N - listo) * 4); std::fill(s[c].begin() + N - listo, s[c].end(), 0.f); } memmove(pesos.data(), pesos.data() + listo, (size_t)(N - listo) * 4); std::fill(pesos.begin() + N - listo, pesos.end(), 0.f);
-            printf("avance=%.4f\n", a + (b - a) * (k + 1) / cuantos); fflush(stdout);
+            punto = a + (b - a) * (k + 1) / cuantos; avisa(0);
         }
-        fprintf(stderr, "total: %.1f s en %d cuentas\n", lleva, tramos);
+        if (tramos) fprintf(stderr, "ritmo %s: %.2f s; total %.1f s en %d cuentas con %d hilos\n", quien, rapido, lleva, tramos, eq.usando());
     }
 };
 
@@ -93,13 +96,13 @@ int main(int n, char **v) {
     {
         Pesos w; if (!w.abrir(v[5])) corta(5, "Los datos para reconocer voces: ", w.falla.c_str()); std::unique_ptr<Red> red(j->voces(w, eq)); Pasada p(eq, red.get(), nota.empty() ? nota : nota + ".voz", fijo, cand); Entrada en(v[1]);
         Salida voz(dir + "voz.wav", true), pista(todo ? medio : dir + "pista.wav", !todo); std::vector<float> l(red->N), r(red->N);
-        p.recorre(en, pisa, 0, todo ? .8 : 1, maxima, [&](int64_t desde, int c, float *const *s) { en.lee(desde, c, l.data(), r.data()); voz.pone(s[0], s[1], c); for (int i = 0; i < c; i++) { l[i] -= s[0][i]; r[i] -= s[1][i]; } pista.pone(l.data(), r.data(), c); });
+        p.recorre("voz", en, pisa, 0, todo ? .85 : 1, maxima, [&](int64_t desde, int c, float *const *s) { en.lee(desde, c, l.data(), r.data()); voz.pone(s[0], s[1], c); for (int i = 0; i < c; i++) { l[i] -= s[0][i]; r[i] -= s[1][i]; } pista.pone(l.data(), r.data(), c); });
     }
     if (todo) {
         printf("etapa=instrumentos\n"); Pesos w; if (!w.abrir(v[6])) corta(5, "Los datos para reconocer instrumentos: ", w.falla.c_str());
         std::unique_ptr<Red> red(j->instrumentos(w, eq)); Pasada p(eq, red.get(), nota.empty() ? nota : nota + ".ins", fijo, cand); Entrada en(medio.c_str());
         const char *nom[6] = {"bateria", "bajo", "otros", nullptr, "guitarra", "piano"}; std::unique_ptr<Salida> sal[6]; for (int i = 0; i < 6; i++) if (nom[i]) sal[i].reset(new Salida(dir + nom[i] + ".wav", true)); std::vector<float> l(red->N), r(red->N);
-        p.recorre(en, maxima ? .5 : .15, .8, 1, false, [&](int64_t desde, int c, float *const *s) {
+        p.recorre("instrumentos", en, maxima ? .5 : .15, .85, 1, false, [&](int64_t desde, int c, float *const *s) {
             en.lee(desde, c, l.data(), r.data()); for (int k : {0, 1, 4, 5}) { sal[k]->pone(s[2 * k], s[2 * k + 1], c); for (int i = 0; i < c; i++) { l[i] -= s[2 * k][i]; r[i] -= s[2 * k + 1][i]; } }
             sal[2]->pone(l.data(), r.data(), c); }); // "otros" es todo lo que no se llevó nadie
     }

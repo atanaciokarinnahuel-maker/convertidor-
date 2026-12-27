@@ -122,6 +122,7 @@ struct Fourier {
 // Lo que cada juego de instrucciones ofrece por dentro. Una red toma N muestras por canal y devuelve pistas del mismo largo
 struct Red {
     int N = 0, pistas = 1;                                    // muestras por tramo y cantidad de pistas que saca
+    std::function<void(double)> dice;                         // avisa cuánto lleva hecho del tramo, de 0 a 1
     virtual ~Red() {}
     virtual void correr(const float *const x[2], float *const *y, Equipo &q) = 0; // y[pista * 2 + canal], N muestras cada uno; escribe encima
 };

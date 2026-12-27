@@ -412,9 +412,9 @@ public final class Puente {
         return propio(nombre).renameTo(d) ? d.getAbsolutePath() : "";
     }
 
-    @JavascriptInterface public String mezAbrir(String id) {
+    @JavascriptInterface public String mezAbrir(String id, String pistas) {
         mezCerrar();
-        try { mezcla = new Mezclador(separacion(id)); return "" + mezcla.milisegundos(); }
+        try { mezcla = new Mezclador(separacion(id), pistas.split(",")); return "" + mezcla.milisegundos(); }
         catch (Throwable x) { error("mezcla", x); return ""; }
     }
     @JavascriptInterface public void mezTocar() { Mezclador m = mezcla; if (m != null) { foco(); m.tocar(); } }
@@ -432,13 +432,13 @@ public final class Puente {
 
     // ---- Modelo y versiones nuevas ----
 
-    @JavascriptInterface public String modelo(String bytes) {
-        File f = app.modelo();
+    @JavascriptInterface public String modelo(String nombre, String bytes) {
+        File f = app.modelo(nombre);
         return f.exists() && ("" + f.length()).equals(bytes) ? f.getAbsolutePath() : "";
     }
 
     @JavascriptInterface public void bajar(String ficha, String direccion, String sha, String que) {
-        Red r = new Red(ficha, direccion, sha, que.equals("modelo") ? app.modelo() : propio("version_nueva.apk"));
+        Red r = new Red(ficha, direccion, sha, que.equals("app") ? propio("version_nueva.apk") : app.modelo(que));
         synchronized (descargas) { descargas.put(ficha, r); }
         r.start();
     }

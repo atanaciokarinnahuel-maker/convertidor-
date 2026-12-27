@@ -23,7 +23,7 @@ function preguntarQue() {
   if (llegados.every(f => f.error)) { cartel(llegados[0].error); llegados = []; return; }
   const l = llegados.filter(f => !f.error), uno = l.length === 1; if (vista === 'editor' || vista === 'mezcla' || vista === 'fin') ir('inicio');
   if (vista === 'armar') { llegados = []; return l.forEach(f => { f.destino = llegaConvertir; llegaConvertir(f, 'nuevo'); if (f.datos || f.error) llegaConvertir(f, 'listo'); }); }
-  const op4 = [['convertir', 'Convertir', 'A otro formato o más liviano.'], ...(uno ? [['separar', 'Separar instrumentos', 'Quitar la voz, la batería, la guitarra.']] : []), ['editar', uno ? 'Editar' : 'Unir y editar', 'Cortar, girar, texto, música.'], ['musical', 'Video musical', 'Un audio con imagen y ondas.']];
+  const op4 = [['convertir', 'Convertir', 'A otro formato o más liviano.'], ...(uno ? [['separar', 'Quitar la voz o separar', 'Una pista para cantar, o cada instrumento.']] : []), ['editar', uno ? 'Editar' : 'Unir y editar', 'Cortar, girar, texto, música.'], ['musical', 'Video musical', 'Un audio con imagen y ondas.']];
   abrirHoja(`<h2>${uno ? esc(l[0].nombre) : l.length + ' archivos'}</h2><div style="margin-top:8px">${op4.map(([k, t, n]) => `<button class="op" data-q="${k}"><span><b>${t}</b><span class="nota">${n}</span></span>${svg('<path d="M9 5l7 7-7 7"/>')}</button>`).join('')}</div>`, b => {
     const q = b.dataset.q; if (!q) return; cerrarHoja(); llegados = []; let lote = [];
     if (q === 'convertir' || q === 'musical') { archivos.forEach(soltar); archivos = []; modo = q; if (q === 'musical') op.clase = 'video'; }
@@ -57,7 +57,7 @@ function hojaAjustes() {
     <button class="op" data-ver><span><b>Buscar una versión nueva</b><span class="nota">Tenés la ${esc(arranque.version || '')}</span></span>${svg('<path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/>')}</button>
     <button class="op" data-lic><span><b>Con qué está hecha</b><span class="nota">Programas libres y sus licencias.</span></span>${svg('<path d="M9 5l7 7-7 7"/>')}</button>`, b => {
     if (b.id === 'aj-chip') { guardar('acelerar', !acelerar()); b.setAttribute('aria-checked', acelerar()); toque(); } else if (b.dataset.t) { ponerTema(b.dataset.t); op.paleta = b.dataset.t; hojaAjustes(); $('hoja-c').style.animation = 'none'; } else if ('ver' in b.dataset) { cerrarHoja(); buscarVersion(true); }
-    else if ('lic' in b.dataset) abrirHoja(`<h2>Con qué está hecha</h2><p class="nota" style="margin-top:10px">FFmpeg con x264, x265 y Rubber Band (GPL 2 o posterior), LAME, Opus, Vorbis, VP9, dav1d y zimg. MNN, de Alibaba (Apache 2.0). El modelo que separa instrumentos es HT-Demucs, de Meta (MIT). Letra Red Hat (OFL).</p><p class="nota" style="margin-top:10px">El código completo de esta app está en github.com/${REPO}</p><button class="grande" style="margin-top:16px" data-x>Cerrar</button>`, () => cerrarHoja());
+    else if ('lic' in b.dataset) abrirHoja(`<h2>Con qué está hecha</h2><p class="nota" style="margin-top:10px">FFmpeg con x264, x265 y Rubber Band (GPL 2 o posterior), LAME, Opus, Vorbis, VP9, dav1d y zimg. El separador es un programa propio. Lo que sabe de voces lo aprendió @VOCES@. Lo que sabe de instrumentos viene de HT-Demucs, de Meta (MIT). Letra Red Hat (OFL).</p><p class="nota" style="margin-top:10px">El código completo de esta app está en github.com/${REPO}</p><button class="grande" style="margin-top:16px" data-x>Cerrar</button>`, () => cerrarHoja());
   });
 }
 

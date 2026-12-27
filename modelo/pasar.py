@@ -22,11 +22,13 @@ if __name__ == '__main__':
     for i in range(m['depth']):
         for j in (0, 1):
             q = f'layers.{i}.{j}.layers.0.'; p = f'c{2*i+j}.'
-            T[p + 'ga'] = s[q + '0.norm.gamma']; T[p + 'gf'] = s[q + '1.net.0.gamma']
+            T[p + 'ga'] = s[q + '0.norm.gamma']; T[p + 'gf'] = s[q + '1.net.0.gamma']; fin = f'layers.{i}.{j}.norm.gamma'
+            if fin in s: T[p + 'gn'] = s[fin]
             if polar: T[p + 'sesgo'] = s[q + '0.pope_embed.bias']
             for a, z in (('qkv', '0.to_qkv.weight'), ('pu', '0.to_gates.weight'), ('pub', '0.to_gates.bias'), ('sal', '0.to_out.0.weight'), ('f1', '1.net.1.weight'), ('f1b', '1.net.1.bias'), ('f2', '1.net.4.weight'), ('f2b', '1.net.4.bias')): T[p + a] = s[q + z].astype(h)
     for f in range(fr):
         p = f'f{f}.'; T[p + 'g'] = s[f'band_split.to_features.{f}.0.gamma']; T[p + 'e'] = s[f'band_split.to_features.{f}.1.weight'].astype(h); T[p + 'eb'] = s[f'band_split.to_features.{f}.1.bias'].astype(h)
         for st in range(m.get('num_stems', 1)):
-            for a, z in (('a', 0), ('b', 2)): T[f'{p}m{st}{a}'] = s[f'mask_estimators.{st}.to_freqs.{f}.0.{z}.weight'].astype(h); T[f'{p}m{st}{a}b'] = s[f'mask_estimators.{st}.to_freqs.{f}.0.{z}.bias'].astype(h)
+            q = f'mask_estimators.{st}.to_freqs.{f}.0.'; zs = sorted({int(k[len(q):].split('.')[0]) for k in s if k.startswith(q)})
+            for a, z in zip('ab' if len(zs) == 2 else 'ahb', zs): T[f'{p}m{st}{a}'] = s[f'mask_estimators.{st}.to_freqs.{f}.0.{z}.weight'].astype(h); T[f'{p}m{st}{a}b'] = s[f'mask_estimators.{st}.to_freqs.{f}.0.{z}.bias'].astype(h)
     escribir(sys.argv[3], T); print(len(T), 'tablas;', fr, 'franjas;', T['cuadros'][0], 'cuadros')

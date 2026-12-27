@@ -2,8 +2,8 @@
 // a lo largo del tiempo y a lo ancho de las franjas. Al final dice, para cada frecuencia y momento, cuánto es voz.
 struct Voces : Red {
     int FR, D, H, DH, DQ, capas, nfft, salto, T, P, bins, J; bool polar; // DQ: largo de consultas y claves ya giradas
-    struct Capa { Bloque<float> ga, gf, sesgo; Lineal qkv, puerta, sal, f1, f2; };
-    std::vector<Capa> capa; std::vector<std::vector<int>> franja; std::vector<Lineal> entra, m1, m2; std::vector<Bloque<float>> gent;
+    struct Capa { Bloque<float> ga, gf, gn, sesgo; Lineal qkv, puerta, sal, f1, f2; };
+    std::vector<Capa> capa; std::vector<std::vector<int>> franja; std::vector<Lineal> entra, m1, mh, m2; std::vector<Bloque<float>> gent;
     Bloque<float> gfin, x, esp, giros; std::vector<float> veces, frec; Bloque<E> girosT; Bloque<C> cua; Fourier F4;
     struct Taller { Bloque<E> nx, qkv, q, k, v, tk, gt, s, o, y, h, am; Bloque<float> masc, en; double r[8] = {0}; }; std::vector<Taller> taller;
 
@@ -11,7 +11,7 @@ struct Voces : Red {
         FR = w.entero("franjas"); D = w.entero("ancho"); H = w.entero("cabezas"); DH = w.entero("cabeza"); capas = 2 * w.entero("capas"); nfft = w.entero("fft"); salto = w.entero("salto");
         polar = w.entero("polar"); T = w.entero("cuadros"); pistas = w.entero("pistas"); if (const char *c = getenv("CUADROS")) T = atoi(c);
         P = (T + NR - 1) / NR; N = (T - 1) * salto; bins = nfft / 2 + 1; DQ = polar ? 2 * DH : DH;
-        capa.resize(capas); franja.resize(FR); entra.resize(FR); gent.resize(FR); m1.resize(FR * pistas); m2.resize(FR * pistas); veces.assign(bins, 0);
+        capa.resize(capas); franja.resize(FR); entra.resize(FR); gent.resize(FR); m1.resize(FR * pistas); mh.resize(FR * pistas); m2.resize(FR * pistas); veces.assign(bins, 0);
         const Tabla &ix = w["indices"], &cu = w["porfranja"];
         for (int f = 0, o = 0; f < FR; f++) for (int i = 0; i < cu.e(f); i++) { franja[f].push_back(ix.e(o++)); veces[franja[f].back()] += 1; }
         auto vec = [](const Tabla &t, Bloque<float> &b) { b.pide(t.n()); for (size_t i = 0; i < t.n(); i++) b[i] = t.v(i); };
@@ -20,12 +20,12 @@ struct Voces : Red {
         eq.reparte(capas + FR, [&](int i, int) {
             if (i < capas) {
                 Capa &c = capa[i]; const std::string p = "c" + std::to_string(i) + ".";
-                vec(w[p + "ga"], c.ga); vec(w[p + "gf"], c.gf);
+                vec(w[p + "ga"], c.ga); vec(w[p + "gf"], c.gf); if (w.tiene(p + "gn")) vec(w[p + "gn"], c.gn);
                 if (polar) { c.sesgo.pide(H * DH * 2); const Tabla &b = w[p + "sesgo"]; for (int j = 0; j < H * DH; j++) { float v = std::min(0.f, std::max((float)(-2 * M_PI), b.v(j))); c.sesgo[2 * j] = cosf(v); c.sesgo[2 * j + 1] = sinf(v); } }
                 c.qkv.carga(w[p + "qkv"], nullptr); c.puerta.carga(w[p + "pu"], &w[p + "pub"]); c.sal.carga(w[p + "sal"], nullptr); c.f1.carga(w[p + "f1"], &w[p + "f1b"]); c.f2.carga(w[p + "f2"], &w[p + "f2b"]);
             } else {
                 const int f = i - capas; const std::string p = "f" + std::to_string(f) + "."; vec(w[p + "g"], gent[f]); entra[f].carga(w[p + "e"], &w[p + "eb"]);
-                for (int s = 0; s < pistas; s++) { const std::string r = p + "m" + std::to_string(s); m1[s * FR + f].carga(w[r + "a"], &w[r + "ab"]); m2[s * FR + f].carga(w[r + "b"], &w[r + "bb"]); }
+                for (int s = 0; s < pistas; s++) { const std::string r = p + "m" + std::to_string(s); m1[s * FR + f].carga(w[r + "a"], &w[r + "ab"]); if (w.tiene(r + "h")) mh[s * FR + f].carga(w[r + "h"], &w[r + "hb"]); m2[s * FR + f].carga(w[r + "b"], &w[r + "bb"]); }
             }
         });
         x.pide((size_t)FR * P * D * NR); esp.pide((size_t)bins * 4 * P * NR); cua.pide((size_t)T * nfft); taller.resize(eq.n);
@@ -67,6 +67,8 @@ struct Voces : Red {
         for (int h = 0; h < H; h++) for (int d = 0; d < DH; d++) for (int i = 0; i < NR; i += LF) { E *r = o + (size_t)(h * DH + d) * NR + i; guardaF(r, cargaF(r) * cargaF(gt + h * NR + i)); }
         c.sal.corre(o, w.y); suma(a, w.y, D);
         norma(a, c.gf, D, w.nx); c.f1.corre(w.nx, w.h); cadaV(w.h.p, w.h.p, (size_t)c.f1.sal * NR, [](VE v) { return geluV(v); }); c.f2.corre(w.h, w.y); suma(a, w.y, D);
+        if (c.gn.n) for (int i = 0; i < NR; i += LF) { // algunos modelos emparejan también la salida de cada capa
+            F s = todo(0.f); for (int d = 0; d < D; d++) { const F v = *(const F *)(a + (size_t)d * NR + i); s += v * v; } const F k = __builtin_sqrtf((float)D) / mayor(raiz(s), todo(1e-12f)); for (int d = 0; d < D; d++) *(F *)(a + (size_t)d * NR + i) *= k * c.gn[d]; }
     }
 
     static double reloj() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
@@ -143,16 +145,16 @@ struct Voces : Red {
         });
         for (int i = 0; i < capas; i += 2) {
             eq.reparte(FR, [&](int f, int yo) { tiempo(capa[i], f, taller[yo]); });
-            eq.reparte(P, [&](int p, int yo) { ancho(capa[i + 1], p, taller[yo]); });
+            eq.reparte(P, [&](int p, int yo) { ancho(capa[i + 1], p, taller[yo]); }); if (dice) dice((i + 2.) / (capas + 1));
         }
         if (getenv("PERFIL")) { double r[6] = {0}; for (auto &t : taller) for (int i = 0; i < 6; i++) { r[i] += t.r[i]; t.r[i] = 0; } printf("tiempo: prepara %.2f atiende %.2f denso %.2f | ancho: prepara %.2f atiende %.2f denso %.2f\n", r[0], r[1], r[2], r[3], r[4], r[5]); }
         for (int st = 0; st < pistas; st++) {
             eq.reparte(P, [&](int p, int yo) { // salida: qué parte de cada frecuencia es la voz
                 Taller &w = taller[yo]; w.masc.pide((size_t)bins * 4 * NR); memset(w.masc.p, 0, (size_t)bins * 4 * NR * 4);
                 for (int f = 0; f < FR; f++) {
-                    const Lineal &A = m1[st * FR + f], &B = m2[st * FR + f]; const int n = (int)franja[f].size() * 4; const float *a = x.p + ((size_t)f * P + p) * D * NR; w.h.pide((size_t)A.alto() * NR); w.qkv.pide((size_t)B.alto() * NR);
+                    const Lineal &A = m1[st * FR + f], &M = mh[st * FR + f], &B = m2[st * FR + f]; const int n = (int)franja[f].size() * 4; const float *a = x.p + ((size_t)f * P + p) * D * NR; w.h.pide((size_t)A.alto() * NR); w.qkv.pide((size_t)B.alto() * NR);
                     if (gfin.n) norma(a, gfin, D, w.nx); else for (int i = 0; i < D * NR; i += LF) guardaF(w.nx.p + i, *(const F *)(a + i));
-                    A.corre(w.nx, w.h); cada(w.h.p, w.h.p, A.sal * NR, [](F v) { return tangente(v); }); B.corre(w.h, w.qkv);
+                    A.corre(w.nx, w.h); cada(w.h.p, w.h.p, A.sal * NR, [](F v) { return tangente(v); }); const E *in = w.h; if (M.sal) { w.am.pide((size_t)M.alto() * NR); M.corre(w.h, w.am); cada(w.am.p, w.am.p, M.sal * NR, [](F v) { return tangente(v); }); in = w.am; } B.corre(in, w.qkv);
                     for (int i = 0; i < n; i++) { float *z = w.masc.p + ((size_t)franja[f][i / 4] * 4 + i % 4) * NR; const E *u = w.qkv.p + (size_t)i * NR, *v = u + (size_t)n * NR; for (int j = 0; j < NR; j += LF) *(F *)(z + j) += cargaF(u + j) * sigmoide(cargaF(v + j)); }
                 }
                 for (int j = 0; j < NR && p * NR + j < T; j++) {

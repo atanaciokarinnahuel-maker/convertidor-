@@ -33,7 +33,7 @@ public final class App extends Application {
         });
         for (UriPermission u : getContentResolver().getPersistedUriPermissions())
             try { getContentResolver().releasePersistableUriPermission(u.getUri(), Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception x) { }
-        new File(carpeta("modelo"), "separador-6.onnx").delete(); // el separador de la versión 2.0
+        for (String v : new String[]{"separador-6.onnx", "separador.mnn"}) new File(carpeta("modelo"), v).delete(); // los separadores de versiones anteriores
         // Restos de una sesión anterior
         File[] viejos = trabajo().listFiles();
         if (viejos != null) for (File f : viejos) f.delete();
@@ -51,7 +51,11 @@ public final class App extends Application {
     /** Canciones ya separadas: quedan guardadas para no repetir la espera. */
     File separaciones() { return carpeta("separaciones"); }
 
-    File modelo() { return new File(carpeta("modelo"), "separador.mnn"); }
+    /** Lo que el separador aprendió: un archivo para voces y otro para instrumentos. */
+    File modelo(String nombre) {
+        if (!nombre.matches("[a-z0-9-]{1,30}\\.sep")) throw new IllegalArgumentException(nombre);
+        return new File(carpeta("modelo"), nombre);
+    }
 
     /** Un archivo del teléfono que se usa donde está, sin copiarlo. */
     static final class Original {

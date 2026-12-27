@@ -5,6 +5,7 @@ nom, prog, voces, cal, cuales = sys.argv[1:6]; tot = []; os.makedirs('salidas/' 
 for d in sorted(glob.glob('himnos/*')):
     c = os.path.basename(d)
     if cuales == 'pocos' and not c.endswith(('coro-piano', 'coro-arpegio')): continue
+    if len(cuales) == 2 and not (c.startswith(cuales) and c.endswith(('coro-piano', 'coro-arpegio', 'coro-organo'))): continue
     x, v, m = (sf.read(f'{d}/{n}.wav', dtype='float32')[0] for n in ('mezcla', 'voz', 'pista')); x.tofile('/tmp/e.f32'); os.makedirs('/tmp/s', exist_ok=True); t = time.time()
     r = subprocess.run([prog, '/tmp/e.f32', '/tmp/s', 'voz', cal, voces, '-', '/tmp/notas'], capture_output=True, text=True); t = time.time() - t
     if r.returncode: print(r.stderr[-500:]); sys.exit(1)
