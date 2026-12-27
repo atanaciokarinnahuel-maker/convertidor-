@@ -7,10 +7,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          lscpu | grep -E 'Model name|Flags' | cut -c1-400
           curl -sSfL https://download.pytorch.org/torchaudio/tutorial-assets/hdemucs_mix.wav -o tema.wav
           curl -sSfL https://github.com/${{ github.repository }}/releases/download/modelo-1/separador-6.onnx -o separador-6.onnx
-          python3 -m venv v && . v/bin/activate && pip install -q MNN onnxruntime numpy
-          mnnconvert -f ONNX --modelFile separador-6.onnx --MNNModel sep.mnn --bizCode s --fp16 | tail -1
-          mnnconvert -f ONNX --modelFile separador-6.onnx --MNNModel sep32.mnn --bizCode s | tail -1; ls -la *.mnn
+          python3 -m venv v && . v/bin/activate && pip install -q MNN onnxruntime numpy onnx onnxslim
+          python modelo/aligerar.py separador-6.onnx ligero.onnx
+          c() { mnnconvert -f ONNX --modelFile ligero.onnx --bizCode s --MNNModel "$@" | tail -1; }
+          c l16.mnn --fp16; c l8.mnn --weightQuantBits 8; c l8b.mnn --weightQuantBits 8 --weightQuantBlock 32 --weightQuantAsymmetric 1; c l4b.mnn --weightQuantBits 4 --weightQuantBlock 32 --weightQuantAsymmetric 1; ls -la *.mnn
           python banco/medir.py
