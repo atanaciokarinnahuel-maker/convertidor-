@@ -1,7 +1,7 @@
 # Compara modelos de separación con himnos armados a partir de pistas verdaderas. Solo mide; no publica nada.
 name: Comparar oídos
 on:
-  push: { branches: [oidos] }
+  push: { branches: [oidos], paths: ['oidos/**', '.github/workflows/oidos.yml'] }
 jobs:
   himnos:
     runs-on: ubuntu-24.04
