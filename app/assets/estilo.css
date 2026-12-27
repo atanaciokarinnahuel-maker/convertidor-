@@ -194,6 +194,7 @@ article.obra b{padding-inline-end:36px}
 #le-mando .tocar{width:56px;height:56px;flex:none}
 #le-mando .num{flex:1;font-size:19px}
 #le-mando .grande{width:auto;min-height:54px;padding:0 30px}
+#letra:has(textarea:focus) #le-mando{display:none}
 #le-marca{text-align:center}
 #le-ya{min-height:92px;margin:10px 0;font-size:20px;line-height:1.2;background:var(--a1)}
 #le-deja{width:100%}

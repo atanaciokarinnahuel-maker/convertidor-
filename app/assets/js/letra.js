@@ -84,13 +84,12 @@ function leerDelVideo() {
 // La voz ya separada se escucha mucho mejor que la canción entera
 const vozSola = m => m.sep && separadas().find(s => s.id === m.sep) ? `${arranque.separaciones}/${m.sep}/voz.wav` : '';
 const OIDO = { archivo: 'oido.bin', url: `https://github.com/${REPO}/releases/download/modelo-4/oido.bin`, sha: '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2', bytes: 574041195 };
-const PISTA = 'Himno cristiano: Jesús, Señor, Dios, gloria, aleluya, Salvador, cruz, gracia.';
 // Con la voz separada de la música se equivoca mucho menos: si todavía no está separada, se separa antes
 const separaAntes = m => m.datos.audio && !vozSola(m) && !(arranque.memoria && arranque.memoria < 3.2e9);
 function escucharVoz(alinear) {
   const ms = [...new Set(E.pr.partes.map(p => p.m))].map(i => E.medios[i]), sepas = [];
   conOido(ms.some(separaAntes), () => trabajoLetra('oye', 'Escuchando la letra de', (m, n) => {
-    if (!m.datos.audio) return null; const raw = n.replace('.json', '.raw'), oye = v => [{ prog: 'ffmpeg', peso: 2, args: ['-i', v, '-map', '0:a:0', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', '-f', 's16le', trabajo(raw)] }, { prog: 'escuchar', peso: 50, args: [A.modelo(OIDO.archivo, '' + OIDO.bytes), trabajo(raw), trabajo(n), PISTA] }];
+    if (!m.datos.audio) return null; const raw = n.replace('.json', '.raw'), oye = v => [{ prog: 'ffmpeg', peso: 2, args: ['-i', v, '-map', '0:a:0', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', '-f', 's16le', trabajo(raw)] }, { prog: 'escuchar', peso: 50, args: [A.modelo(OIDO.archivo, '' + OIDO.bytes), trabajo(raw), trabajo(n)] }];
     if (!separaAntes(m)) return oye(vozSola(m) || m.ruta);
     const id = 's' + Date.now() + sepas.length, dir = A.nuevaSeparacion(id), f32 = n.replace('.json', '.f32'); sepas.push(id);
     return [{ prog: 'ffmpeg', peso: 2, args: ['-i', m.ruta, '-map', '0:a:0', '-ac', '2', '-ar', '44100', '-f', 'f32le', trabajo(f32)] }, { prog: 'separar', peso: 60, args: argsSeparar(trabajo(f32), dir, 'voz') }, ...oye(dir + '/voz.wav')];
@@ -223,3 +222,4 @@ $('le-tocar').onclick = () => { if (E.suena) parar(); else tocar(); }; $('le-mar
 $('le-listo').onclick = () => atras();
 volverDe.letra = () => { marcando = -1; if (E && E.pr.letra) { E.pr.letra.estrofas = E.pr.letra.estrofas.filter(e => e.t.trim()).sort((a, b) => a.a - b.a); if (!E.pr.letra.estrofas.length) E.pr.letra = null; } ir('editor'); if (E && E.pr.letra && E.base === 'audio' && !E.pr.fondo) { abrirPanel('fondo'); cartel('Elegí un fondo y se arma el video'); } };
 alEntrar.letra = () => { abierta = -1; marcando = -1; cantada = -2; verMarca(); verEstrofas(); }; alSalir.letra = v => { parar(); if (v !== 'editor') soltarVideos(); document.activeElement && document.activeElement.blur(); };
+addEventListener('resize', () => { const t = document.activeElement; if (vista === 'letra' && t && t.tagName === 'TEXTAREA') setTimeout(() => t.scrollIntoView({ block: 'center' }), 60); }); // al salir el teclado, la estrofa que se corrige queda a la vista
