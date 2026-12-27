@@ -28,7 +28,10 @@ function acomodar() { // en "todas juntas" cada una va en su cuadro; si no, toda
   } else { const k = Math.min(W / w, alto / h); e.style.width = w * k + 'px'; e.style.height = h * k + 'px'; }
 }
 function verSelC() {
-  const s = C.mira || C.sel; $('cmp-esc').querySelectorAll('.cel').forEach(c => { const mia = c.dataset.k === s || (!C.junto && s === 'src' && C.sinImagenSrc && c.dataset.k === C.fuentes[1].k); c.classList.toggle('ve', mia); c.classList.toggle('sel', c.dataset.k === C.sel); });
+  const s = C.mira || C.sel, cs = [...$('cmp-esc').querySelectorAll('.cel')], k = s === 'src' && C.sinImagenSrc ? C.fuentes[1].k : s, obj = cs.find(c => c.dataset.k === k), v = C.listas[k] && C.listas[k].v, c0 = C;
+  cs.forEach(c => c.classList.toggle('sel', c.dataset.k === C.sel)); const ya = () => cs.forEach(c => c.classList.toggle('ve', c === obj)); C.pide = k;
+  if (!v || !C.suena || C.junto || !v.paused) ya(); // si estaba quieto, primero se pone en su lugar y recién ahí reemplaza al anterior
+  else { v.onseeked = () => { v.onseeked = null; if (C !== c0 || C.pide !== k) return; v.play().catch(() => { }); ya(); }; v.currentTime = (tC() + .09) % C.L; }
   $('cmp-ops').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === C.sel)); $('cmp-cual').textContent = fuenteC(s).n; $('cmp-cual').hidden = !C.mira;
   $('cmp-nota').textContent = C.nota ? C.nota(C.sel, C.listas[C.sel]) : ''; const b = $('cmp-ya'), t = C.accion && C.accion(C.sel); b.hidden = !C.accion; b.disabled = !t; b.textContent = t || 'Elegí una opción'; volumenC();
 }
@@ -46,7 +49,7 @@ async function rehacer() {
     if (!sigue()) { for (const n of (r && r.archivos) || []) A.borrar(n); return; }
     r = r || { mal: 'sin datos' }; c.borrar.push(...(r.archivos || [])); await cargarC(f, r); if (!sigue()) return;
     c.listas[f.k] = r; if (r.mal && !cartelMal) { cartelMal = true; setTimeout(() => cartelMal = false, 4000); } opsC(); verSelC(); if (f.k === c.sel || c.fuentes.length === 1 || f.k === 'src') $('cmp-esc').classList.remove('cargando');
-    if (c.suena) sumarC(r); // se suma sin cortar lo que ya está sonando
+    if (c.suena) sumarC(r, f.k); // se suma sin cortar lo que ya está sonando
   }
 }
 let cartelMal = false;
@@ -65,13 +68,15 @@ const paraVer = (de, a) => ['-i', de, '-map', '0:v:0', '-an', '-vf', 'scale=trun
 
 // ---------- tocar todo a la par ----------
 const tC = () => !C ? 0 : C.suena && cx ? Math.max(0, cx.currentTime - C.reloj - (cx.outputLatency || cx.baseLatency || 0)) % C.L : C.t;
-function sumarC(r) { if (!r.buf) return; r.src = r.buf.map(b => { const s = cx.createBufferSource(); s.buffer = b; s.loop = true; s.loopEnd = Math.min(C.L, b.duration); s.connect(r.gan); const t = cx.currentTime + .03; s.start(t, (t - C.reloj) % C.L); return s; }); if (r.v) { r.v.currentTime = tC(); r.v.play().catch(() => { }); } }
-function tocarC() { if (!C || C.suena || !cx || !Object.keys(C.listas).length) return; A.foco(); cx.resume(); C.reloj = cx.currentTime - C.t; C.suena = true; for (const k in C.listas) sumarC(C.listas[k]); pasoC(); }
+// Para no exigirle al teléfono cuatro videos a la vez, se mueven solo las versiones que se están mirando
+const enVista = k => C.junto || k === (C.mira || C.sel) || (k === 'src' && !C.sinImagenSrc) || (C.sinImagenSrc && k !== 'src');
+function sumarC(r, k) { if (!r.buf) return; r.src = r.buf.map(b => { const s = cx.createBufferSource(); s.buffer = b; s.loop = true; s.loopEnd = Math.min(C.L, b.duration); s.connect(r.gan); const t = cx.currentTime + .03; s.start(t, (t - C.reloj) % C.L); return s; }); if (r.v && enVista(k)) { r.v.currentTime = tC(); r.v.play().catch(() => { }); } }
+function tocarC() { if (!C || C.suena || !cx || !Object.keys(C.listas).length) return; A.foco(); cx.resume(); C.reloj = cx.currentTime - C.t; C.suena = true; for (const k in C.listas) sumarC(C.listas[k], k); pasoC(); }
 function pausarC() { if (!C || !C.suena) return; C.t = tC(); C.suena = false; for (const k in C.listas) { const r = C.listas[k]; for (const s of r.src || []) try { s.stop(); } catch (e) { } r.src = null; if (r.v) { r.v.pause(); r.v.playbackRate = 1; r.v.currentTime = Math.min(C.t, C.L - .04); } } }
 function irC(t) { const s = C.suena; if (s) pausarC(); C.t = Math.max(0, Math.min(C.L - .05, t)); if (s) tocarC(); }
 function pasoC() {
   if (!C || !C.suena) return; requestAnimationFrame(pasoC); const t = tC();
-  for (const k in C.listas) { const v = C.listas[k].v; if (!v || v.seeking || v.readyState < 2) continue; let d = v.currentTime - t; if (Math.abs(d) > C.L * .6) continue; if (Math.abs(d) > .22) v.currentTime = t + .03; else v.playbackRate = Math.abs(d) < .025 ? 1 : d > 0 ? .92 : 1.09; if (v.paused) v.play().catch(() => { }); }
+  for (const k in C.listas) { const v = C.listas[k].v; if (!v || v.seeking || v.readyState < 2) continue; if (!enVista(k)) { if (!v.paused) v.pause(); continue; } let d = v.currentTime - t; if (Math.abs(d) > C.L * .6) continue; if (Math.abs(d) > .22) v.currentTime = (t + (v.demora = Math.min(.5, v.paused ? .08 : (v.demora || .03) + Math.max(-.05, Math.min(.1, -d * .25))))) % C.L; else v.playbackRate = Math.abs(d) < .025 ? 1 : d > 0 ? .92 : 1.09; if (v.paused) v.play().catch(() => { }); }
 }
 let espV = [];
 (function espectroVivo() { // para los audios: qué frecuencias quedan en cada versión

@@ -101,7 +101,7 @@ let pulsando = false;
 function pulsoEst() { if (pulsando) return; pulsando = true; requestAnimationFrame(function paso() { if (!vivos.size) { pulsando = false; return; } requestAnimationFrame(paso); for (const e of vivos) e.pintar(); }); }
 
 // Pantalla del video: muestra enseguida un cuadro real mientras carga, y un cartel si hay que preparar una copia
-const pantallaHTML = (id, extra = '') => `<div class="pantalla" id="${id}-pant"><video id="${id}-video" playsinline></video><button class="est-gran" aria-label="Reproducir">${IC.tocar}</button><p class="est-carga" hidden></p>${extra}</div>`;
+const pantallaHTML = (id, extra = '') => `<div class="pantalla" id="${id}-pant"><video id="${id}-video" crossorigin="anonymous" playsinline></video><button class="est-gran" aria-label="Reproducir">${IC.tocar}</button><p class="est-carga" hidden></p>${extra}</div>`;
 function ponerPantalla(id, f, t, est, alListo) {
   const p = $(id + '-pant'), v = $(id + '-video'), cg = p.querySelector('.est-carga'), hay = !!f.datos.video; p.hidden = !hay; p.classList.remove('listo'); p.style.backgroundImage = f.cartel ? `url(${f.cartel})` : f.mini ? `url(${f.mini})` : ''; cg.hidden = true; est.bloqueado = true; est.caja.classList.add('espera');
   if (hay && !f.cartel) { const q = f.datos.video, k = Math.min(1, 720 / Math.max(q.w, q.h)); cuadrosDe(f, [Math.max(t, Math.min(1, f.datos.dur / 4))], Math.round(q.w * k), Math.round(q.h * k), (_, u) => { f.cartel = u; if (!p.classList.contains('listo') && est.o === f) p.style.backgroundImage = `url(${u})`; }); }
@@ -123,7 +123,7 @@ function cerrarRepro() { if (repF && repF.op && repF.op.uri) soltar(repF); repF 
 function verGuardado(r) { // un archivo que la app ya guardó en el teléfono
   if (/^(imagen)$/.test(r.clase)) return A.abrir(r.uri, r.mime);
   const id = 'g' + Date.now(); if (!A.abrirGuardado(id, r.uri)) return A.abrir(r.uri, r.mime);
-  abrirRepro({ id, nombre: r.nombre, bytes: r.bytes, ruta: 'arch:' + id, web: '/origen/' + id + '.' + (r.nombre.split('.').pop() || r.ext), archivo: '' }, { uri: r.uri, mime: r.mime, solo: true, nota: peso(r.bytes) });
+  abrirRepro({ id, nombre: r.nombre, bytes: r.bytes, ruta: 'arch:' + id, web: A.webDe(id, r.nombre.split('.').pop() || r.ext), archivo: '' }, { uri: r.uri, mime: r.mime, solo: true, nota: peso(r.bytes) });
 }
 $('rep-x').onclick = cerrarRepro; $('repro').addEventListener('click', e => { if (e.target.id === 'repro') cerrarRepro(); });
 $('rep-ab').onclick = () => { repE.m.pausar(); A.abrir(repF.op.uri, repF.op.mime); }; $('rep-co').onclick = () => { repE.m.pausar(); A.compartir(JSON.stringify([repF.op.uri]), repF.op.mime); };

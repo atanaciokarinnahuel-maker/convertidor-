@@ -19,7 +19,7 @@
         android:extractNativeLibs="true"
         android:hardwareAccelerated="true"
         android:largeHeap="true"
-        android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/red"
         android:icon="@mipmap/icono"
         android:label="@string/app"
         android:theme="@style/Tema">

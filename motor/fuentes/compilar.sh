@@ -60,6 +60,9 @@ mkdir -p "$P/include/rubberband"; cp "$R"/rubberband/*.h "$P/include/rubberband/
 printf 'prefix=%s\nlibdir=${prefix}/lib\nincludedir=${prefix}/include\n\nName: rubberband\nDescription: tono y tiempo\nVersion: 3.3.0\nLibs: -L${libdir} -lrubberband\nLibs.private: -lc++_static -lc++abi -lm\nCflags: -I${includedir}\n' "$P" > "$P/lib/pkgconfig/rubberband.pc"
 
 paso ffmpeg; cd "$S/ffmpeg"
+if [ ! -f "$LOG/ajustes-1" ]; then # con ajustes nuevos hay que volver a armar FFmpeg, pero no las bibliotecas
+  python3 "$AQUI/ajustar_ffmpeg.py" "$S/ffmpeg"; rm -f "$LOG"/ffmpeg.listo "$LOG"/estatico.listo "$RAIZ/salida/libffmpeg.so" "$RAIZ/prueba/ffmpeg" ffmpeg ffmpeg_g; touch "$LOG/ajustes-1"
+fi
 corre ffmpeg-conf ./configure --target-os=android --enable-cross-compile --arch=$ARCH --cc=$CC --cxx=$CXX --ar=$AR --ranlib=$RANLIB --nm=$NM --strip=$STRIP \
   --pkg-config=pkg-config --pkg-config-flags=--static --enable-gpl --enable-pic --enable-static --disable-shared --disable-debug --disable-doc --disable-ffplay --disable-ffprobe \
   --disable-network --disable-autodetect --disable-devices --enable-indev=lavfi --disable-vulkan --enable-pthreads --enable-zlib --enable-jni --enable-mediacodec \

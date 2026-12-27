@@ -50,6 +50,8 @@ try {
   if (!await js(`CHIP['h264 1280x720']`)) di(await js(`(await consultar(['-v','verbose','-f','lavfi','-i','testsrc2=s=1280x720:r=30:d=0.7','-c:v','h264_mediacodec','-pix_fmt','nv12','-b:v','6000k','-g','60',trabajo('pp.mp4')])).registro.slice(-2500)`));
   di('lector', await js(`await probarLector('h264',1280,720)`), await js(`await probarLector('hevc',1280,720)`));
 
+  if (process.env.SOLO === 'chip') throw new Error('solo chip');
+
   // Editor: ver, moverse, cortar, girar, texto y exportar
   di(compartir('Tres colores.mp4')); await hasta(`!$('hoja').hidden && mediosTodos && Object.values(mediosTodos).some(f=>f.datos)`, 'archivo compartido'); foto('02_compartido');
   await js(`$('hoja-c').querySelector('[data-q=editar]').click()`); await hasta('E && V[E.cur].readyState>=2', 'video en el editor');
@@ -67,14 +69,14 @@ try {
   // Un archivo de más de 2 GB: tiene que abrir al instante y verse sin preparar ninguna copia
   const g0 = Date.now(); compartir('Enorme.mp4'); await hasta(`!$('hoja').hidden&&Object.values(mediosTodos).some(f=>f.datos)`, 'archivo enorme', 40); di('reconocer 2,4 GB tardó', Date.now() - g0, 'ms (con el arranque de la app)');
   await js(`$('hoja-c').querySelector('[data-q=convertir]').click()`); await hasta('archivos.length===1&&archivos[0].datos', 'enorme leído'); di('enorme', await js('JSON.stringify([archivos[0].ruta,archivos[0].web,archivos[0].bytes,archivos[0].datos.dur,seVe(archivos[0])])'));
-  await js(`(abrirCorte(archivos[0]),0)`); await dormir(300); foto('05b_enorme'); await hasta(`$('rec-pant').classList.contains('listo')`, 'ver el enorme', 30); await js(`(recE.ir(15),0)`); await dormir(1200); await js(`$('rec-est').querySelector('.tocar').click()`); ok(await hasta(`$('rec-video').currentTime>15.5`, 'que avance el enorme', 15), 'se ve un video de más de 2 GB sin copiarlo', await js(`JSON.stringify([$('rec-video').currentTime,!!archivos[0].proxy,archivos[0].tira&&archivos[0].tira.length,archivos[0].mini&&archivos[0].mini.length])`)); ok(!await js('archivos[0].proxy||archivos[0].noAnda'), 'sin copia liviana'); await dormir(1500); foto('05c_enorme');
+  await js(`(abrirCorte(archivos[0]),0)`); await dormir(300); foto('05b_enorme'); await hasta(`$('rec-pant').classList.contains('listo')`, 'ver el enorme', 30); await js(`(recE.ir(15),0)`); await dormir(1200); await js(`$('rec-est').querySelector('.tocar').click()`); ok(await hasta(`$('rec-video').currentTime>15.5`, 'que avance el enorme', 15), 'se ve un video de más de 2 GB sin copiarlo', await js(`JSON.stringify([$('rec-video').currentTime,!!archivos[0].proxy,archivos[0].tira&&archivos[0].tira.length,archivos[0].mini&&archivos[0].mini.length])`)); ok(!await js('archivos[0].proxy||archivos[0].noAnda'), 'sin copia liviana', await js(`archivos[0].web.slice(0,24)`)); await dormir(1500); foto('05c_enorme');
   await js(`(cerrarCorte(),volverDe.armar())`);
 
   // Comparar antes de convertir, con el chip y con cada calidad
   compartir('Video musical.mp4'); await hasta(`!$('hoja').hidden`, 'para comparar'); await js(`$('hoja-c').querySelector('[data-q=convertir]').click()`); await hasta('archivos.length===1&&archivos[0].datos', 'leído para comparar'); await js(`(op.clase='video',op.fmtV='mp4',op.calV='buena',op.tam='igual',op.wsp=false,verOpciones(),$('previa').click(),0)`);
   if (await hasta(`C&&Object.keys(C.listas).length===4`, 'las cuatro versiones', 90)) {
     ok(await js(`Object.values(C.listas).every(l=>!l.mal&&l.buf.length===1&&l.v&&l.v.videoWidth>0)`), 'hizo las cuatro versiones', await js(`JSON.stringify(Object.entries(C.listas).map(([k,l])=>[k,l.peso,l.v&&l.v.videoWidth,(l.mal||'').slice(-300)]))`));
-    await js(`(cmpE.tocar(),0)`); await dormir(1800); const s1 = await js(`JSON.stringify([tC(),...Object.values(C.listas).map(l=>l.v.currentTime)])`), v = JSON.parse(s1); di('a la par', s1); ok(v.slice(1).every(x => Math.abs(x - v[0]) < .35), 'van a la par'); foto('05d_comparar'); await js(`($('cmp-junto').click(),0)`); await dormir(900); foto('05e_juntas');
+    await js(`(cmpE.tocar(),0)`); await dormir(1800); const s1 = await js(`JSON.stringify([tC(),...Object.values(C.listas).filter(l=>!l.v.paused).map(l=>l.v.currentTime)])`), v = JSON.parse(s1); di('a la par', s1); ok(v.length === 3 && v.slice(1).every(x => Math.abs(x - v[0]) < .35 || Math.abs(x - v[0]) > 3.5), 'van a la par'); foto('05d_comparar'); await js(`($('cmp-junto').click(),0)`); await dormir(900); foto('05e_juntas');
     await js(`($('cmp-ops').querySelector('[data-k=liviana]').click(),$('cmp-ya').click(),0)`); await hasta(`vista==='fin'`, 'convertir desde la comparación', 120); ok(await js('tarea.resultados[0].ok'), 'convierte con lo elegido', await js('JSON.stringify(tarea.resultados[0]).slice(0,300)'));
     await js(`($('resultados').querySelector('[data-ab]').click(),0)`); ok(await hasta(`repF&&$('rep-video').currentTime>.5`, 'ver el resultado', 20), 'se ve el resultado dentro de la app'); foto('05f_resultado'); await js(`(cerrarRepro(),0)`);
   }

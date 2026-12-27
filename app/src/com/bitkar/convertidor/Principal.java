@@ -123,7 +123,7 @@ public final class Principal extends Activity {
                 if (o == null) throw new Exception("cerrado");
                 largo = o.bytes;
                 if (o.mime != null && (o.mime.startsWith("video/") || o.mime.startsWith("audio/")) && mime.equals("application/octet-stream")) mime = o.mime;
-                in = new Grande(app.abrirOriginal(id));
+                in = new ParcelFileDescriptor.AutoCloseInputStream(app.abrirOriginal(id));
             } else if (f == null) {
                 c.put("Cache-Control", "no-cache");
                 return new WebResourceResponse(mime, mime.startsWith("text") ? "utf-8" : null, 200, "OK", c, getAssets().open(r.substring(1)));
@@ -149,13 +149,6 @@ public final class Principal extends Activity {
         } catch (Exception x) {
             return new WebResourceResponse("text/plain", "utf-8", 404, "No encontrado", new HashMap<String, String>(), new ByteArrayInputStream(new byte[0]));
         }
-    }
-
-    /** Los archivos de más de 2 GB no entran en la cuenta que hace WebView: ahí se le dice "tamaño desconocido" y usa el rango pedido. */
-    private static final class Grande extends ParcelFileDescriptor.AutoCloseInputStream {
-        private final boolean enorme;
-        Grande(ParcelFileDescriptor p) { super(p); enorme = p.getStatSize() > Integer.MAX_VALUE; }
-        @Override public int available() throws java.io.IOException { return enorme ? 0 : super.available(); }
     }
 
     private static String tipo(String e) {

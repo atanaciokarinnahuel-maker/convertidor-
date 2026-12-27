@@ -280,6 +280,13 @@ public final class Puente {
         return "content".equals(u.getScheme()) && "media".equals(u.getAuthority()) && app.anotarOriginal(id, u, app.getContentResolver().getType(u));
     }
 
+    /** Dónde encuentra la pantalla un archivo original. */
+    @JavascriptInterface public String webDe(String id, String ext) {
+        App.Original o = app.original(id);
+        try { if (o != null && o.bytes >= Integer.MAX_VALUE) return Servidor.direccion(app, id, ext); } catch (Exception x) { }
+        return "/origen/" + id + "." + ext;
+    }
+
     /** Solo se tocan archivos de la carpeta de trabajo de la app. */
     private File propio(String nombre) {
         return new File(app.trabajo(), new File(nombre).getName());
@@ -491,7 +498,7 @@ public final class Puente {
             // Lo normal: se usa el archivo donde está, y abre al instante aunque pese varios GB
             if (app.anotarOriginal(id, u, cr.getType(u))) {
                 avisar("trajo", new JSONObject().put("para", para).put("id", id).put("nombre", nombre).put("archivo", "").put("ext", ext)
-                        .put("ruta", "arch:" + id).put("web", "/origen/" + id + "." + ext).put("bytes", app.original(id).bytes));
+                        .put("ruta", "arch:" + id).put("web", webDe(id, ext)).put("bytes", app.original(id).bytes));
                 return;
             }
             if (peso > 0 && app.trabajo().getUsableSpace() < peso * 2 + (200L << 20)) {
