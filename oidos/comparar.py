@@ -28,9 +28,9 @@ def demix(r, x, chunk, over):                             # x: (2, n). Ventanas 
     return (y / np.maximum(q, 1e-6))[..., b:b + x.shape[1]]
 if nombre == 'actual':
     from demucs.pretrained import get_model; from demucs.apply import apply_model
-    m = get_model('htdemucs_6s').models[0]; m.eval()
+    red_ = get_model('htdemucs_6s').models[0]; red_.eval()
     def f(x):
-        t = torch.from_numpy(x).float(); r = t.mean(0); y = apply_model(m, ((t - r.mean()) / r.std())[None], shifts=0, overlap=.1)[0] * r.std() + r.mean(); v = y[m.sources.index('vocals')].numpy(); return v, y.sum(0).numpy() - v
+        t = torch.from_numpy(x).float(); r = t.mean(0); y = apply_model(red_, ((t - r.mean()) / r.std())[None], shifts=0, overlap=.1)[0] * r.std() + r.mean(); v = y[red_.sources.index('vocals')].numpy(); return v, y.sum(0).numpy() - v
 else:
     if nombre == 'polar': r, c = red('bs', bajar(G + 'v1.0.20/model_bs_polarformer_float16.yaml', 'p.yaml'), bajar(G + 'v1.0.20/model_bs_polarformer_float16.ckpt', 'p.ckpt'))
     elif nombre == 'kim': hf('KimberleyJSN/melbandroformer'); r, c = red('mel', 'msst/configs/KimberleyJensen/config_vocals_mel_band_roformer_kj.yaml', bajar('https://huggingface.co/KimberleyJSN/melbandroformer/resolve/main/MelBandRoformer.ckpt', 'k.ckpt'))

@@ -27,7 +27,7 @@ jobs:
     needs: himnos
     runs-on: ubuntu-24.04
     timeout-minutes: 340
-    strategy: { fail-fast: false, matrix: { modelo: [actual, polar, kim] } }
+    strategy: { fail-fast: false, matrix: { modelo: [actual] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
