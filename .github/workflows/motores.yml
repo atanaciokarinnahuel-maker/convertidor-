@@ -56,12 +56,12 @@ jobs:
       - name: Separar
         run: |
           F=prueba/ffmpeg; $F -y -i tema.wav -ac 2 -ar 44100 -f f32le e.f32 2>/dev/null
-          for m in "voz normal" "todo normal"; do set -- $m; mkdir -p "p-$1"; /usr/bin/time -v prueba/separar e.f32 "p-$1" $1 $2 voces.sep instrumentos.sep h > /tmp/s.txt 2>&1 || { tail -30 /tmp/s.txt; exit 1; }; echo "::notice::separar $(python3 -c "import os;print(round(os.path.getsize('e.f32')/8/44100))") s, $m: $(grep Elapsed /tmp/s.txt | sed 's/.*: //') con $(( $(grep Maximum /tmp/s.txt | grep -o '[0-9]*$') / 1024 )) MB; $(grep -h ritmo /tmp/s.txt | tr '\n' ' ')"; done; head h.*
+          for m in voz todo; do mkdir -p "p-$m"; /usr/bin/time -v prueba/separar e.f32 "p-$m" $m voces.sep instrumentos.sep h > /tmp/s.txt 2>&1 || { tail -30 /tmp/s.txt; exit 1; }; echo "::notice::separar $(python3 -c "import os;print(round(os.path.getsize('e.f32')/8/44100))") s, $m: $(grep Elapsed /tmp/s.txt | sed 's/.*: //') con $(( $(grep Maximum /tmp/s.txt | grep -o '[0-9]*$') / 1024 )) MB; $(grep -h ritmo /tmp/s.txt | tr '\n' ' ')"; done; head h.*
           python3 - <<'P'
           import numpy as np, wave
           def lee(r): w = wave.open(r); return np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2) / 32767
           x = np.fromfile('e.f32', np.float32).reshape(-1, 2)
-          for c, l in (('p-voz', 'voz pista'), ('p-todo', 'voz bateria bajo guitarra piano otros')):
+          for c, l in (('p-voz', 'voz restos pista'), ('p-todo', 'voz restos bateria bajo guitarra piano otros')):
               s = 0
               for n in l.split(): y = lee(f'{c}/{n}.wav'); print(c, n, y.shape, round(float(np.sqrt((y ** 2).mean())), 4)); s = s + y
               d = 10 * np.log10((x ** 2).sum() / ((x - s) ** 2).sum()); print(c, 'la suma da la original:', round(d, 1), 'dB'); assert d > 45 and len(s) == len(x)

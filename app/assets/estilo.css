@@ -2,7 +2,7 @@
 @font-face{font-family:"Textos";font-weight:300 700;src:url(letras/textos.woff2) format("woff2")}
 :root{--noche:#060d1c;--hoja:#0b1a2f;--hielo:#eafbf5;--tinta:#04160f;--bruma:#afc2d3;--a1:#5cf2b8;--a2:#ff7cc4;--ambar:#ffc978;
 --vidrio:rgba(7,17,33,.64);--filo:rgba(190,228,255,.13);--toque:rgba(205,238,255,.1);--toque2:rgba(205,238,255,.2);--pozo:rgba(2,8,18,.5);
---voz:#ff7cc4;--bateria:#ffc25c;--bajo:#5b9dff;--guitarra:#5cf2b8;--piano:#b99bff;--otros:#9fb7c9;--pista:#5cf2b8;--arriba:28px;--abajo:0px}
+--voz:#ff7cc4;--bateria:#ffc25c;--bajo:#5b9dff;--guitarra:#5cf2b8;--piano:#b99bff;--otros:#9fb7c9;--pista:#5cf2b8;--restos:#ff9d7a;--arriba:28px;--abajo:0px}
 *{box-sizing:border-box;min-width:0;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{background:var(--noche);color:var(--hielo);font:500 16px/1.45 Textos,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
@@ -270,8 +270,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 .modo>svg{flex:none}
 .modo.voz>svg{color:var(--voz)}
 .modo.todo>svg{color:var(--pista)}
-#sep-cal{margin-top:14px}
-#sep-cal .nota{margin-top:8px}
+#mez-nota{margin-top:12px}
 .modo span{flex:1}
 .modo b{display:block;font:700 19px/1.15 Titulos,sans-serif;letter-spacing:-.012em}
 .modo .nota{display:block;margin-top:3px}

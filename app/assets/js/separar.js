@@ -4,8 +4,10 @@ const MODELOS = { // lo que el separador aprendió: se baja una sola vez, y el d
   voces: { archivo: 'voces.sep', sha: 'ebdff1a5592bb76a609ee9d682aa3f7dcf0a9602f02a8bf8d1ecf5337ea22e68', bytes: 102246400 },
   instrumentos: { archivo: 'instrumentos.sep', sha: '837ea805dd129ee2c6ab08d3ceaee1756a1c5273ff4339db41c46fa1cbff82b7', bytes: 55163904 }
 };
-const TODOS = [['voz', 'Voz'], ['bateria', 'Batería'], ['bajo', 'Bajo'], ['guitarra', 'Guitarra'], ['piano', 'Piano'], ['otros', 'El resto']], DOS = [['pista', 'Pista'], ['voz', 'Voz']];
-const canalesDe = s => s.que === 'voz' ? DOS : TODOS; let CANALES = TODOS;
+const SEIS = [['voz', 'Voz'], ['bateria', 'Batería'], ['bajo', 'Bajo'], ['guitarra', 'Guitarra'], ['piano', 'Piano'], ['otros', 'El resto']]; // las separaciones de la versión 2.1 tienen solo estos
+// "Restos" es lo dudoso: donde la voz y la música suenan en la misma nota. Va aparte para regularlo de oído
+const TODOS = [...SEIS, ['restos', 'Restos']], TRES = [['pista', 'Pista'], ['restos', 'Restos'], ['voz', 'Voz']], RESTOS = 40;
+const canalesDe = s => s.que === 'voz' ? TRES : s.que === 'todo' ? TODOS : SEIS; let CANALES = TODOS;
 let sepF = null, bajando = '';
 
 // ---------- elegir y preparar ----------
@@ -16,15 +18,14 @@ function llegaSeparar(f, que) {
 }
 volverDe.separar = () => { if (bajando) { A.dejarDescarga(bajando); bajando = ''; } soltar(sepF); sepF = null; ir('inicio'); };
 const estaEl = k => A.modelo(MODELOS[k].archivo, '' + MODELOS[k].bytes), faltan = que => (que === 'todo' ? ['voces', 'instrumentos'] : ['voces']).filter(k => !estaEl(k));
-const calidad = () => guardado('sepCalidad', 'normal');
-// Cada tramo de voces dura 13,35 s y avanza tres cuartos; en máxima calidad avanza la mitad y se hace dos veces
-const cuantoTarda = (dur, que, cal) => {
-  const v = guardado('ritmoVoz', 0), i = guardado('ritmoIns', 0); if (!v) return ''; const m = cal === 'maxima';
-  const t = Math.ceil((dur + 1) / 13.35 / (m ? .5 : .75)) * v * (m ? 2 : 1) + (que === 'todo' ? Math.ceil(dur / 7.8 / (m ? .5 : .85)) * (i || v / 7) : 0) + 2;
+// Cada tramo de voces dura 13,35 s y el siguiente empieza 11,35 s después; los de instrumentos duran 7,8 s y avanzan 5,85
+const cuantoTarda = (dur, que) => {
+  const v = guardado('ritmoVoz', 0), i = guardado('ritmoIns', 0); if (!v) return '';
+  const t = Math.ceil(dur / 11.35) * v + (que === 'todo' ? Math.ceil(dur / 5.85) * (i || v / 12) : 0) + 2;
   return t < 50 ? 'unos ' + Math.max(5, Math.round(t / 5) * 5) + ' segundos' : t < 95 ? 'cerca de un minuto' : 'unos ' + Math.round(t / 60) + ' minutos';
 };
 function verSeparar() {
-  const f = sepF, d = f.datos, v = d && d.video, sin = d && !d.audio, poca = arranque.memoria && arranque.memoria < 3.2e9, cal = calidad();
+  const f = sepF, d = f.datos, v = d && d.video, sin = d && !d.audio, poca = arranque.memoria && arranque.memoria < 3.2e9;
   $('sep-arch').innerHTML = `<div class="arch"><button class="mini ${v ? 'v' : ''} ${d && !sin && !f.error ? 'toca' : ''}" id="sep-ver" aria-label="Escuchar" ${f.mini ? `style="background-image:url(${f.mini})"` : ''}>${f.mini ? '' : IC[v ? 'video' : 'audio']}</button>
     <div><b>${esc(f.nombre)}</b><span class="nota">${f.error ? '' : d ? `<i>${hora(d.dur)}</i><i>${peso(f.bytes)}</i>` : f.parte < 1 ? 'Cargando ' + Math.round(f.parte * 100) + ' %' : 'Leyendo'}</span></div>
     <button class="redondo" id="sep-otro" aria-label="Elegir otro archivo">${svg('<path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/>', 20)}</button>
@@ -33,13 +34,11 @@ function verSeparar() {
   const fv = faltan('voz'), no = !d || sin || !!f.error || !!bajando, mb = l => peso(l.reduce((a, k) => a + MODELOS[k].bytes, 0));
   $('sep-nota').textContent = bajando ? '' : fv.length ? `La primera vez hay que bajar lo que el separador aprendió: ${mb(fv)}, una sola vez. Después funciona sin internet.`
     : poca ? 'Tu teléfono tiene poca memoria: puede tardar bastante o cortarse. Cerrá las otras apps antes de empezar.' : 'Todo pasa dentro de tu teléfono. Podés seguir usando otras apps mientras tanto.';
-  $('sep-cal').hidden = $('sep-modos').hidden = !!bajando;
-  $('sep-cal').innerHTML = grupo('sep-c', [['normal', 'Normal'], ['maxima', 'Máxima calidad']], cal) + `<p class="nota">${cal === 'maxima' ? 'Escucha cada parte cuatro veces y promedia. Deja menos restos, pero tarda el triple.' : 'Escucha cada parte una vez, con un buen margen a los costados.'}</p>`;
+  $('sep-modos').hidden = !!bajando;
   $('sep-modos').innerHTML = [['voz', 'Quitar la voz', 'Te deja la pista para cantar y la voz sola.', '<path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4M4 4l16 16"/>'], ['todo', 'Todos los instrumentos', 'Saca la voz y reparte el resto: batería, bajo, guitarra, piano.', '<path d="M5 20V9M10 20V4M15 20v-8M20 20V7"/>']]
-    .map(([k, n, t, i]) => { const l = d && !no ? faltan(k).filter(x => x === 'instrumentos') : []; return `<button class="modo ${k}" data-modo="${k}" ${no ? 'disabled' : ''}>${svg(i, 26)}<span><b>${n}</b><span class="nota">${t}${l.length && !fv.length ? ` Baja ${mb(l)} la primera vez.` : ''}</span></span><em>${d ? cuantoTarda(d.dur, k, cal) : ''}</em></button>`; }).join('');
+    .map(([k, n, t, i]) => { const l = d && !no ? faltan(k).filter(x => x === 'instrumentos') : []; return `<button class="modo ${k}" data-modo="${k}" ${no ? 'disabled' : ''}>${svg(i, 26)}<span><b>${n}</b><span class="nota">${t}${l.length && !fv.length ? ` Baja ${mb(l)} la primera vez.` : ''}</span></span><em>${d ? cuantoTarda(d.dur, k) : ''}</em></button>`; }).join('');
   $('sep-muestra').disabled = no; $('sep-muestra').hidden = !!bajando; $('sep-baja').hidden = !bajando;
 }
-$('sep-cal').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; toque(); guardar('sepCalidad', b.dataset.v); verSeparar(); };
 let sepDespues = null, bajaDe = [], bajaYa = 0, bajaTot = 0; // qué hacer cuando termina de bajar todo lo que falta
 function conModelo(que, fn) { bajaDe = faltan(que); if (!bajaDe.length) return fn(); sepDespues = fn; bajaYa = 0; bajaTot = bajaDe.reduce((a, k) => a + MODELOS[k].bytes, 0); seguirBajando(); verSeparar(); }
 function seguirBajando() { const m = MODELOS[bajaDe[0]]; bajando = 'modelo'; A.bajar('modelo', BAJA + m.archivo, m.sha, m.archivo); }
@@ -51,18 +50,18 @@ oir('bajado', d => {
   bajando = ''; if (vista !== 'separar') return; verSeparar(); if (d.ok) sepDespues(); else if (!d.cancelada) $('sep-nota').textContent = 'No se pudo bajar. ' + d.error;
 });
 const anotarTramos = t => { for (const [k, r] of [['ritmoVoz', /ritmo voz: ([\d.]+) s/], ['ritmoIns', /ritmo instrumentos: ([\d.]+) s/]]) { const m = String(t).match(r); if (m) guardar(k, +m[1]); } };
-const argsSeparar = (raw, dir, que, cal) => { const v = estaEl('voces'); return [raw, dir, que, cal, v, que === 'todo' ? estaEl('instrumentos') : '-', v.replace(/[^/]+$/, 'hilos-' + arranque.version)]; };
+const argsSeparar = (raw, dir, que) => { const v = estaEl('voces'); return [raw, dir, que, v, que === 'todo' ? estaEl('instrumentos') : '-', v.replace(/[^/]+$/, 'hilos-' + arranque.version)]; };
 
 async function separarYa(que) {
-  const f = sepF, cal = calidad(), id = 's' + Date.now(), dir = A.nuevaSeparacion(id), raw = f.id + '_entrada.f32', v = f.datos.video;
+  const f = sepF, id = 's' + Date.now(), dir = A.nuevaSeparacion(id), raw = f.id + '_entrada.f32', v = f.datos.video;
   const minutos = f.datos.dur / 60; if (+A.libre() < minutos * 90e6 + 2e8 + (v && v.kbps ? v.kbps * 125 * f.datos.dur : 0)) { A.borrarSeparacion(id); return cartel('No hay lugar suficiente en el teléfono'); }
   // De los videos se guarda la imagen (copiada tal cual) para verla en la mezcladora y para armar el video final
   const vid = v ? (['h264', 'hevc', 'av1', 'mpeg4'].includes(v.codec) ? 'original.mp4' : 'original.mkv') : '', conVid = vid ? ['-map', '0:v:0', '-c:v', 'copy', ...(v.codec === 'hevc' ? ['-tag:v', 'hvc1'] : []), '-an', '-sn', '-dn', ...(vid.endsWith('mp4') ? ['-movflags', '+faststart'] : []), dir + '/' + vid] : [];
-  const datos = { nombre: sinExt(f.nombre), dur: f.datos.dur, video: vid, info: f.datos, fecha: Date.now(), mini: f.mini || '', que, cal };
+  const datos = { nombre: sinExt(f.nombre), dur: f.datos.dur, video: vid, info: f.datos, fecha: Date.now(), mini: f.mini || '', que };
   const son = ['-map', '0:a:0', '-ac', '2', '-ar', '44100', '-f', 'f32le', trabajo(raw)];
   const t = [{ id, nombre: datos.nombre, clase: 'interno', salida: dir + '/voz.wav', durUs: f.datos.dur * 1e6, intentos: [[
-    { prog: 'ffmpeg', peso: cal === 'maxima' ? 1 : 2, args: ['-i', f.ruta, ...son, ...conVid] },
-    { prog: 'separar', peso: 97, args: argsSeparar(trabajo(raw), dir, que, cal) }]] }];
+    { prog: 'ffmpeg', peso: 2, args: ['-i', f.ruta, ...son, ...conVid] },
+    { prog: 'separar', peso: 97, args: argsSeparar(trabajo(raw), dir, que) }]] }];
   sepF = null; delete mediosTodos[f.id];
   if (!await trabajar({ tipo: 'separar', verbo: 'Separando', cola: [{ id, nombre: datos.nombre, ext: '', clase: 'audio' }], sep: id, datos, limpiar: [raw, f.archivo].filter(Boolean), soltar: f.archivo ? [] : [f.id] }, t)) A.borrarSeparacion(id);
 }
@@ -70,15 +69,15 @@ async function separarYa(que) {
 // Separa solo unos segundos y deja comparar: sirve para decidir antes de esperar toda la canción
 function muestraSeparar() {
   const f = sepF, d = f.datos, L = Math.min(8, d.dur); let nom = {};
-  const pista = (k, n) => ({ k, n, async hacer() { return { wavs: [nom[k]], archivos: [nom[k]] }; } });
-  abrirComparar({ titulo: 'Muestra', onda: f, dur: d.dur, desde: 0, hasta: d.dur, largo: L, pos: d.dur * .4, video: null, sel: 'pista',
-    fuentes: [fuenteOriginal(f, 'Tu canción', null, false), pista('pista', 'Sin voz'), pista('voz', 'Solo voz')],
+  const pista = (k, n, l) => ({ k, n, async hacer() { return { wavs: l.map(([p, g]) => [nom[p], g]), archivos: l.map(([p]) => nom[p]) }; } });
+  abrirComparar({ titulo: 'Muestra', onda: f, dur: d.dur, desde: 0, hasta: d.dur, largo: L, pos: d.dur * .4, video: null, sel: 'sinvoz',
+    fuentes: [fuenteOriginal(f, 'Tu canción', null, false), pista('sinvoz', 'Sin voz', [['pista', 1], ['restos', RESTOS / 100]]), pista('limpia', 'Más limpia', [['pista', 1]]), pista('voz', 'Solo voz', [['voz', 1]])],
     async antes(t, Lm, id, atar) {
       const raw = id + '.f32', a = await consultar(['-ss', N(t), '-t', N(Lm), '-i', f.ruta, '-map', '0:a:0', '-ac', '2', '-ar', '44100', '-f', 'f32le', trabajo(raw)], atar); if (a.codigo) return a.registro;
-      const r = await consultar({ prog: 'separar', args: argsSeparar(trabajo(raw), arranque.trabajo, 'voz', 'normal') }, atar); A.borrar(raw); if (r.codigo) return r.registro; anotarTramos(r.registro);
-      nom = {}; for (const [p] of DOS) { nom[p] = id + '_' + p + '.wav'; A.renombrar(p + '.wav', nom[p]); } return '';
+      const r = await consultar({ prog: 'separar', args: argsSeparar(trabajo(raw), arranque.trabajo, 'voz') }, atar); A.borrar(raw); if (r.codigo) return r.registro; anotarTramos(r.registro);
+      nom = {}; for (const [p] of TRES) { nom[p] = id + '_' + p + '.wav'; A.renombrar(p + '.wav', nom[p]); } return '';
     },
-    nota: k => k === 'src' ? 'Así suena tu canción entera.' : 'Cambiá de opción mientras suena para comparar.', accion: () => 'Quitar la voz de la canción entera', alUsar() { ir('separar'); separarYa('voz'); }, volver: () => { ir('separar'); verSeparar(); } });
+    nota: k => ({ src: 'Así suena tu canción entera.', sinvoz: 'El equilibrio recomendado. Después lo podés regular.', limpia: 'Queda menos voz, pero la música pierde algo de cuerpo.', voz: 'Lo que se reconoció como voz.' })[k], accion: () => 'Quitar la voz de la canción entera', alUsar() { ir('separar'); separarYa('voz'); }, volver: () => { ir('separar'); verSeparar(); } });
   verOnda(f);
 }
 alTerminar.separar = t => {
@@ -92,14 +91,18 @@ function podar() { separadas().slice(5).forEach(s => A.borrarSeparacion(s.id)); 
 
 // ---------- mezcladora ----------
 let M = null; const mv = $('mez-video');
-const RAPIDOS_2 = [['Sin voz', ['voz'], 0], ['Solo voz', ['voz'], 1], ['Todo', null]], RAPIDOS_6 = [['Todo', null], ['Sin voz', ['voz'], 0], ['Solo voz', ['voz'], 1], ['Sin batería', ['bateria'], 0], ['Sin guitarra', ['guitarra'], 0], ['Sin bajo', ['bajo'], 0], ['Sin piano', ['piano'], 0], ['Solo batería y bajo', ['bateria', 'bajo'], 1]]; let RAPIDOS = RAPIDOS_6;
+// Combinaciones de un toque: a qué volumen va cada canal nombrado (los demás a 100), o qué canal queda solo
+const RAPIDOS_3 = [['Sin voz', { voz: 0, restos: RESTOS }], ['Más limpia', { voz: 0, restos: 0 }], ['Más llena', { voz: 0, restos: 100 }], ['Solo voz', ['voz']], ['Todo', {}]];
+const RAPIDOS_7 = [['Todo', {}], ['Sin voz', { voz: 0, restos: RESTOS }], ['Solo voz', ['voz']], ['Sin batería', { bateria: 0 }], ['Sin guitarra', { guitarra: 0 }], ['Sin bajo', { bajo: 0 }], ['Sin piano', { piano: 0 }], ['Solo batería y bajo', ['bateria', 'bajo']]]; let RAPIDOS = RAPIDOS_7;
+function ponerRapido(i) { const q = RAPIDOS[i][1], de = k => Array.isArray(q) ? (q.includes(k) ? 100 : 0) : q[k] ?? 100; M.solo = -1; M.vol = CANALES.map(([k]) => de(k) || 100); M.mudo = CANALES.map(([k]) => !de(k)); }
 function abrirMezcla(s) {
-  CANALES = canalesDe(s); RAPIDOS = s.que === 'voz' ? RAPIDOS_2 : RAPIDOS_6; const ms = A.mezAbrir(s.id, CANALES.map(c => c[0]).join()); if (!ms) return ir('inicio');
-  M = { s, ms: +ms, pos: 0, suena: false, vel: 1, cuando: 0, vol: CANALES.map(() => 100), mudo: CANALES.map(c => s.que === 'voz' && c[0] === 'voz'), solo: -1, tocandoBarra: false };
+  CANALES = canalesDe(s); RAPIDOS = s.que === 'voz' ? RAPIDOS_3 : RAPIDOS_7; const ms = A.mezAbrir(s.id, CANALES.map(c => c[0]).join()); if (!ms) return ir('inicio');
+  M = { s, ms: +ms, pos: 0, suena: false, vel: 1, cuando: 0, solo: -1 }; ponerRapido(0);
   $('mez-t').textContent = s.nombre;
   mv.hidden = !s.video; if (s.video) { mv.src = `/separaciones/${s.id}/${s.video}`; mv.onerror = () => { if (mv.error) mv.hidden = true; }; mv.onloadeddata = () => { if (!mv.currentTime) mv.currentTime = .001; }; }
   $('rapidos').innerHTML = RAPIDOS.map(([n], i) => `<button data-i="${i}" aria-pressed="${!i}">${n}</button>`).join('');
   $('canales').innerHTML = CANALES.map(([k, n], i) => `<div class="canal" data-i="${i}" style="--c:var(--${k})"><button class="nom" aria-pressed="true" aria-label="Encender o apagar ${n}"><span>${n}</span></button><div class="cv"><canvas></canvas><input type="range" min="0" max="150" step="5" value="100" style="--p:66.6%;--c:var(--${k})" aria-label="Volumen de ${n}"></div><button class="solo" aria-pressed="false" aria-label="Escuchar solo ${n}">Solo</button></div>`).join('');
+  $('mez-nota').hidden = !CANALES.some(c => c[0] === 'restos');
   ir('mezcla'); if (!mezE) mezE = new Estudio($('mez-est'), FM); M.total = { onda: null, ondaVa: 0 }; mezE.abrir(M.total, M.ms / 1000); ondasMez();
 }
 alSalir.mezcla = v => { if (!M || v === 'proceso') { if (M && M.suena) { A.mezPausa(); mv.pause(); M.suena = false; } return; } A.mezCerrar(); mv.pause(); mv.removeAttribute('src'); mv.load(); M = null; pulso = 0; mezE.cerrar(); };
@@ -112,8 +115,7 @@ function aplicarMez(rapido) {
   sumaMez(); if (rapido !== -2) [...$('rapidos').children].forEach((b, i) => b.setAttribute('aria-pressed', i === rapido));
 }
 $('rapidos').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, [, q, solo] = RAPIDOS[i]; M.solo = -1; M.vol = CANALES.map(() => 100);
-  M.mudo = CANALES.map(([k]) => q ? (solo ? !q.includes(k) : q.includes(k)) : false); toque(); aplicarMez(i); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i; ponerRapido(i); toque(); aplicarMez(i); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
 };
 $('canales').addEventListener('click', e => {
   const c = e.target.closest('.canal'), b = e.target.closest('button'); if (!b) return; const i = +c.dataset.i;
@@ -149,7 +151,7 @@ oir('mezcla', d => {
 let gu = { que: 'mezcla', fmt: 'mp3' };
 $('mez-guardar').onclick = () => { gu = { que: M.s.video ? 'video' : 'mezcla', fmt: gu.fmt }; hojaGuardar(); };
 function hojaGuardar() {
-  const q = [...(M.s.video ? [['video', 'El video con esta mezcla', 'La imagen queda igual y cambia el sonido.']] : []), ['mezcla', 'Solo el sonido', 'Un archivo de audio con la mezcla como la escuchás.'], M.s.que === 'voz' ? ['pistas', 'La pista y la voz, cada una aparte', 'Un archivo para cada una.'] : ['pistas', 'Cada instrumento por separado', 'Un archivo para cada uno de los que están encendidos.']];
+  const q = [...(M.s.video ? [['video', 'El video con esta mezcla', 'La imagen queda igual y cambia el sonido.']] : []), ['mezcla', 'Solo el sonido', 'Un archivo de audio con la mezcla como la escuchás.'], M.s.que === 'voz' ? ['pistas', 'La pista y la voz, cada una aparte', 'Dos archivos. La pista va con los restos como los dejaste.'] : ['pistas', 'Cada instrumento por separado', 'Un archivo para cada uno de los que están encendidos.']];
   const f = [['mp3', 'MP3'], ['m4a', 'M4A'], ['wav', 'WAV'], ['flac', 'FLAC']];
   abrirHoja(`<h2>¿Qué querés guardar?</h2><div style="margin-top:8px">${q.map(([k, t, n]) => `<button class="op" data-q="${k}" role="radio" aria-checked="${gu.que === k}"><span><b>${t}</b><span class="nota">${n}</span></span><i class="llave"></i></button>`).join('')}</div>
     ${gu.que === 'video' ? '' : grupo('gu-f', f, gu.fmt)}<div class="par"><button class="chico" data-edi>Seguir en el editor</button><button class="grande" data-ok>Guardar</button></div>`, b => {
@@ -164,7 +166,8 @@ function mezclaArgs(s) {
 }
 async function guardarMezcla(alEditor) {
   const s = M.s, { van, ent, g } = mezclaArgs(s); if (!van.length) return cartel('Encendé al menos un instrumento');
-  const quita = CANALES.filter((c, i) => nivelDe(i) === 0).map(c => c[1].toLowerCase()), nom = limpio(s.nombre + '.x') + (s.que === 'voz' && quita.length === 1 ? (quita[0] === 'voz' ? ' (pista)' : ' (solo voz)') : quita.length === 0 ? ' (mezcla)' : quita.length <= 2 ? ' (sin ' + quita.join(' ni ') + ')' : van.length === 1 ? ` (solo ${CANALES.find(c => c[0] === van[0][0])[1].toLowerCase()})` : ' (mezcla)');
+  const firmes = CANALES.filter(c => c[0] !== 'restos'), on = firmes.filter(c => van.some(x => x[0] === c[0])), quita = firmes.filter(c => !on.includes(c)).map(c => c[1].toLowerCase());
+  const nom = limpio(s.nombre + '.x') + (!on.length ? ' (restos)' : !quita.length ? ' (mezcla)' : on.length === 1 && on[0][0] === 'pista' ? ' (pista)' : on.length === 1 ? ` (solo ${on[0][1].toLowerCase()})` : quita.length <= 2 ? ' (sin ' + quita.join(' ni ') + ')' : ' (mezcla)');
   const orig = arranque.separaciones + '/' + s.id + '/' + s.video, v = s.info.video, dur = { durUs: s.dur * 1e6 };
   if (alEditor) {
     const id = 'e' + Date.now(), n = id + (s.video ? '.mp4' : '.wav'); cartel('Preparando para el editor');
@@ -174,7 +177,8 @@ async function guardarMezcla(alEditor) {
     f.datos = leerDatos((await consultar(['-i', f.ruta])).registro); return abrirEditor([f]);
   }
   let tr;
-  if (gu.que === 'pistas') tr = (s.que === 'voz' ? CANALES : van).map(([k]) => { const id = k + Date.now(), out = trabajo(id + '.' + gu.fmt); return { id, nombre: limpio(s.nombre + '.x') + ' - ' + CANALES.find(c => c[0] === k)[1], ext: gu.fmt, clase: 'audio', salida: out, ...dur, intentos: [[['-i', `${arranque.separaciones}/${s.id}/${k}.wav`, ...codecAudio(gu.fmt, 'alta'), out]]] }; });
+  const re = CANALES.findIndex(c => c[0] === 'restos'), conRestos = ['-i', `${arranque.separaciones}/${s.id}/pista.wav`, '-i', `${arranque.separaciones}/${s.id}/restos.wav`, '-filter_complex', `[1:a]volume=${N(re < 0 ? 0 : nivelDe(re) || (M.solo >= 0 ? RESTOS / 100 : 0))}[r];[0:a][r]amix=inputs=2:normalize=0,alimiter=limit=0.97:level=disabled[m]`, '-map', '[m]'];
+  if (gu.que === 'pistas') tr = (s.que === 'voz' ? [['pista'], ['voz']] : van).map(([k]) => { const id = k + Date.now(), out = trabajo(id + '.' + gu.fmt); return { id, nombre: limpio(s.nombre + '.x') + ' - ' + CANALES.find(c => c[0] === k)[1], ext: gu.fmt, clase: 'audio', salida: out, ...dur, intentos: [[[...(k === 'pista' ? conRestos : ['-i', `${arranque.separaciones}/${s.id}/${k}.wav`]), ...codecAudio(gu.fmt, 'alta'), out]]] }; });
   else {
     const vid = gu.que === 'video', ext = vid ? 'mp4' : gu.fmt, id = 'm' + Date.now(), out = trabajo(id + '.' + ext);
     const arg = c => [...ent, ...(vid ? ['-i', orig] : []), '-filter_complex', g, ...(vid ? ['-map', `${van.length}:v:0`] : []), '-map', '[m]', ...(vid ? c : []), ...(vid ? ['-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart'] : codecAudio(gu.fmt, 'alta')), out];

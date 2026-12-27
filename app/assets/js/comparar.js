@@ -3,7 +3,7 @@ let C = null, cx = null, cmpE = null;
 const LARGO_VISTA = 1080; // lado corto máximo para mirar; alcanza para acercar sin trabar el teléfono
 /* q: {titulo, archivo, dur, desde, hasta, largo, pos, video:[ancho,alto]|null, onda, fuentes:[{k,n,peso?,hacer(t0,L,id,atar)}], sel, base:'src'|'',
        antes(t0,L,id,atar), nota(k), accion(k), alUsar(k), volver, otro}
-   hacer devuelve {wavs:[...], video:'...', peso, igual, archivos:[...]} con nombres de la carpeta de trabajo */
+   hacer devuelve {wavs:[nombre o [nombre, volumen]...], video:'...', peso, igual, archivos:[...]} con nombres de la carpeta de trabajo */
 function abrirComparar(q) {
   C = Object.assign({ gen: 0, listas: {}, t: 0, suena: false, junto: false, z: 1, x: 0, y: 0, fichas: [], borrar: [], reloj: 0 }, q); C.L = Math.min(q.largo, q.hasta - q.desde); C.pos = Math.max(q.desde, Math.min(q.hasta - C.L, q.pos));
   if (!cmpE) cmpE = new Estudio($('cmp-est'), { t: () => tC(), suena: () => !!C && C.suena, tocar: tocarC, pausar: pausarC, ir: t => irC(t) }, { fijo: 1, sinVel: true, ayuda: 'Arrastrá el recuadro para probar otra parte', sinSaltos: true, alMover: t => { C.pos = t; rehacer(); } });
@@ -55,7 +55,7 @@ async function rehacer() {
 let cartelMal = false;
 async function cargarC(f, r) {
   if (r.mal) return; r.buf = [];
-  if (cx) { r.gan = cx.createGain(); r.gan.gain.value = f.k === (C.mira || C.sel) ? 1 : 0; r.gan.connect(cx.an); for (const w of r.wavs || []) try { r.buf.push(await cx.decodeAudioData(await (await fetch(enWeb(w))).arrayBuffer())); } catch (e) { } }
+  if (cx) { r.gan = cx.createGain(); r.gan.gain.value = f.k === (C.mira || C.sel) ? 1 : 0; r.gan.connect(cx.an); for (const w of r.wavs || []) try { const [n, g] = [].concat(w), b = await cx.decodeAudioData(await (await fetch(enWeb(n))).arrayBuffer()); b.nivel = g ?? 1; r.buf.push(b); } catch (e) { } }
   if (r.video && C && C.video) {
     const v = $('cmp-esc').querySelector(`[data-k="${f.k}"] video`); if (!v) return; r.v = v;
     await new Promise(ok => { let rehice = false; const t = setTimeout(ok, 9000); v.onloadeddata = () => { clearTimeout(t); try { const q = document.createElement('canvas'); q.width = 360; q.height = Math.round(360 * v.videoHeight / v.videoWidth); q.getContext('2d').drawImage(v, 0, 0, q.width, q.height); v.parentElement.style.backgroundImage = `url(${q.toDataURL('image/jpeg', .7)})`; } catch (e) { } if (C && !C.suena) v.currentTime = Math.min(C.t, C.L - .05); ok(); };
@@ -70,7 +70,7 @@ const paraVer = (de, a) => ['-i', de, '-map', '0:v:0', '-an', '-vf', 'scale=trun
 const tC = () => !C ? 0 : C.suena && cx ? Math.max(0, cx.currentTime - C.reloj - (cx.outputLatency || cx.baseLatency || 0)) % C.L : C.t;
 // Para no exigirle al teléfono cuatro videos a la vez, se mueven solo las versiones que se están mirando
 const enVista = k => C.junto || k === (C.mira || C.sel) || (k === 'src' && !C.sinImagenSrc) || (C.sinImagenSrc && k !== 'src');
-function sumarC(r, k) { if (!r.buf) return; r.src = r.buf.map(b => { const s = cx.createBufferSource(); s.buffer = b; s.loop = true; s.loopEnd = Math.min(C.L, b.duration); s.connect(r.gan); const t = cx.currentTime + .03; s.start(t, (t - C.reloj) % C.L); return s; }); if (r.v && enVista(k)) { r.v.currentTime = tC(); r.v.play().catch(() => { }); } }
+function sumarC(r, k) { if (!r.buf) return; r.src = r.buf.map(b => { const s = cx.createBufferSource(); s.buffer = b; s.loop = true; s.loopEnd = Math.min(C.L, b.duration); if (b.nivel === 1) s.connect(r.gan); else { const g = cx.createGain(); g.gain.value = b.nivel; s.connect(g); g.connect(r.gan); } const t = cx.currentTime + .03; s.start(t, (t - C.reloj) % C.L); return s; }); if (r.v && enVista(k)) { r.v.currentTime = tC(); r.v.play().catch(() => { }); } }
 function tocarC() { if (!C || C.suena || !cx || !Object.keys(C.listas).length) return; A.foco(); cx.resume(); C.reloj = cx.currentTime - C.t; C.suena = true; for (const k in C.listas) sumarC(C.listas[k], k); pasoC(); }
 function pausarC() { if (!C || !C.suena) return; C.t = tC(); C.suena = false; for (const k in C.listas) { const r = C.listas[k]; for (const s of r.src || []) try { s.stop(); } catch (e) { } r.src = null; if (r.v) { r.v.pause(); r.v.playbackRate = 1; r.v.currentTime = Math.min(C.t, C.L - .04); } } }
 function irC(t) { const s = C.suena; if (s) pausarC(); C.t = Math.max(0, Math.min(C.L - .05, t)); if (s) tocarC(); }

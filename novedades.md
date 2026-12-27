@@ -1,9 +1,9 @@
-**Los archivos abren al instante.** Ya no se copian antes de usarlos, tampoco los de más de 2 GB, y las miniaturas las saca el decodificador del teléfono.
+**Separador nuevo, escrito desde cero.** Primero saca la voz de la canción entera y recién después reparte los instrumentos. En las pruebas con himnos de coro y piano quedó mucha menos voz en la pista que con la 2.1.
 
-**Ver cómo queda antes de convertir.** La app hace de verdad unos segundos con cada calidad. Podés escuchar y ver tu archivo contra el resultado, poner todas las calidades juntas con su peso, y acercar la imagen.
+**Quitar la voz.** Es la opción principal: te deja la pista para cantar y la voz sola.
 
-**Convierte con el chip de video.** Mucho más rápido en MP4, MOV, MKV y H.265. Antes de usarlo, la app comprueba que en tu teléfono salga bien; si no, usa el método anterior. Se puede apagar en Ajustes.
+**Restos, para regular de oído.** Lo que suena mezclado con la voz va en un canal aparte. Lo bajás si todavía se oye gente cantando y lo subís si la música quedó apagada.
 
-**Separación más rápida.** Motor nuevo, con dos modos: Rápido y Máxima calidad. También podés escuchar una muestra antes de separar la canción entera. La primera vez hay que volver a bajar el separador, 58 MB.
+**Todos los instrumentos.** Batería, bajo, guitarra, piano y el resto, ahora sin la voz metida adentro.
 
-**Reproductor de estudio.** Forma de onda, tiempo exacto y velocidad de 0,25× a 2×. Está en el recorte, la mezcladora y los archivos que ya guardaste.
+La primera vez hay que bajar lo que el separador aprendió: 102 MB para la voz y 55 MB más si querés los instrumentos. Tarda más que antes, y a cambio separa mejor.
