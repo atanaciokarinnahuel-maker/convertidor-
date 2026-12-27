@@ -209,4 +209,4 @@ $('le-deja').onclick = () => { marcando = -1; parar(); verMarca(); verEstrofas()
 $('le-tocar').onclick = () => { if (E.suena) parar(); else tocar(); }; $('le-marcar').onclick = () => { toque(); hojaTiempos(); };
 $('le-listo').onclick = () => atras();
 volverDe.letra = () => { marcando = -1; if (E && E.pr.letra) { E.pr.letra.estrofas = E.pr.letra.estrofas.filter(e => e.t.trim()).sort((a, b) => a.a - b.a); if (!E.pr.letra.estrofas.length) E.pr.letra = null; } ir('editor'); if (E && E.pr.letra && E.base === 'audio' && !E.pr.fondo) { abrirPanel('fondo'); cartel('Elegí un fondo y se arma el video'); } };
-alEntrar.letra = () => { abierta = -1; marcando = -1; cantada = -2; verMarca(); verEstrofas(); }; alSalir.letra = () => { parar(); document.activeElement && document.activeElement.blur(); };
+alEntrar.letra = () => { abierta = -1; marcando = -1; cantada = -2; verMarca(); verEstrofas(); }; alSalir.letra = v => { parar(); if (v !== 'editor') soltarVideos(); document.activeElement && document.activeElement.blur(); };

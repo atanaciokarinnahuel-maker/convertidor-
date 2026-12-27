@@ -62,7 +62,9 @@ function vaciarEditor() { // guarda y suelta todo, sin cambiar de pantalla
 }
 function cerrarEditor() { const g = E && (E.enDisco || JSON.stringify(E.pr) !== E.guardado); vaciarEditor(); if (g) cartel('Guardado en Proyectos'); ir(g ? 'proyectos' : 'inicio'); }
 volverDe.editor = () => { if (E && E.panel) return cerrarPanel(); cerrarEditor(); };
-alSalir.editor = () => parar();
+// Fuera del editor se sueltan los decodificadores: los teléfonos tienen pocos, y los necesita el reproductor o la exportación
+function soltarVideos() { for (const v of [...V, vf, mus]) { if (!v.de) continue; v.removeAttribute('src'); v.load(); v.de = null; v.busca = false; v.sig = null; } V.forEach(v => v.p = null); }
+alSalir.editor = v => { parar(); if (v !== 'letra') soltarVideos(); };
 alEntrar.editor = () => { if (E) { refrescar(); irA(E.t); } };
 
 // ---------- cambios, deshacer y rehacer ----------
