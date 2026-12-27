@@ -6,7 +6,7 @@ const LARGO_VISTA = 1080; // lado corto máximo para mirar; alcanza para acercar
    hacer devuelve {wavs:[...], video:'...', peso, igual, archivos:[...]} con nombres de la carpeta de trabajo */
 function abrirComparar(q) {
   C = Object.assign({ gen: 0, listas: {}, t: 0, suena: false, junto: false, z: 1, x: 0, y: 0, fichas: [], borrar: [], reloj: 0 }, q); C.L = Math.min(q.largo, q.hasta - q.desde); C.pos = Math.max(q.desde, Math.min(q.hasta - C.L, q.pos));
-  if (!cmpE) cmpE = new Estudio($('cmp-est'), { t: () => tC(), suena: () => !!C && C.suena, tocar: tocarC, pausar: pausarC, ir: t => irC(t) }, { fijo: 1, sinVel: true, sinSaltos: true, alMover: t => { C.pos = t; rehacer(); } });
+  if (!cmpE) cmpE = new Estudio($('cmp-est'), { t: () => tC(), suena: () => !!C && C.suena, tocar: tocarC, pausar: pausarC, ir: t => irC(t) }, { fijo: 1, sinVel: true, ayuda: 'Arrastrá el recuadro para probar otra parte', sinSaltos: true, alMover: t => { C.pos = t; rehacer(); } });
   cmpE.op.fijo = C.L; $('cmp-t').textContent = q.titulo; $('cmp-otro').hidden = !q.otro; $('cmp-junto').hidden = !q.video || q.fuentes.length < 3;
   ir('comparar'); escenaC(); cmpE.abrir(q.onda, q.dur, { a: C.pos, b: C.pos + C.L }); cmpE.tt.textContent = ''; rehacer();
 }
@@ -21,13 +21,15 @@ function opsC() {
 }
 function acomodar() { // en "todas juntas" cada una va en su cuadro; si no, todas en el mismo lugar
   const e = $('cmp-esc'); e.classList.toggle('juntas', C.junto); $('cmp-junto').setAttribute('aria-pressed', C.junto); $('cmp-junto').querySelector('span').textContent = C.junto ? 'De a una' : 'Todas juntas';
-  if (!C.video) return; const [w, h] = C.video, W = e.parentElement.clientWidth, alto = Math.max(200, Math.min(innerHeight * .5, 520)), n = C.fuentes.length;
-  if (C.junto) { const col = 2, fil = Math.ceil(n / 2), k = Math.min((W - 6) / col / w, (alto - 6 * (fil - 1)) / fil / h); e.style.width = w * k * col + 6 + 'px'; e.style.height = h * k * fil + 6 * (fil - 1) + 'px'; }
-  else { const k = Math.min(W / w, alto / h); e.style.width = w * k + 'px'; e.style.height = h * k + 'px'; }
+  if (!C.video) return; const [w, h] = C.video, W = e.parentElement.clientWidth, alto = Math.max(190, Math.min(innerHeight - 545, 560)), n = C.fuentes.length;
+  if (C.junto) { // la cantidad de columnas que deja cada cuadro lo más grande posible
+    const [k, col] = [2, 3, 4].map(c => { const f = Math.ceil(n / c); return [Math.min((W - 6 * (c - 1)) / c / w, (alto - 6 * (f - 1)) / f / h), c]; }).sort((a, b) => b[0] - a[0])[0], fil = Math.ceil(n / col);
+    e.style.gridTemplateColumns = `repeat(${col},1fr)`; e.style.width = w * k * col + 6 * (col - 1) + 'px'; e.style.height = h * k * fil + 6 * (fil - 1) + 'px';
+  } else { const k = Math.min(W / w, alto / h); e.style.width = w * k + 'px'; e.style.height = h * k + 'px'; }
 }
 function verSelC() {
   const s = C.mira || C.sel; $('cmp-esc').querySelectorAll('.cel').forEach(c => { const mia = c.dataset.k === s || (!C.junto && s === 'src' && C.sinImagenSrc && c.dataset.k === C.fuentes[1].k); c.classList.toggle('ve', mia); c.classList.toggle('sel', c.dataset.k === C.sel); });
-  $('cmp-ops').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === C.sel)); $('cmp-cual').textContent = fuenteC(s).n; $('cmp-cual').hidden = !!C.video && C.junto;
+  $('cmp-ops').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === C.sel)); $('cmp-cual').textContent = fuenteC(s).n; $('cmp-cual').hidden = !C.mira;
   $('cmp-nota').textContent = C.nota ? C.nota(C.sel, C.listas[C.sel]) : ''; const b = $('cmp-ya'), t = C.accion && C.accion(C.sel); b.hidden = !C.accion; b.disabled = !t; b.textContent = t || 'Elegí una opción'; volumenC();
 }
 function volumenC() { if (!cx) return; const s = C.mira || C.sel; for (const k in C.listas) { const g = C.listas[k].gan; if (g) g.gain.setTargetAtTime(k === s ? 1 : 0, cx.currentTime, .006); } }
@@ -126,7 +128,7 @@ function fuenteOriginal(f, n, peso, conImagen = true) {
 async function hacerMuestra(intentos, s, L, largo, borrar, atar, conVideo) { // s: nombre del archivo que sale
   let r = null; for (const pasos of intentos) { let ok = true; for (const p of pasos) { r = await consultar(p, atar); if (r.codigo) { ok = false; break; } } if (ok) break; }
   const archivos = [s, ...borrar]; if (!r || r.codigo) return { mal: r ? r.registro : 'sin receta', archivos };
-  const b = +A.bytes(s), w = s.replace(/\.\w+$/, '_o.wav'), q = await consultar(['-i', trabajo(s), '-map', '0:a:0', '-ac', '2', '-ar', '48000', '-c:a', 'pcm_s16le', trabajo(w)], atar); archivos.push(w); let video = conVideo ? s : '';
+  const b = +A.bytes(s), w = s.replace(/\.\w+$/, '_o.wav'), q = /\.gif$/.test(s) ? { codigo: 1 } : await consultar(['-i', trabajo(s), '-map', '0:a:0', '-ac', '2', '-ar', '48000', '-c:a', 'pcm_s16le', trabajo(w)], atar); archivos.push(w); let video = conVideo ? s : '';
   if (conVideo && !/\.(mp4|m4v|mov|mkv|webm|3gp)$/.test(s)) { video = s.replace(/\.\w+$/, '_ver.mp4'); archivos.push(video); const x = await consultar(paraVer(trabajo(s), trabajo(video)), atar); if (x.codigo) return { mal: x.registro, archivos }; }
   return { video, wavs: q.codigo ? [] : [w], peso: b > 0 ? b / L * largo : null, archivos };
 }

@@ -57,7 +57,16 @@
     <button class="op" id="ruido" role="switch"><span><b>Limpiar ruido de fondo</b><span class="nota">Viento, zumbido o ventilador.</span></span><i class="llave"></i></button>
     <button class="op" id="voz" role="switch"><span><b>Realzar la voz</b><span class="nota">Para charlas, clases y notas de voz.</span></span><i class="llave"></i></button>
   </section>
-  <div class="pie"><button class="grande" id="convertir"></button></div>
+  <div class="pie doble"><button class="chico" id="previa">Ver cómo queda</button><button class="grande" id="convertir"></button></div>
+</main>
+
+<main id="comparar" class="vista" hidden>
+  <header class="cabeza"><button class="redondo" data-atras aria-label="Volver"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="cmp-t"></h1><button class="chico" id="cmp-otro" hidden>Otro archivo</button></header>
+  <div class="cmp-marco"><div id="cmp-esc"></div><span id="cmp-cual"></span><div class="cmp-barra" id="cmp-nota2"><button class="chico" id="cmp-junto" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.6"/><rect x="13" y="4" width="8" height="7" rx="1.6"/><rect x="3" y="13" width="8" height="7" rx="1.6"/><rect x="13" y="13" width="8" height="7" rx="1.6"/></svg><span>Todas juntas</span></button><button class="chico" id="cmp-lupa"><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21M10.5 8v5M8 10.5h5"/></svg><span>Acercar</span></button></div></div>
+  <div class="cmp-ops" id="cmp-ops"></div>
+  <p class="nota" id="cmp-nota"></p>
+  <div id="cmp-est"></div>
+  <div class="pie"><button class="grande" id="cmp-ya"></button></div>
 </main>
 
 <main id="separar" class="vista" hidden>
@@ -66,9 +75,10 @@
   <h1 class="t">Separar los instrumentos</h1>
   <div class="instr"><span style="--k:var(--voz)">Voz</span><span style="--k:var(--bateria)">Batería</span><span style="--k:var(--bajo)">Bajo</span><span style="--k:var(--guitarra)">Guitarra</span><span style="--k:var(--piano)">Piano</span><span style="--k:var(--otros)">El resto</span></div>
   <section class="panel" id="sep-arch" style="padding-block:6px"></section>
-  <p class="nota" id="sep-nota" style="margin-top:14px"></p>
   <div id="sep-baja" hidden><div class="barra" style="height:8px"><i></i></div><p class="nota" style="margin-top:8px"></p></div>
-  <button class="grande" id="sep-ya" style="margin-top:16px"></button>
+  <div id="sep-modos"></div>
+  <button class="chico" id="sep-muestra"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 7v10M21 10v4"/></svg>Escuchar una muestra antes</button>
+  <p class="nota" id="sep-nota"></p>
 </main>
 
 <main id="proceso" class="vista" hidden>
@@ -96,8 +106,8 @@
     <div class="rapidos" id="rapidos"></div>
     <section class="panel" id="canales" style="padding-block:4px"></section>
   </div>
-  <div class="mando"><span class="num" id="mez-a">0:00</span><input type="range" id="mez-pos" min="0" max="1000" value="0" aria-label="Posición"><span class="num" id="mez-b" style="text-align:end"></span></div>
-  <div class="abajo-mez"><button class="tocar" id="mez-tocar" aria-label="Reproducir"></button><button class="grande" id="mez-guardar">Guardar</button></div>
+  <div id="mez-est"></div>
+  <button class="grande" id="mez-guardar">Guardar</button>
 </main>
 
 <main id="editor" class="vista" hidden>
@@ -112,15 +122,21 @@
 
 <div id="recorte" class="velo" hidden><div class="hoja" role="dialog" aria-label="Recortar">
   <h2 id="rec-t"></h2>
-  <div class="pantalla" id="rec-pant"><video id="rec-video" playsinline></video></div>
-  <div class="tira" id="tira"><div class="som" id="s0" style="left:0"></div><div class="som" id="s1" style="right:0"></div><div class="marco" id="marco"></div><div class="aguja" id="aguja"></div><div class="asa" id="asa0"></div><div class="asa" id="asa1"></div></div>
+  <div id="rec-esc"></div>
+  <div id="rec-est"></div>
   <div class="tiempos">
-    <div class="caja"><label class="nota" for="t0">Empieza</label><input id="t0" inputmode="decimal" autocomplete="off"><div class="pasos"><button data-a="0" data-d="-0.5">−0,5 s</button><button data-a="0" data-d="0.5">+0,5 s</button></div></div>
-    <div class="caja"><label class="nota" for="t1">Termina</label><input id="t1" inputmode="decimal" autocomplete="off"><div class="pasos"><button data-a="1" data-d="-0.5">−0,5 s</button><button data-a="1" data-d="0.5">+0,5 s</button></div></div>
+    <div class="caja"><label class="nota" for="t0">Empieza</label><input id="t0" inputmode="decimal" autocomplete="off"><div class="pasos"><button data-a="0" data-d="-0.1">−0,1</button><button data-a="0" data-d="0.1">+0,1</button></div></div>
+    <div class="caja"><label class="nota" for="t1">Termina</label><input id="t1" inputmode="decimal" autocomplete="off"><div class="pasos"><button data-a="1" data-d="-0.1">−0,1</button><button data-a="1" data-d="0.1">+0,1</button></div></div>
   </div>
   <p class="nota" id="rec-n" style="text-align:center;margin-top:12px"></p>
-  <button class="chico" id="oir" style="width:100%;min-height:52px;margin-top:10px">Reproducir el tramo</button>
   <div class="par"><button class="chico" id="sin-corte">Usar entero</button><button class="grande" id="usar-corte">Recortar</button></div>
+</div></div>
+<div id="repro" class="velo" hidden><div class="hoja" role="dialog" aria-label="Reproductor">
+  <div class="cabeza"><h2 id="rep-t"></h2><button class="redondo" id="rep-x" aria-label="Cerrar"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <p class="nota" id="rep-n"></p>
+  <div id="rep-esc"></div>
+  <div id="rep-est"></div>
+  <div class="par" id="rep-acc"><button class="chico" id="rep-ab">Abrir con otra app</button><button class="chico" id="rep-co">Compartir</button></div>
 </div></div>
 <div id="hoja" class="velo" hidden><div class="hoja" role="dialog" id="hoja-c"></div></div>
 <div id="detalle" class="velo" hidden><div class="hoja" role="dialog" aria-label="Detalle del error">
@@ -132,6 +148,9 @@
 <script src="js/recetas.js"></script>
 <script src="js/render.js"></script>
 <script src="js/base.js"></script>
+<script src="js/estudio.js"></script>
+<script src="js/chip.js"></script>
+<script src="js/comparar.js"></script>
 <script src="js/convertir.js"></script>
 <script src="js/separar.js"></script>
 <script src="js/editor.js"></script>

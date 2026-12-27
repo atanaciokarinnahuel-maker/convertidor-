@@ -1,5 +1,5 @@
 // Separar una canción en instrumentos y mezclarlos a gusto.
-const MODELO = { url: `https://github.com/${REPO}/releases/download/modelo-2/separador.mnn`, sha: 'SHA_MODELO', bytes: 'BYTES_MODELO' };
+const MODELO = { url: `https://github.com/${REPO}/releases/download/modelo-2/separador.mnn`, sha: 'c17dc161b6cc08e0e04f112a1e0a2ef33828955314407074d51de44391c360dc', bytes: '58504348' };
 const CANALES = [['voz', 'Voz'], ['bateria', 'Batería'], ['bajo', 'Bajo'], ['guitarra', 'Guitarra'], ['piano', 'Piano'], ['otros', 'El resto']];
 let sepF = null, bajando = '';
 
@@ -53,15 +53,15 @@ async function separarYa(modo) {
 function muestraSeparar() {
   const f = sepF, d = f.datos, L = Math.min(7.7, d.dur); let nom = {};
   const pistas = (k, n, lista) => ({ k, n, async hacer() { return { wavs: lista.map(p => nom[p]), archivos: lista.map(p => nom[p]) }; } }), todas = CANALES.map(c => c[0]);
-  abrirComparar({ titulo: 'Muestra de la separación', onda: f, dur: d.dur, desde: 0, hasta: d.dur, largo: L, pos: d.dur * .4, video: null, sel: 'sinvoz',
+  abrirComparar({ titulo: 'Muestra', onda: f, dur: d.dur, desde: 0, hasta: d.dur, largo: L, pos: d.dur * .4, video: null, sel: 'sinvoz',
     fuentes: [fuenteOriginal(f, 'Tu canción', null, false), pistas('sinvoz', 'Sin voz', todas.filter(p => p !== 'voz')), pistas('voz', 'Solo voz', ['voz']), pistas('sinbat', 'Sin batería', todas.filter(p => p !== 'bateria')), pistas('guitarra', 'Solo guitarra', ['guitarra'])],
     async antes(t, Lm, id, atar) {
       const raw = id + '.f32', a = await consultar(['-ss', N(t), '-t', N(Lm), '-i', f.ruta, '-map', '0:a:0', '-ac', '2', '-ar', '44100', '-f', 'f32le', trabajo(raw)], atar); if (a.codigo) return a.registro;
       const r = await consultar({ prog: 'separar', args: argsSeparar(trabajo(raw), arranque.trabajo, 'rapido') }, atar); A.borrar(raw); if (r.codigo) return r.registro; anotarTramos(r.registro);
       nom = {}; for (const p of todas) { nom[p] = id + '_' + p + '.wav'; A.renombrar(p + '.wav', nom[p]); } return '';
     },
-    nota: k => k === 'src' ? 'Así suena tu canción entera.' : 'Tocá otra opción mientras suena para comparar. Arrastrá el recuadro para probar otra parte.', accion: () => '', volver: () => { ir('separar'); verSeparar(); } });
-  $('cmp-ya').hidden = true; verOnda(f);
+    nota: k => k === 'src' ? 'Así suena tu canción entera.' : 'Cambiá de opción mientras suena para comparar.', accion: () => 'Separar la canción entera', alUsar() { ir('separar'); verSeparar(); }, volver: () => { ir('separar'); verSeparar(); } });
+  verOnda(f);
 }
 alTerminar.separar = t => {
   const r = t.resultados[0] || {};

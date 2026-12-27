@@ -34,16 +34,16 @@ class Estudio {
     this.m = m; this.op = op; this.dur = 1; this.a = 0; this.b = 1; this.v0 = 0; this.v1 = 1; this.o = null; this.vel = 1; this.visto = ''; this.arr = null;
     caja.classList.add('est');
     caja.innerHTML = `<div class="est-pista"><div class="est-cuadros" hidden></div><canvas class="est-onda" role="img" aria-label="Forma de onda"></canvas>
-      ${op.marcas || op.fijo ? '<div class="est-marco"></div>' : ''}<div class="est-aguja"></div>${op.marcas ? '<div class="est-asa" data-m="0" role="slider" aria-label="Comienzo" tabindex="0"></div><div class="est-asa" data-m="1" role="slider" aria-label="Final" tabindex="0"></div>' : ''}<output class="est-globo num" hidden></output></div>
+      ${op.marcas || op.fijo ? `<div class="est-marco ${op.fijo ? 'fijo' : ''}"></div>` : ''}<div class="est-aguja"></div>${op.marcas ? '<div class="est-asa" data-m="0" role="slider" aria-label="Comienzo" tabindex="0"></div><div class="est-asa" data-m="1" role="slider" aria-label="Final" tabindex="0"></div>' : ''}<output class="est-globo num" hidden></output></div>
       <div class="est-mando"><div class="est-t num"><span></span><small></small></div><div class="est-bot">${op.sinSaltos ? '' : `<button data-s="-5" aria-label="Cinco segundos atrás">${icoSalto(-5)}</button>`}<button class="tocar" aria-label="Reproducir"></button>${op.sinSaltos ? '' : `<button data-s="5" aria-label="Cinco segundos adelante">${icoSalto(5)}</button>`}</div>
-      <div class="est-der">${op.sinVel ? '' : '<button class="est-vel num" aria-label="Velocidad" aria-expanded="false">1×</button>'}</div></div>
+      <div class="est-der">${op.sinVel ? `<small>${op.ayuda || ''}</small>` : '<button class="est-vel num" aria-label="Velocidad" aria-expanded="false">1×</button>'}</div></div>
       <div class="est-vels" hidden>${VELOCIDADES.map(v => `<button data-v="${v}" class="num" aria-pressed="${v === 1}">${nVel(v)}</button>`).join('')}</div>`;
     const q = s => caja.querySelector(s); this.caja = caja; this.pista = q('.est-pista'); this.cv = q('.est-onda'); this.cu = q('.est-cuadros'); this.ag = q('.est-aguja'); this.mar = q('.est-marco'); this.asas = [...caja.querySelectorAll('.est-asa')];
     this.gl = q('.est-globo'); this.tx = q('.est-t span'); this.tt = q('.est-t small'); this.bt = q('.tocar'); this.bv = q('.est-vel'); this.vs = q('.est-vels'); this.der = q('.est-der');
     this.bt.onclick = () => this.tocar();
     caja.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { toque(); this.ir(this.m.t() + +b.dataset.s); });
     if (this.bv) this.bv.onclick = () => { this.vs.hidden = !this.vs.hidden; this.bv.setAttribute('aria-expanded', !this.vs.hidden); };
-    this.vs.onclick = e => { const b = e.target.closest('button'); if (b) { toque(); this.ponerVel(+b.dataset.v); } };
+    this.vs.onclick = e => { const b = e.target.closest('button'); if (b) { toque(); this.ponerVel(+b.dataset.v); this.bv.click(); } };
     this.gestos();
   }
   // o: donde está la onda (un archivo o una pista); da: {a, b, cuadros}
@@ -53,7 +53,7 @@ class Estudio {
   tramo(a, b) { this.a = a; this.b = b; this.visto = ''; }
   ponerVel(v) { this.vel = v; if (this.m.vel) this.m.vel(v); if (this.bv) { this.bv.textContent = nVel(v); this.bv.classList.toggle('si', v !== 1); } [...this.vs.children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === v)); }
   tocar() {
-    if (this.bloqueado) return; if (this.m.suena()) return this.m.pausar(); toque(); const t = this.m.t();
+    if (this.bloqueado) return; if (this.m.suena()) return this.m.pausar(); toque(); if (this.op.fijo) return this.m.tocar(); const t = this.m.t();
     if (t < this.a - .01 || t >= this.b - .06) this.m.ir(this.a); this.m.tocar();
   }
   ir(t) { this.m.ir(Math.max(this.a, Math.min(this.b - .02, t))); }
@@ -66,9 +66,9 @@ class Estudio {
     this.tx.textContent = horaFina(this.op.fijo ? this.a + t : t);
     const tp = this.op.fijo ? this.a + t : t, clave = [Math.round(this.aX(tp) * W * 2), this.a, this.b, this.v0, this.v1, this.o.ondaVa, W, tema].join(); if (clave === this.visto) return; this.visto = clave;
     const D = this.dur; dibujarOnda(this.cv, { onda: this.o.onda, va: this.o.ondaVa || 0, p: tp / D, a: this.a / D - 1e-6, b: this.b / D + 1e-6, v0: this.v0 / D, v1: this.v1 / D });
-    this.ag.style.transform = `translateX(${this.aX(tp) * W}px)`; const xa = this.aX(this.a) * W, xb = this.aX(this.b) * W;
-    if (this.mar) { this.mar.style.left = xa + 'px'; this.mar.style.width = Math.max(0, xb - xa) + 'px'; }
-    if (this.asas.length) { this.asas[0].style.transform = `translateX(${xa}px)`; this.asas[1].style.transform = `translateX(${xb}px)`; }
+    const xg = this.aX(tp) * W; this.ag.style.transform = `translateX(${xg}px)`; this.ag.style.visibility = xg < -2 || xg > W + 2 ? 'hidden' : ''; const xa = this.aX(this.a) * W, xb = this.aX(this.b) * W;
+    if (this.mar) { const l = Math.max(-1, xa), r = Math.min(W + 1, xb); this.mar.style.left = l + 'px'; this.mar.style.width = Math.max(0, r - l) + 'px'; }
+    if (this.asas.length) { this.asas[0].style.visibility = xa < -3 || xa > W + 3 ? 'hidden' : ''; this.asas[1].style.visibility = xb < -3 || xb > W + 3 ? 'hidden' : ''; this.asas[0].style.transform = `translateX(${xa}px)`; this.asas[1].style.transform = `translateX(${xb}px)`; }
     if (!this.cu.hidden) { const an = W * D / (this.v1 - this.v0); this.cu.style.backgroundSize = an + 'px 100%'; this.cu.style.backgroundPosition = -this.v0 / (this.v1 - this.v0) * W + 'px 0'; }
   }
   globo(t) { const g = this.gl; g.hidden = t == null; if (t == null) return; g.textContent = horaFina(t); const W = this.pista.clientWidth; g.style.left = Math.max(38, Math.min(W - 38, this.aX(t) * W)) + 'px'; }

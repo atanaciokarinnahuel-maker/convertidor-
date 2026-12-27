@@ -207,7 +207,7 @@ async function compararArmar(f) {
   } }))];
   let video = null; if (vid) { const r = musical ? TAM_FORMA[op.forma] : [v.w, v.h], k = LARGO_VISTA / Math.min(...r); video = r.map(x => x * k); }
   const lista = utiles(), nombre = F.n;
-  abrirComparar({ titulo: 'Cómo va a quedar', onda: f, dur: f.datos.dur, desde: f.t0, hasta: f.t1, largo: L, pos: C && C.f === f ? C.pos : f.t0 + largo * .35, f, video, fuentes, sinImagenSrc: musical,
+  abrirComparar({ titulo: 'Cómo queda', onda: f, dur: f.datos.dur, desde: f.t0, hasta: f.t1, largo: L, pos: C && C.f === f ? C.pos : f.t0 + largo * .35, f, video, fuentes, sinImagenSrc: musical,
     sel: conCal ? (cals.includes(op[campo]) ? op[campo] : cals[0]) : 'asi',
     nota(k, l) {
       if (k === 'src') return 'Este es tu archivo, sin tocar.'; if (l && l.mal) return 'Esta opción falló. Probá con otra.'; if (l && l.igual) return 'La imagen se copia sin tocar: queda idéntica y tarda segundos.'; if (!l || l.peso == null || !pesoSrc || musical || (!vid && v)) return '';

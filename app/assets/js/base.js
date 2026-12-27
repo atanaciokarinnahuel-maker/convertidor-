@@ -308,7 +308,7 @@ function verResultados(t, volverTexto, volverVista) {
     const c = t.cola.find(x => x.id === r.id) || {};
     return `<div class="res" data-r="${r.id}"><div class="fila"><span class="sello ${c.clase === 'audio' ? '' : 'v'}">${esc((c.ext || '').toUpperCase())}</span><div class="txt"><b>${esc(r.ok ? r.nombre : c.nombre)}</b>
       <span class="${r.ok ? 'nota' : 'aviso'}">${r.ok ? (c.antes ? 'De ' + peso(c.antes) + ' a ' + peso(r.bytes) : peso(r.bytes)) : 'No se pudo terminar'}</span></div></div>
-      <div class="acc">${r.ok ? '<button class="chico" data-ab>${c.clase === 'audio' ? 'Escuchar' : 'Ver'}</button><button class="chico" data-co>Compartir</button>' : '<button class="chico" data-de style="grid-column:1/-1">Ver detalle</button>'}</div></div>`;
+      <div class="acc">${r.ok ? `<button class="chico" data-ab>${c.clase === 'audio' ? 'Escuchar' : 'Ver'}</button><button class="chico" data-co>Compartir</button>` : '<button class="chico" data-de style="grid-column:1/-1">Ver detalle</button>'}</div></div>`;
   }).join('');
   $('compartir-todo').hidden = bien.length < 2; $('volver').hidden = volverVista === 'inicio'; $('volver').textContent = volverTexto;
   ir('fin');
