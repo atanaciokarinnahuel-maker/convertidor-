@@ -1,6 +1,7 @@
 // Lee la letra escrita en un video: mira un cuadro cada tanto, encuentra los renglones, los lee y junta en estrofas lo que
 // queda quieto en pantalla. Los modelos (PP-OCRv6, Apache 2.0) van adentro del programa y los corre MNN (Apache 2.0).
 // Uso: leer <ffmpeg> <salida.json> <fps> <ancho> <alto> <segundos> <args de ffmpeg para abrir el video...>
+//      leer recortar <320x320.rgb> <salida.gris>   (qué parte de una imagen es el dibujo y cuál el fondo; U-2-Net chico, Apache 2.0)
 //      leer imagen <ancho> <alto> < rgb24     (para las pruebas: un solo cuadro por la entrada)
 #include <MNN/Interpreter.hpp>
 #include <algorithm>
@@ -19,7 +20,7 @@
 using std::string; using std::vector;
 
 #define METER(n, ruta) __asm__(".section .rodata\n.balign 64\n.global " #n "\n" #n ":\n.incbin \"" ruta "\"\n.global " #n "_fin\n" #n "_fin:\n.byte 0\n.previous\n"); extern "C" const unsigned char n[], n##_fin[];
-METER(m_det, "det.mnn") METER(m_rec, "rec.mnn") METER(m_signos, "signos.txt")
+METER(m_det, "det.mnn") METER(m_rec, "rec.mnn") METER(m_signos, "signos.txt") METER(m_fondo, "fondo.mnn")
 
 // ---------- texto en UTF-8, signo por signo ----------
 typedef vector<string> Signos;
@@ -50,10 +51,10 @@ struct Red {
         MNN::ScheduleConfig c; c.type = MNN_FORWARD_CPU; c.numThread = hilos; MNN::BackendConfig bc; bc.precision = MNN::BackendConfig::Precision_Normal; bc.memory = MNN::BackendConfig::Memory_Normal; c.backendConfig = &bc;
         s = r->createSession(c); in = r->getSessionInput(s, nullptr);
     }
-    vector<float> correr(const vector<float> &x, int w, int h, vector<int> &sale) {
+    vector<float> correr(const vector<float> &x, int w, int h, vector<int> &sale, const char *cual = nullptr) {
         vector<int> f = {1, 3, h, w}; if (f != forma) { r->resizeTensor(in, f); r->resizeSession(s); forma = f; }
         MNN::Tensor hi(in, MNN::Tensor::CAFFE); memcpy(hi.host<float>(), x.data(), x.size() * 4); in->copyFromHostTensor(&hi); r->runSession(s);
-        MNN::Tensor *o = r->getSessionOutput(s, nullptr); MNN::Tensor ho(o, MNN::Tensor::CAFFE); o->copyToHostTensor(&ho); sale = ho.shape();
+        MNN::Tensor *o = r->getSessionOutput(s, cual); MNN::Tensor ho(o, MNN::Tensor::CAFFE); o->copyToHostTensor(&ho); sale = ho.shape();
         return vector<float>(ho.host<float>(), ho.host<float>() + ho.elementSize());
     }
 };
@@ -209,8 +210,16 @@ static string signos(const string &t) {
     return o;
 }
 
+static int recortar(const char *ent, const char *sal, int hilos) {
+    const int L = 320; vector<uint8_t> p(L * L * 3); FILE *f = fopen(ent, "rb"); if (!f || fread(p.data(), 1, p.size(), f) != p.size()) { fprintf(stderr, "no se pudo abrir la imagen\n"); return 3; } fclose(f);
+    float mx = 1; for (uint8_t v : p) mx = std::max(mx, (float) v); vector<float> x(p.size()); const float me[3] = {.485f, .456f, .406f}, de[3] = {.229f, .224f, .225f}; for (int c = 0; c < 3; c++) for (int i = 0; i < L * L; i++) x[c * L * L + i] = (p[i * 3 + c] / mx - me[c]) / de[c];
+    Red r(m_fondo, m_fondo_fin, hilos); vector<int> t; vector<float> y = r.correr(x, L, L, t, "1959"); if (y.size() < (size_t) L * L) return 5; float a = 1e9f, b = -1e9f; for (int i = 0; i < L * L; i++) { a = std::min(a, y[i]); b = std::max(b, y[i]); }
+    for (int i = 0; i < L * L; i++) p[i] = (uint8_t) lroundf((y[i] - a) / std::max(1e-6f, b - a) * 255); f = fopen(sal, "wb"); if (!f) return 6; fwrite(p.data(), 1, L * L, f); fclose(f); printf("avance=1\n"); return 0;
+}
+
 int main(int n, char **a) {
     if (n < 4) return 2; int hilos = std::max(1, std::min(4, (int) std::thread::hardware_concurrency() / 2 + (std::thread::hardware_concurrency() < 5)));
+    if (n > 3 && !strcmp(a[1], "recortar")) return recortar(a[2], a[3], hilos);
     busca = new Red(m_det, m_det_fin, hilos); lee = new Red(m_rec, m_rec_fin, hilos); SIGNOS = partir(string((const char *) m_signos, m_signos_fin - m_signos));
     if (!strcmp(a[1], "imagen")) { Imagen m; m.w = atoi(a[2]); m.h = atoi(a[3]); m.p.resize((size_t) m.w * m.h * 3); while (leerTodo(0, m.p.data(), m.p.size())) printf("%s\n\f", junto(leerCuadro(m, 960)).c_str()); return 0; }
     if (n < 8) return 2; const char *salida = a[2]; double fps = atof(a[3]), dur = atof(a[6]); int W = atoi(a[4]), H = atoi(a[5]);
