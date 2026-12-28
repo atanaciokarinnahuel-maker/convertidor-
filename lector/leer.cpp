@@ -143,6 +143,22 @@ static bool mismaLetra(const Imagen &a, const Imagen &b, const vector<Renglon> &
         double c = (ab - sa * sb / n) / sqrt(std::max(1., aa - sa * sa / n) * std::max(1., bb - sb * sb / n)); if (c < .93) return false; }
     return true;
 }
+// Marca de agua: lo que se queda quieto mientras la letra de alrededor cambia, y además no va con ella (otro tamaño, corrido a un costado o lejos).
+// Un coro que vuelve muchas veces, o un "fue por mí" que cierra cada estrofa, también se repite en el mismo lugar: eso es letra y se queda.
+struct Repetido { Renglon r; int n, aparte, juntos; vector<std::pair<string, int>> con; };
+static void sacarMarcas(vector<vector<Renglon>> &C) {
+    vector<Repetido> u; int llenos = 0;
+    auto es = [](const Renglon &a, const Renglon &b, double p) { return fabsf(a.y - b.y) < .5f * b.alto && fabsf(a.x0 - b.x0) < 1.5f * b.alto && parecido(a.t, b.t) > p; };
+    for (auto &c : C) { llenos += !c.empty(); for (size_t i = 0; i < c.size(); i++) { const Renglon &r = c[i]; Repetido *q = nullptr; for (auto &x : u) if (es(x.r, r, .7)) { q = &x; break; }
+        if (!q) { u.push_back({r, 0, 0, 0, {}}); q = &u.back(); } q->n++; vector<Renglon> o; for (size_t k = 0; k < c.size(); k++) if (k != i) o.push_back(c[k]);
+        if (!o.empty()) { float al = 0, x0 = 1e9, x1 = 0, cerca = 1e9; for (auto &z : o) { al += z.alto / o.size(); x0 = std::min(x0, z.x0); x1 = std::max(x1, z.x1); cerca = std::min(cerca, fabsf(z.y - r.y)); }
+            q->juntos++; q->aparte += r.alto < .72f * al || r.alto > 1.5f * al || fabsf((r.x0 + r.x1) / 2 - (x0 + x1) / 2) > 2.5f * al || cerca > 3.2f * al; }
+        string t = junto(o); bool ya = false; for (auto &z : q->con) if (z.first.empty() == t.empty() && (t.empty() || parecido(z.first, t) > .55)) { z.second++; ya = true; break; } if (!ya) q->con.push_back({t, 1}); } }
+    vector<Renglon> marcas; for (auto &x : u) { int grupos = 0, mayor = 0; for (auto &z : x.con) { grupos += z.second > 1; mayor = std::max(mayor, z.second); }
+        if (x.n > 8 && x.n * 100 >= llenos * 45 && grupos > 2 && mayor * 100 <= x.n * 75 && x.aparte * 10 >= x.juntos * 6) marcas.push_back(x.r); }
+    for (auto &c : C) c.erase(std::remove_if(c.begin(), c.end(), [&](const Renglon &r) { for (auto &x : marcas) if (es(x, r, .6)) return true; return false; }), c.end());
+}
+
 // ---------- mandar el video cuadro por cuadro ----------
 static bool leerTodo(int fd, uint8_t *p, size_t n) { while (n) { ssize_t k = read(fd, p, n); if (k <= 0) return false; p += k; n -= k; } return true; }
 static double distintos(const Imagen &a, const Imagen &b) { // la zona que más cambió
@@ -160,12 +176,11 @@ int main(int n, char **a) {
         for (const char *x : std::initializer_list<const char *>{"-map", "0:v:0", "-an", "-sn", "-vf", f, "-f", "rawvideo", "pipe:1"}) l.push_back(x); vector<char *> v; for (auto &x : l) v.push_back(&x[0]); v.push_back(nullptr); execv(a[1], v.data()); _exit(127); }
     close(t[1]); Imagen m, ult; m.w = ult.w = W; m.h = ult.h = H; m.p.resize((size_t) W * H * 3); vector<Estrofa> E; vector<Renglon> l; vector<vector<Renglon>> C; int i = 0, leidos = 0, saltos = 0, mas = 0; double paso = 1 / fps;
     for (; leerTodo(t[0], m.p.data(), m.p.size()); i++) {
-        if (distintos(ult, m) > 7) { int k = letrasEn(junto(l)); mas = std::max(mas, k); if (saltos < 3 && k * 10 >= mas * 5 && mismaLetra(ult, m, l)) saltos++; else { l = leerCuadro(m, 960); saltos = 0; leidos++; } ult.p = m.p; }
+        bool cambio = distintos(ult, m) > 7; // si salteé un cambio porque la letra seguía igual, cuando se queda quieto lo leo: pudo aparecer letra en otro lado
+        if (cambio || saltos) { int k = letrasEn(junto(l)); mas = std::max(mas, k); if (cambio && saltos < 3 && k * 10 >= mas * 5 && mismaLetra(ult, m, l)) saltos++; else { l = leerCuadro(m, 960); saltos = 0; leidos++; } ult.p = m.p; }
         C.push_back(l); if (dur > 0) { printf("avance=%.4f\n", std::min(1., i / fps / dur)); fflush(stdout); }
     }
-    // Lo que está siempre en el mismo lugar mientras todo lo demás cambia es una marca de agua, no letra
-    { vector<std::pair<Renglon, int>> u; int con = 0; for (auto &c : C) { con += !c.empty(); for (auto &r : c) { bool ya = false; for (auto &x : u) if (fabsf(x.first.y - r.y) < .5f * r.alto && fabsf(x.first.x0 - r.x0) < 1.5f * r.alto && parecido(x.first.t, r.t) > .7) { x.second++; ya = true; break; } if (!ya) u.push_back({r, 1}); } }
-      if (u.size() >= 7) for (auto &c : C) c.erase(std::remove_if(c.begin(), c.end(), [&](const Renglon &r) { for (auto &x : u) if (x.second * 100 >= con * 45 && x.second > 8 && fabsf(x.first.y - r.y) < .5f * r.alto && fabsf(x.first.x0 - r.x0) < 1.5f * r.alto && parecido(x.first.t, r.t) > .6) return true; return false; }), c.end()); }
+    sacarMarcas(C);
     for (size_t k = 0; k < C.size(); k++) { double s = k / fps; auto &c = C[k]; if (c.empty()) continue;
         if (!E.empty() && s - E.back().b < paso * 1.6 && sigue(E.back().v.back(), c) > .6) { E.back().b = s; E.back().v.push_back(c); } else E.push_back({s, s, {c}, {}}); }
     int est = 0; waitpid(h, &est, 0); fprintf(stderr, "cuadros: %d, leidos: %d, estrofas sin limpiar: %d\n", i, leidos, (int) E.size()); if (!i) return 4;
