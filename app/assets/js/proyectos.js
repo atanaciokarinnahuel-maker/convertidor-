@@ -30,7 +30,7 @@ function fotoProyecto() { // la portada: lo que se está viendo
     else {
       x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); const v = V[E.cur];
       if (E.pr.fondo) x.drawImage($('esc-nuevo'), 0, 0, c.width, c.height);
-      else if (v.readyState >= 2 && v.p != null) { const p = E.pr.partes[v.p], q = encuadre(p, E.medios[p.m].datos.video, E.pr.modo, c.width, c.height), ac = p.giro % 180, an = ac ? q.sh : q.sw, al = ac ? q.sw : q.sh; x.save(); x.translate(q.izq + q.sw / 2, q.arr + q.sh / 2); if (p.espejo) x.scale(-1, 1); x.rotate(p.giro * Math.PI / 180); x.drawImage(v, -an / 2, -al / 2, an, al); x.restore(); } else return void (E.fotoMs = 0);
+      else if (v.readyState >= 2 && v.p != null) { pintarParte(x, v, c.width, c.height); } else return void (E.fotoMs = 0);
       if ($('esc-textos').width > 1) x.drawImage($('esc-textos'), 0, 0, c.width, c.height);
     }
     A.escribirEnProyecto(E.id, 'mini.jpg', c.toDataURL('image/jpeg', .8).split(',')[1]);

@@ -54,11 +54,20 @@ function cruceEn(pr, t) { // ¿hay una transición en este instante? {i: la part
   let s = 0; for (let i = 0; i < pr.partes.length; i++) { if (i) { const d = durTr(pr, i); if (d && t > s - d / 2 && t < s + d / 2) return { i, k: pr.partes[i].tr.k, d, corte: s, q: (t - s) / d + .5 }; } s += durParte(pr.partes[i]); if (t < s - 5) break; } return null;
 }
 const marcos = [$('cu0'), $('cu1')];
-function sinCruce() { marcos.forEach(m => { m.style.cssText = ''; }); $('esc-luz').style.opacity = 0; }
+// El círculo se dibuja en un lienzo: las máscaras de CSS sobre un video son pesadas, y hay teléfonos que no las llevan bien
+function pintarCirculo(q, v) {
+  const c = $('esc-cruce'), k = Math.min(1.5, devicePixelRatio || 1), W = c.width = Math.round(SW * k), H = c.height = Math.round(SH * k), x = c.getContext('2d'), z = Math.hypot(W, H) / 2, p = (.5 - q) * 3; c.hidden = false; if (c.style.filter !== v.style.filter) c.style.filter = v.style.filter; if (v.readyState < 2) return;
+  x.drawImage($('esc-fondo'), 0, 0, W, H); x.fillStyle = 'rgba(0,0,0,.38)'; x.fillRect(0, 0, W, H); pintarParte(x, v, W, H); const g = x.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, z * 3); for (let i = 0; i <= 24; i++) { const r = i / 24, m = tope(r * 3 + p); g.addColorStop(r, `rgba(0,0,0,${(1 - m * m * (3 - 2 * m)).toFixed(3)})`); }
+  x.globalCompositeOperation = 'destination-in'; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
+}
+function pintarParte(x, v, W, H) { // el cuadro de un video, encuadrado y girado como va en el proyecto
+  const p = E.pr.partes[v.p], q = encuadre(p, E.medios[p.m].datos.video, E.pr.modo, W, H), ac = p.giro % 180, an = ac ? q.sh : q.sw, al = ac ? q.sw : q.sh; x.save(); x.translate(q.izq + q.sw / 2, q.arr + q.sh / 2); if (p.espejo) x.scale(-1, 1); x.rotate(p.giro * Math.PI / 180); x.drawImage(v, -an / 2, -al / 2, an, al); x.restore();
+}
+function sinCruce() { $('esc-cruce').hidden = true; marcos.forEach(m => { m.style.cssText = ''; }); $('esc-luz').style.opacity = 0; }
 function verCruce(c, sale, entra) { // sale y entra: los marcos de los dos videos
-  const q = tope(c.q), s = sale.style, e = entra.style, k = c.k, luz = $('esc-luz'); s.cssText = 'z-index:1'; e.cssText = 'z-index:2'; luz.style.opacity = 0;
+  const q = tope(c.q), s = sale.style, e = entra.style, k = c.k, luz = $('esc-luz'); if (k !== 'circulo') $('esc-cruce').hidden = true; s.cssText = 'z-index:1'; e.cssText = 'z-index:2'; luz.style.opacity = 0;
   if (k === 'disolver') e.opacity = q; else if (k === 'deslizar') { s.transform = `translateX(${-q * 100}%)`; e.transform = `translateX(${(1 - q) * 100}%)`; } else if (k === 'cubrir') e.transform = `translateX(${(1 - q) * 100}%)`; else if (k === 'barrer') e.clipPath = `inset(0 0 0 ${(1 - q) * 100}%)`;
-  else if (k === 'circulo') { const z = Math.hypot(SW, SH) / 2, p = (.5 - q) * 3, m = `radial-gradient(circle at 50% 50%,${[0, .15, .3, .5, .7, .85, 1].map(x => `rgba(0,0,0,${(1 - x * x * (3 - 2 * x)).toFixed(3)}) ${((x - p) * z).toFixed(1)}px`).join(',')})`; e.webkitMaskImage = m; e.maskImage = m; } else if (k === 'acercar') { const h = tope(q * 2), z = 1 / Math.max(.09, 1 - h * h * (3 - 2 * h)); s.transform = `scale(${z})`; const f = tope(q * 2 - 1); e.opacity = f * f * (3 - 2 * f); }
+  else if (k === 'circulo') { e.opacity = 0; pintarCirculo(q, V[marcos.indexOf(entra)]); } else if (k === 'acercar') { const h = tope(q * 2), z = 1 / Math.max(.09, 1 - h * h * (3 - 2 * h)); s.transform = `scale(${z})`; const f = tope(q * 2 - 1); e.opacity = f * f * (3 - 2 * f); }
   else { const pa = 1 - q, ss = (a, b, x) => { x = tope((x - a) / (b - a)); return x * x * (3 - 2 * x); }, wa = pa * ss(.8, 1, pa), wb = q * (1 - ss(.2, 1, pa)); e.opacity = wa > wb ? 0 : 1; luz.style.background = k === 'negro' ? '#000' : '#fff'; luz.style.opacity = 1 - Math.max(wa, wb); } // el mismo reparto que hace FFmpeg
 }
 const corteCerca = pr => { let s = 0, m = 1, dm = 1e9; for (let i = 1; i < pr.partes.length; i++) { s += durParte(pr.partes[i - 1]); if (Math.abs(s - E.t) < dm) { dm = Math.abs(s - E.t); m = i; } } return m; };

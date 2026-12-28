@@ -162,17 +162,20 @@ function poner2(v, i, local) { // deja un reproductor listo en un punto de una p
   if (v.de !== u) { v.de = u; v.src = u; } const t = p.a + local * p.vel; v.playbackRate = v.defaultPlaybackRate = p.vel; v.preservesPitch = true;
   if (Math.abs(v.currentTime - t) > .03) v.currentTime = t; colocar(v); return true;
 }
+// En pausa, el círculo de una transición se vuelve a pintar cuando llega el cuadro
+function recruzar() { const u = E && !E.suena && E.ultCruce; if (u && u[0].k === 'circulo') for (const ms of [0, 90, 280]) setTimeout(() => { if (E && !E.suena && E.ultCruce === u) verCruce(u[0], marcos[u[1]], marcos[1 - u[1]]); }, ms); }
 for (const v of V) {
   v.addEventListener('error', async () => { if (!v.error || !E || !v.src || v.p == null) return; const p = E.pr.partes[v.p]; if (!p) return; const f = E.medios[p.m]; if (f.noAnda) return; f.noAnda = true; f.vista = null; f.vistaSonido = null; v.de = null; preparando('Preparando la vista previa'); await hacerVisible(f); preparando(''); if (E) cargarParte(); });
   v.addEventListener('loadeddata', () => { if (!v.currentTime && v.paused) v.currentTime = .001; });
-  v.addEventListener('seeked', () => { v.busca = false; if (E && !E.suena && v.sig != null) { const t = v.sig; v.sig = null; v.busca = true; v.currentTime = t; } });
+  v.addEventListener('seeked', () => { v.busca = false; if (E && !E.suena && v.sig != null) { const t = v.sig; v.sig = null; v.busca = true; v.currentTime = t; } else recruzar(); });
+  v.addEventListener('loadeddata', recruzar);
 }
 function cargarParte() { // pausado: muestra el cuadro donde está el cursor
   if (!E || E.suena || !E.pr.partes.length) return; const [i, l] = parteEn(E.t), p = E.pr.partes[i], u = urlDe(E.medios[p.m]); if (!u) return; if (V[E.cur].de !== u && V[1 - E.cur].de === u) E.cur = 1 - E.cur; // el otro reproductor ya lo tiene abierto
   const v = V[E.cur];
   const o = V[1 - E.cur], c = E.tipo === 'video' ? cruceEn(E.pr, E.t) : null, buscar = (w, k, u, t) => { w.p = k; if (w.de !== u) { w.de = u; w.src = u; w.busca = false; } if (w.busca) w.sig = t; else if (Math.abs(w.currentTime - t) > .008) { w.busca = true; w.currentTime = t; } colocar(w); };
   buscar(v, i, u, Math.min(p.a + l * p.vel, p.b - .02)); v.style.opacity = 1; const j = c ? (i === c.i ? i - 1 : c.i) : -1, q = c && E.pr.partes[j], u2 = q && urlDe(E.medios[q.m]);
-  if (u2) { buscar(o, j, u2, tope(j < i ? q.b + (E.t - c.corte) * q.vel : q.a - (c.corte - E.t) * q.vel, 0, E.medios[q.m].datos.dur - .04)); o.style.opacity = 1; const s = j < i ? 1 - E.cur : E.cur; verCruce(c, marcos[s], marcos[1 - s]); } else { o.style.opacity = 0; sinCruce(); } luces();
+  if (u2) { buscar(o, j, u2, tope(j < i ? q.b + (E.t - c.corte) * q.vel : q.a - (c.corte - E.t) * q.vel, 0, E.medios[q.m].datos.dur - .04)); o.style.opacity = 1; const s = j < i ? 1 - E.cur : E.cur; E.ultCruce = [c, s]; verCruce(c, marcos[s], marcos[1 - s]); } else { E.ultCruce = null; o.style.opacity = 0; sinCruce(); } luces();
 }
 function irA(t) { E.t = Math.max(0, Math.min(durProyecto(E.pr), t)); if (E.suena) parar(); cargarParte(); if (E.pr.capas.length) moverVideos(); moverRollo(); reloj2(); verCapas(); verFondo(); marcarHerr(); if (vista === 'letra') sigueLetra(); }
 // Si el video no arranca, se avisa; si sigue sin arrancar, se pasa a una copia liviana en vez de quedarse esperando
