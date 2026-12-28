@@ -108,6 +108,16 @@ static bool leerCaja(const Imagen &m, const Caja &c, Renglon &r) {
 }
 static int letrasEn(const string &t) { int n = 0; for (const string &s : partir(t)) n += s.size() > 1 ? (unsigned char) s[0] == 0xC3 : isalpha((unsigned char) s[0]) != 0; return n; }
 
+// El logo o la firma que acompaña a la letra: un grupo de renglones aparte, lejos, y mucho más chico o de tamaños mezclados. Lo que está pegado a la letra se queda siempre.
+static vector<Renglon> sinLogo(const vector<Renglon> &l, vector<Renglon> &fuera) {
+    vector<vector<Renglon>> g; for (auto &r : l) { if (!g.empty() && r.y - g.back().back().y - (r.alto + g.back().back().alto) / 2 < .9f * std::min(r.alto, g.back().back().alto) + .25f * std::max(r.alto, g.back().back().alto)) g.back().push_back(r); else g.push_back({r}); }
+    if (g.size() < 2) return l; auto medio = [](const vector<Renglon> &v) { vector<float> a; for (auto &r : v) a.push_back(r.alto); std::nth_element(a.begin(), a.begin() + a.size() / 2, a.end()); return a[a.size() / 2]; };
+    size_t ma = 0; float mejor = -1; for (size_t i = 0; i < g.size(); i++) { float p = 0; for (auto &r : g[i]) p += letrasEn(r.t) * r.alto * r.alto; if (p > mejor) { mejor = p; ma = i; } }
+    float al = medio(g[ma]); vector<Renglon> o;
+    for (size_t i = 0; i < g.size(); i++) { float me = medio(g[i]), chi = 1e9f, gra = 0, lejos = i < ma ? g[ma].front().y - g[i].back().y - (g[ma].front().alto + g[i].back().alto) / 2 : i > ma ? g[i].front().y - g[ma].back().y - (g[i].front().alto + g[ma].back().alto) / 2 : 0;
+        for (auto &r : g[i]) { chi = std::min(chi, r.alto); gra = std::max(gra, r.alto); } bool logo = i != ma && lejos > .8f * al && (me < .62f * al || (gra > 1.9f * chi && me < .8f * al)); for (auto &r : g[i]) (logo ? fuera : o).push_back(r); }
+    return o;
+}
 static vector<Renglon> leerCuadro(const Imagen &m, int lado) {
     vector<Renglon> l; for (const Caja &c : encontrar(m, lado)) { Renglon r; if (leerCaja(m, c, r) && r.fe > .62f && letrasEn(r.t) > 0 && (letrasEn(r.t) > 1 || r.fe > .9f)) l.push_back(r); }
     std::sort(l.begin(), l.end(), [](const Renglon &a, const Renglon &b) { return a.y < b.y; }); vector<Renglon> o;
@@ -129,6 +139,16 @@ static double sigue(const vector<Renglon> &a, const vector<Renglon> &b) {
     if (a.empty() || b.empty()) return a.empty() && b.empty(); const vector<Renglon> &p = a.size() <= b.size() ? a : b, &g = a.size() <= b.size() ? b : a; double s = 0; int n = 0;
     for (auto &r : p) { double m = 0; for (auto &q : g) if (fabsf(q.y - r.y) < .7f * r.alto) m = std::max(m, parecido(q.t, r.t)); int k = (int) r.t.size(); s += m * k; n += k; } return s / n;
 }
+// ¿Es la misma placa? Dos estrofas pueden empezar y terminar igual: alcanza con que cambie un renglón del medio para que sea otra
+static bool misma(const vector<Renglon> &a, const vector<Renglon> &b) {
+    if (a.empty() || b.empty()) return a.empty() && b.empty(); const vector<Renglon> &p = a.size() <= b.size() ? a : b, &g = a.size() <= b.size() ? b : a; int si = 0, n = 0;
+    for (auto &r : p) { double m = 0; for (auto &q : g) if (fabsf(q.y - r.y) < .7f * r.alto) m = std::max(m, parecido(q.t, r.t)); int k = letrasEn(r.t); n += k; if (m > .6) si += k; } return si * 100 >= n * 82;
+}
+// ¿Es un pedazo de la otra? Pasa cuando la placa entra barriendo o la letra se escribe sola: "ogar" es la cola de "Danos un bello hogar"
+static bool pedazo(const vector<Renglon> &p, const vector<Renglon> &g) {
+    for (auto &r : p) { bool esta = false; string t = r.t; while (!t.empty() && (unsigned char) t.back() < 128 && !isalnum((unsigned char) t.back())) t.pop_back(); if (t.size() > 6) { size_t c = t.size() > 12 ? 2 : 1; t = t.substr(c, t.size() - 2 * c); } // las puntas pueden haberse leído a medias
+        for (auto &q : g) if (fabsf(q.y - r.y) < .7f * std::max(r.alto, q.alto) && !t.empty() && q.t.find(t) != string::npos) esta = true; if (!esta) return false; } return !p.empty();
+}
 static void cerrar(Estrofa &e) {
     size_t mas = 0; for (auto &l : e.v) mas = std::max(mas, l.size()); std::map<size_t, int> cu; for (auto &l : e.v) cu[l.size()]++; for (; mas > 1 && cu[mas] < 2 && e.v.size() > 3; mas--) if (cu[mas] >= 2) break;
     const vector<Renglon> *base = nullptr; for (auto &l : e.v) if (l.size() == mas) { double f = 0, g = 0; for (auto &r : l) f += r.fe; if (base) for (auto &r : *base) g += r.fe; if (!base || f > g) base = &l; } if (!base) return;
@@ -145,10 +165,10 @@ static bool mismaLetra(const Imagen &a, const Imagen &b, const vector<Renglon> &
 }
 // Marca de agua: lo que se queda quieto mientras la letra de alrededor cambia, y además no va con ella (otro tamaño, corrido a un costado o lejos).
 // Un coro que vuelve muchas veces, o un "fue por mí" que cierra cada estrofa, también se repite en el mismo lugar: eso es letra y se queda.
+static bool es(const Renglon &a, const Renglon &b, double p) { return fabsf(a.y - b.y) < .5f * b.alto && fabsf(a.x0 - b.x0) < 1.5f * b.alto && parecido(a.t, b.t) > p; }
 struct Repetido { Renglon r; int n, aparte, juntos; vector<std::pair<string, int>> con; };
 static void sacarMarcas(vector<vector<Renglon>> &C) {
     vector<Repetido> u; int llenos = 0;
-    auto es = [](const Renglon &a, const Renglon &b, double p) { return fabsf(a.y - b.y) < .5f * b.alto && fabsf(a.x0 - b.x0) < 1.5f * b.alto && parecido(a.t, b.t) > p; };
     for (auto &c : C) { llenos += !c.empty(); for (size_t i = 0; i < c.size(); i++) { const Renglon &r = c[i]; Repetido *q = nullptr; for (auto &x : u) if (es(x.r, r, .7)) { q = &x; break; }
         if (!q) { u.push_back({r, 0, 0, 0, {}}); q = &u.back(); } q->n++; vector<Renglon> o; for (size_t k = 0; k < c.size(); k++) if (k != i) o.push_back(c[k]);
         if (!o.empty()) { float al = 0, x0 = 1e9, x1 = 0, cerca = 1e9; for (auto &z : o) { al += z.alto / o.size(); x0 = std::min(x0, z.x0); x1 = std::max(x1, z.x1); cerca = std::min(cerca, fabsf(z.y - r.y)); }
@@ -159,12 +179,35 @@ static void sacarMarcas(vector<vector<Renglon>> &C) {
     for (auto &c : C) c.erase(std::remove_if(c.begin(), c.end(), [&](const Renglon &r) { for (auto &x : marcas) if (es(x, r, .6)) return true; return false; }), c.end());
 }
 
+static void sacarLogos(vector<vector<Renglon>> &C) { // si en una placa era un logo, tampoco es letra en los cuadros donde quedó solo
+    vector<Renglon> f; for (auto &c : C) c = sinLogo(c, f); vector<std::pair<Renglon, int>> u; for (auto &r : f) { bool ya = false; for (auto &x : u) if (es(x.first, r, .6)) { x.second++; ya = true; break; } if (!ya) u.push_back({r, 1}); }
+    for (auto &c : C) c.erase(std::remove_if(c.begin(), c.end(), [&](const Renglon &r) { for (auto &x : u) if (x.second > 1 && es(x.first, r, .6)) return true; return false; }), c.end());
+}
+// En un fundido se ven dos placas a la vez: esos cuadros se reparten entre la que se va y la que llega
+static void separarFundidos(vector<vector<Renglon>> &C) {
+    auto igual = [](const vector<Renglon> &a, const vector<Renglon> &b) { return a.size() == b.size() && parecido(junto(a), junto(b)) > .85; };
+    for (size_t i = 1; i < C.size(); i++) { if (C[i - 1].empty() || igual(C[i], C[i - 1])) continue; size_t f = i; while (f + 1 < C.size() && f < i + 3 && igual(C[f], C[f + 1])) f++; // un ratito con las dos placas enteras
+        if (f + 1 >= C.size() || f >= i + 3 || C[f + 1].empty() || !misma(C[i - 1], C[i]) || !misma(C[f], C[f + 1]) || misma(C[i - 1], C[f + 1])) continue; const vector<Renglon> P = C[i - 1], N = C[f + 1]; for (size_t m = i; m <= f; m++) C[m] = m - i < (f + 1 - i) / 2 ? P : N; }
+    for (size_t i = 1; i < C.size(); i++) { if (C[i - 1].empty() || igual(C[i], C[i - 1])) continue; size_t j = i; while (j + 1 < C.size() && j < i + 4 && !igual(C[j], C[j + 1])) j++; if (j == i || j >= i + 4 || C[j].empty()) continue;
+        const vector<Renglon> P = C[i - 1], N = C[j]; if (misma(P, N)) { if (P.size() == N.size()) for (size_t m = i; m < j; m++) C[m] = P; continue; } /* un cuadro mal leído en el medio */  for (size_t m = i; m < j; m++) C[m] = m - i < (j - i) / 2 ? P : N; i = j; }
+}
+
 // ---------- mandar el video cuadro por cuadro ----------
 static bool leerTodo(int fd, uint8_t *p, size_t n) { while (n) { ssize_t k = read(fd, p, n); if (k <= 0) return false; p += k; n -= k; } return true; }
 static double distintos(const Imagen &a, const Imagen &b) { // la zona que más cambió
     if (a.p.empty()) return 1e9; double peor = 0; int B = std::max(16, a.w / 20); for (int y = 0; y + B <= a.h; y += B) for (int x = 0; x + B <= a.w; x += B) { int s = 0, n = 0; for (int v = 0; v < B; v += 3) for (int u = 0; u < B; u += 3, n++) s += abs((int) a.en(x + u, y + v)[1] - (int) b.en(x + u, y + v)[1]); peor = std::max(peor, (double) s / n); } return peor;
 }
 static string comillas(const string &s) { string r = "\""; for (char c : s) { if (c == '"' || c == '\\') r += '\\'; if (c == '\n') r += "\\n"; else r += c; } return r + "\""; }
+
+// "//Danos un bello hogar!//": el signo que abre es finito y se pierde al lado de las barras. Si la frase entera está en el renglón, se repone
+static string signos(const string &t) {
+    vector<string> r(1); for (char c : t) if (c == '\n') r.emplace_back(); else r.back() += c; string o; bool cerrada = true;
+    for (auto &l : r) { size_t i = 0; while (i < l.size() && (l[i] == '/' || l[i] == ' ' || l[i] == '(')) i++; size_t f = l.size(); while (f > i && (l[f - 1] == '/' || l[f - 1] == ' ' || l[f - 1] == ')')) f--; bool barras = i && l[0] == '/';
+        bool may = f > i && (isupper((unsigned char) l[i]) || ((unsigned char) l[i] == 0xC3 && i + 1 < f && (unsigned char) l[i + 1] < 0x9F));
+        if (may && (cerrada || barras)) for (auto &s : {std::make_pair('!', "\xC2\xA1"), std::make_pair('?', "\xC2\xBF")}) if (l[f - 1] == s.first && l.find(s.second) == string::npos && l.find(s.first) == f - 1) { l.insert(i, s.second); f += 2; break; }
+        cerrada = f > i && strchr(".;:!?", l[f - 1]); o += (o.empty() ? "" : "\n") + l; }
+    return o;
+}
 
 int main(int n, char **a) {
     if (n < 4) return 2; int hilos = std::max(1, std::min(4, (int) std::thread::hardware_concurrency() / 2 + (std::thread::hardware_concurrency() < 5)));
@@ -174,25 +217,26 @@ int main(int n, char **a) {
     int t[2]; if (pipe(t)) return 3; pid_t h = fork();
     if (!h) { dup2(t[1], 1); close(t[0]); close(t[1]); vector<string> l = {a[1], "-hide_banner", "-nostdin", "-loglevel", "error"}; for (int i = 7; i < n; i++) l.push_back(a[i]); char f[120]; snprintf(f, sizeof f, "fps=%g,scale=%d:%d:flags=area,format=rgb24", fps, W, H);
         for (const char *x : std::initializer_list<const char *>{"-map", "0:v:0", "-an", "-sn", "-vf", f, "-f", "rawvideo", "pipe:1"}) l.push_back(x); vector<char *> v; for (auto &x : l) v.push_back(&x[0]); v.push_back(nullptr); execv(a[1], v.data()); _exit(127); }
-    close(t[1]); Imagen m, ult; m.w = ult.w = W; m.h = ult.h = H; m.p.resize((size_t) W * H * 3); vector<Estrofa> E; vector<Renglon> l; vector<vector<Renglon>> C; int i = 0, leidos = 0, saltos = 0, mas = 0; double paso = 1 / fps;
+    close(t[1]); Imagen m, ult; m.w = ult.w = W; m.h = ult.h = H; m.p.resize((size_t) W * H * 3); vector<Estrofa> E; vector<Renglon> l; vector<vector<Renglon>> C; int i = 0, leidos = 0, saltos = 0, mas = 0; bool recien = false; /* el final de un fundido cambia poquito, pero ahí recién queda limpia la letra */ double paso = 1 / fps;
     for (; leerTodo(t[0], m.p.data(), m.p.size()); i++) {
-        bool cambio = distintos(ult, m) > 7; // si salteé un cambio porque la letra seguía igual, cuando se queda quieto lo leo: pudo aparecer letra en otro lado
-        if (cambio || saltos) { int k = letrasEn(junto(l)); mas = std::max(mas, k); if (cambio && saltos < 3 && k * 10 >= mas * 5 && mismaLetra(ult, m, l)) saltos++; else { l = leerCuadro(m, 960); saltos = 0; leidos++; } ult.p = m.p; }
+        double dif = distintos(ult, m); bool cambio = dif > 7, asienta = recien && dif > 1.5; recien = cambio; // si salteé un cambio porque la letra seguía igual, cuando se queda quieto lo leo: pudo aparecer letra en otro lado
+        if (cambio || saltos || asienta) { int k = letrasEn(junto(l)); mas = std::max(mas, k); if (cambio && saltos < 3 && k * 10 >= mas * 5 && mismaLetra(ult, m, l)) saltos++; else { l = leerCuadro(m, 960); saltos = 0; leidos++; } ult.p = m.p; }
         C.push_back(l); if (dur > 0) { printf("avance=%.4f\n", std::min(1., i / fps / dur)); fflush(stdout); }
     }
-    sacarMarcas(C);
+    sacarMarcas(C); sacarLogos(C); separarFundidos(C);
     for (size_t k = 0; k < C.size(); k++) { double s = k / fps; auto &c = C[k]; if (c.empty()) continue;
-        if (!E.empty() && s - E.back().b < paso * 1.6 && sigue(E.back().v.back(), c) > .6) { E.back().b = s; E.back().v.push_back(c); } else E.push_back({s, s, {c}, {}}); }
+        if (!E.empty() && s - E.back().b < paso * 1.6 && sigue(E.back().v.back(), c) > .6 && misma(E.back().v.back(), c)) { E.back().b = s; E.back().v.push_back(c); } else E.push_back({s, s, {c}, {}}); }
     int est = 0; waitpid(h, &est, 0); fprintf(stderr, "cuadros: %d, leidos: %d, estrofas sin limpiar: %d\n", i, leidos, (int) E.size()); if (!i) return 4;
     for (auto &e : E) cerrar(e);
     // Un cuadro suelto en medio de un cambio (fundido) no es una estrofa: se lo queda la vecina que más se le parece
-    vector<Estrofa> L; for (size_t k = 0; k < E.size(); k++) { Estrofa &e = E[k]; if (e.fin.empty()) continue; bool corta = e.b - e.a < .9;
-        if (!L.empty() && e.a - L.back().b < 1.2 && sigue(L.back().fin, e.fin) > .62) { Estrofa &q = L.back(); q.b = e.b; for (auto &x : e.v) q.v.push_back(x); q.fin.clear(); cerrar(q); continue; }
+    vector<Estrofa> L; for (size_t k = 0; k < E.size(); k++) { Estrofa &e = E[k]; if (e.fin.empty()) continue; bool corta = e.b - e.a < .9; int le = letrasEn(junto(e.fin));
+        if (e.v.size() < 4) { if (k + 1 < E.size() && E[k + 1].a - e.b < 1.2 && pedazo(e.fin, E[k + 1].fin)) { E[k + 1].a = e.a; continue; } if (!L.empty() && e.a - L.back().b < 1.2 && pedazo(e.fin, L.back().fin)) { L.back().b = e.b; continue; } if (e.v.size() < 2 && le < 6) continue; }
+        if (!L.empty() && e.a - L.back().b < 1.2 && sigue(L.back().fin, e.fin) > .62 && misma(L.back().fin, e.fin)) { Estrofa &q = L.back(); q.b = e.b; for (auto &x : e.v) q.v.push_back(x); q.fin.clear(); cerrar(q); continue; }
         if (corta && k + 1 < E.size() && !E[k + 1].fin.empty() && sigue(e.fin, E[k + 1].fin) > .4) { E[k + 1].a = e.a; continue; }
         if (corta && e.b - e.a < .4) { double fe = 0; for (auto &r : e.fin) fe += r.fe; if (fe / e.fin.size() < .93) continue; }
         L.push_back(e); }
     FILE *f = fopen(salida, "w"); if (!f) return 5; fprintf(f, "{\"w\":%d,\"h\":%d,\"estrofas\":[", W, H); bool pri = true;
     for (auto &e : L) { if (e.fin.empty()) continue; double fe = 0; float y0 = 1e9, y1 = 0, al = 0; for (auto &r : e.fin) { fe += r.fe; y0 = std::min(y0, r.y); y1 = std::max(y1, r.y); al += r.alto; }
-        fprintf(f, "%s{\"a\":%.2f,\"b\":%.2f,\"fe\":%.3f,\"y\":%.3f,\"alto\":%.4f,\"t\":%s}", pri ? "" : ",", std::max(0., e.a - paso / 2), e.b + paso / 2, fe / e.fin.size(), (y0 + y1) / 2 / H, al / e.fin.size() / H, comillas(junto(e.fin)).c_str()); pri = false; }
+        fprintf(f, "%s{\"a\":%.2f,\"b\":%.2f,\"fe\":%.3f,\"y\":%.3f,\"alto\":%.4f,\"t\":%s}", pri ? "" : ",", std::max(0., e.a - paso / 2), e.b + paso / 2, fe / e.fin.size(), (y0 + y1) / 2 / H, al / e.fin.size() / H, comillas(signos(junto(e.fin))).c_str()); pri = false; }
     fprintf(f, "]}\n"); fclose(f); printf("avance=1\n"); return 0;
 }
