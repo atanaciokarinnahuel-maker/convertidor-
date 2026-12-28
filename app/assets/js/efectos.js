@@ -71,8 +71,12 @@ function verCruce(c, sale, entra) { // sale y entra: los marcos de los dos video
   else { const pa = 1 - q, ss = (a, b, x) => { x = tope((x - a) / (b - a)); return x * x * (3 - 2 * x); }, wa = pa * ss(.8, 1, pa), wb = q * (1 - ss(.2, 1, pa)); e.opacity = wa > wb ? 0 : 1; luz.style.background = k === 'negro' ? '#000' : '#fff'; luz.style.opacity = 1 - Math.max(wa, wb); } // el mismo reparto que hace FFmpeg
 }
 const corteCerca = pr => { let s = 0, m = 1, dm = 1e9; for (let i = 1; i < pr.partes.length; i++) { s += durParte(pr.partes[i - 1]); if (Math.abs(s - E.t) < dm) { dm = Math.abs(s - E.t); m = i; } } return m; };
+// Los dibujos de las transiciones van con colores lisos, en franjas: los degradados y las sombras ahí adentro le costaban mucho a algunos teléfonos
+const mezcla = (a, b, p) => aHexa(hexa(a).map((v, i) => v + (hexa(b)[i] - v) * p));
+const franjas = l => l.map((c, i) => `<b style="left:${(i / l.length * 100).toFixed(2)}%;width:${(100 / l.length + 1).toFixed(2)}%;background:${c}"></b>`).join('');
+const DIBUJO = k => { const A1 = '#5b9dff', B = TEMAS[tema].a2, n = 17, medio = { destello: '#ffffff', negro: '#000000' }[k]; return franjas(Array.from({ length: n }, (_, i) => { const p = (i + .5) / n; return k === 'disolver' ? mezcla(A1, B, tope((p - .15) / .7)) : p < .5 ? mezcla(A1, medio, tope((p - .06) / .3)) : mezcla(B, medio, tope((.94 - p) / .3)); })); };
 function panelTrans(i) {
-  const t = E.pr.partes[i].tr, u = v => (v / 10).toFixed(1).replace('.', ',') + ' s'; return cabezaP('Transición') + `<div class="cruces" id="t-k">${Object.entries(TRANS).map(([k, [n]]) => `<button data-v="${k}" aria-pressed="${(t ? t.k : 'no') === k}"><span class="cru ${k}"><i></i><i></i></span>${n}</button>`).join('')}</div>`
+  const t = E.pr.partes[i].tr, u = v => (v / 10).toFixed(1).replace('.', ',') + ' s'; return cabezaP('Transición') + `<div class="cruces" id="t-k">${Object.entries(TRANS).map(([k, [n]]) => `<button data-v="${k}" aria-pressed="${(t ? t.k : 'no') === k}"><span class="cru ${k}">${['disolver', 'destello', 'negro'].includes(k) ? DIBUJO(k) : '<i></i><i></i>'}</span>${n}</button>`).join('')}</div>`
     + (t ? barra('t-d', 'Cuánto dura', 2, 30, 1, Math.round(t.d * 10), u) + (E.pr.partes.length > 2 ? '<button class="chico" id="t-todas" style="width:100%;margin-top:12px">Usarla en todos los cortes</button>' : '') : '<p class="nota" style="margin-top:12px">Es el paso de una parte a la otra, en el corte.</p>');
 }
 function alPanelTrans(i) { if ($('t-d')) { deslizar('t-d', v => (v / 10).toFixed(1).replace('.', ',') + ' s', v => { E.pr.partes[i].tr.d = v / 10; }); const c = $('t-d').onchange; $('t-d').onchange = () => { c(); mostrarCruce(i); }; } }

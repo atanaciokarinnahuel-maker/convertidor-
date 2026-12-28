@@ -80,7 +80,6 @@ input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;ba
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--hielo);margin-top:-10px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
 .desl{touch-action:pan-y}
 .desl input{pointer-events:none}
-.desl input::-webkit-slider-thumb{transition:transform .12s}
 .desl.va input::-webkit-slider-thumb{transform:scale(1.22)}
 .puntas+.nota,.dos+.nota,.desl+.nota{margin-top:12px}
 .puntas{display:flex;justify-content:space-between;margin-top:-7px;font-size:13px;color:var(--bruma)}
@@ -496,15 +495,14 @@ article.obra b{padding-inline-end:36px}
 .cruces button[aria-pressed=true] .cru{outline:3px solid var(--a1);outline-offset:1px}
 .cru i{position:absolute;inset:0}.cru i:first-child{background:#5b9dff}.cru i:last-child{background:var(--a2)}
 .cru.no i:last-child{left:50%}
-.cru.disolver i:last-child{background:linear-gradient(90deg,transparent 15%,var(--a2) 85%)}
+.cru b{position:absolute;top:0;bottom:0}
 .cru.deslizar i:first-child{left:-55%;border-radius:0 9px 9px 0}.cru.deslizar i:last-child{left:49%;border-radius:9px 0 0 9px}
 .cru.deslizar{background:var(--noche)}
-.cru.cubrir i:last-child{left:42%;box-shadow:-7px 0 12px rgba(0,0,0,.55)}
+.cru.cubrir i:last-child{left:42%;border-left:4px solid rgba(3,10,22,.5)}
 .cru.barrer i:last-child{left:42%}
 .cru.circulo i:last-child{inset:auto;left:50%;top:50%;width:28px;height:28px;margin:-14px;border-radius:50%}
 .cru.acercar i:last-child{inset:9px 27%;border-radius:5px}
-.cru.destello i:last-child{background:linear-gradient(90deg,transparent 8%,#fff 38%,#fff 62%,var(--a2) 92%)}
-.cru.negro i:last-child{background:linear-gradient(90deg,transparent 8%,#000 38%,#000 62%,var(--a2) 92%)}
+
 #fx-l .tapa{background-size:cover}
 
 .guia{position:fixed;inset:0;z-index:60;animation:ver .22s}
