@@ -246,6 +246,9 @@ public final class Principal extends Activity {
 
     @Override protected void onStart() { super.onStart(); visible = true; correr("window.enPantalla&&enPantalla(true)"); }
 
+    /** A diferencia de onStart, avisa también al cerrarse una ventana de Android que estaba encima, como la que confirma una instalación. */
+    @Override protected void onResume() { super.onResume(); correr("window.alFrente&&alFrente()"); }
+
     @Override protected void onStop() {
         super.onStop();
         visible = false;

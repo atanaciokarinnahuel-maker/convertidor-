@@ -595,7 +595,7 @@ public final class Puente {
     }
 
     @JavascriptInterface public void bajar(String ficha, String direccion, String sha, String que) {
-        Red r = new Red(ficha, direccion, sha, que.equals("app") ? propio("version_nueva.apk") : app.modelo(que));
+        Red r = new Red(ficha, direccion, sha, que.equals("app") ? App.versionNueva(app) : app.modelo(que));
         synchronized (descargas) { descargas.put(ficha, r); }
         r.start();
     }
@@ -634,16 +634,26 @@ public final class Puente {
 
     @JavascriptInterface public boolean puedeInstalar() { return app.getPackageManager().canRequestPackageInstalls(); }
 
-    /** Devuelve falso si antes hay que darle permiso a la app para instalar. */
-    @JavascriptInterface public boolean instalar() {
+    /** como: "telefono" abre el instalador del teléfono; "directa" se lo pasa a Android sin intermediarios. Devuelve falso si antes hay que darle permiso a la app. */
+    @JavascriptInterface public boolean instalar(final String como) {
         if (!app.getPackageManager().canRequestPackageInstalls()) {
             abrirIntent(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + app.getPackageName())));
             return false;
         }
-        auxiliar.execute(new Runnable() { @Override public void run() {
-            try { Instalacion.instalar(app, propio("version_nueva.apk")); } catch (Throwable x) { error("instalar", x); }
+        if (!como.equals("directa")) preguntar(Instalacion.conElTelefono());
+        else auxiliar.execute(new Runnable() { @Override public void run() {
+            try { Instalacion.directa(app, App.versionNueva(app)); } catch (Throwable x) { Instalacion.avisar(-1, "" + x); }
         } });
         return true;
+    }
+
+    /** Abre sobre la app la pantalla en la que Android pide la confirmación. Si no se puede, lo avisa. */
+    static void preguntar(final Intent i) {
+        final Principal p = pantalla;
+        if (p == null) { Instalacion.avisar(-1, "la app no está abierta"); return; }
+        p.runOnUiThread(new Runnable() { @Override public void run() {
+            try { p.startActivity(i); } catch (Throwable x) { Instalacion.avisar(-1, "" + x); }
+        } });
     }
 
     // ---- Traer archivos ----

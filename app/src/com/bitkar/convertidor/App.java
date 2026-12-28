@@ -1,7 +1,9 @@
 package com.bitkar.convertidor;
 
 import android.app.Application;
+import android.content.Context;
 import android.content.UriPermission;
+import android.content.pm.PackageInfo;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
@@ -39,6 +41,20 @@ public final class App extends Application {
         // Restos de una sesión anterior
         File[] viejos = trabajo().listFiles();
         if (viejos != null) for (File f : viejos) f.delete();
+        // La versión que se bajó se guarda hasta que esté puesta, para no tener que bajarla otra vez
+        final File apk = versionNueva(this);
+        if (apk.exists()) new Thread() { @Override public void run() {
+            try {
+                PackageInfo n = getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
+                if (n == null || n.getLongVersionCode() <= getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode()) apk.delete();
+            } catch (Exception x) { }
+        } }.start();
+    }
+
+    static File versionNueva(Context c) {
+        File t = new File(c.getNoBackupFilesDir(), "version");
+        t.mkdirs();
+        return new File(t, "Convertidor.apk");
     }
 
     File carpeta(String n) {

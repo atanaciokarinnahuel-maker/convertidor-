@@ -71,6 +71,24 @@ async function edicion() {
   await js(`(hojaEnlace(),$('en-u').value='https://youtu.be/abc',$('en-ya').click(),0)`); await dormir(400); ok(/YouTube/.test(await js(`$('en-n').textContent`)), 'explica lo de YouTube'); await js(`($('en-u').value='https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY || 'atanaciokarinnahuel-maker/convertidor-'}/main/README.md',$('en-ya').click(),0)`); await hasta(`!trayendo`, 'un enlace que no es de audio ni video', 60); await dormir(1500); di('enlace a un texto:', await js(`$('cartel').textContent+' | '+($('en-n')||{}).textContent`));
   await js(`(cerrarHoja(),llegados=[],hojaEnlace(),$('en-u').value='https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY || 'atanaciokarinnahuel-maker/convertidor-'}/${process.env.GITHUB_SHA || 'main'}/pruebas/muestra.mp3',$('en-ya').click(),0)`); await dormir(500); foto('47_enlace'); ok(await hasta(`!trayendo&&!$('hoja').hidden&&!!$('hoja-c').querySelector('[data-q=separar]')`, 'traer un audio de un enlace', 60), 'trae un audio desde un enlace', await js(`$('hoja-c').textContent.slice(0,120)`)); await js(`(cerrarHoja(),llegados=[],ir('inicio'),0)`);
 }
+// Botones de Android, por su texto
+const textos = () => { sh('rm -f /sdcard/v.xml; uiautomator dump /sdcard/v.xml'); return [...sh('cat /sdcard/v.xml').matchAll(/text="([^"]+)"/g)].map(m => m[1]).join(' | ').slice(0, 400); };
+async function apretar(re, seg = 20) {
+  const b = new RegExp(`text="(${re})"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, 'i');
+  for (const t = Date.now(); Date.now() - t < seg * 1000; await dormir(500)) { sh('rm -f /sdcard/v.xml; uiautomator dump /sdcard/v.xml'); const m = b.exec(sh('cat /sdcard/v.xml')); if (m) { sh(`input tap ${(+m[2] + +m[4]) / 2} ${(+m[3] + +m[5]) / 2}`); return m[1]; } }
+  return '';
+}
+// Actualizar de verdad: la app se instala encima de sí misma por los dos caminos, y también tocando Cancelar
+async function instalarDeVerdad() {
+  const APK = 'construido/Convertidor-prueba.apk', sha = (await import('node:crypto')).createHash('sha256').update(fs.readFileSync(APK)).digest('hex'), fecha = () => /lastUpdateTime=(.+)/.exec(sh(`dumpsys package ${PK}`))?.[1];
+  const lista = async () => { adb('push', APK, '/data/local/tmp/nueva.apk'); sh('chmod 644 /data/local/tmp/nueva.apk'); sh(`run-as ${PK} mkdir -p no_backup/version`); di(sh(`run-as ${PK} cp /data/local/tmp/nueva.apk no_backup/version/Convertidor.apk`)); sh(`appops set ${PK} REQUEST_INSTALL_PACKAGES allow`); await js(`(cerrarHoja(),ir('ajustes'),nueva={v:'9.9',url:'https://github.com/${process.env.GITHUB_REPOSITORY || 'atanaciokarinnahuel-maker/convertidor-'}/releases/download/v9.9/no-existe.apk',sha:'${sha}',bytes:${fs.statSync(APK).size},notas:'**Prueba.** Una versión de prueba.'},fase='',probo={},hojaNueva(),0)`); };
+  const puesta = async f0 => { for (let i = 0; i < 60; i++) { if (fecha() !== f0) return true; await dormir(1000); } return false; };
+  await lista(); await js(`($('act-ya').click(),0)`); ok(await hasta(`fase==='pone'`, 'usar la que ya estaba bajada', 20), 'no baja de nuevo lo que ya tiene'); await dormir(2500); foto('15_pregunta'); ok(await apretar('cancel'), 'el instalador del teléfono pregunta', textos()); ok(await hasta(`fase==='no'`, 'notar que se canceló', 20), 'si cancelás, lo dice y deja seguir', await js(`$('act-n').textContent+' / '+$('act-otra').textContent`)); foto('15_cancelada');
+  let f0 = fecha(); await js(`($('act-ya').click(),0)`); ok(await apretar('update|install'), 'vuelve a preguntar'); ok(await puesta(f0), 'se instala con el instalador del teléfono', f0 + ' -> ' + fecha()); await dormir(2500); foto('15_instalada'); di('al terminar:', textos());
+  if (!await apretar('open', 8)) sh(`am start -W -n ${PK}/.Principal`); await conectar(); await dormir(2500); ok(await js(`arranque.version&&!JSON.parse(A.inicio()).error`), 'la versión nueva abre bien'); ok(!/Convertidor.apk/.test(sh(`run-as ${PK} ls no_backup/version`)), 'borra el archivo cuando ya está puesta'); foto('15_abierta');
+  await lista(); await js(`(probo={telefono:true},ponerla('directa'),0)`); ok(await apretar('cancel'), 'por el otro camino también pregunta'); ok(await hasta(`fase==='no'`, 'la cancelación del otro camino', 20), 'la cancelación de Android se ve', await js(`$('act-n').textContent+' / '+$('act-otra').textContent`)); foto('16_directa_cancelada');
+  f0 = fecha(); await js(`(ponerla('directa'),0)`); ok(await apretar('update|install'), 'pregunta otra vez'); await dormir(300); foto('16_directa'); ok(await puesta(f0), 'se instala por el otro camino', f0 + ' -> ' + fecha()); await dormir(2000); sh(`am start -W -n ${PK}/.Principal`); await conectar(); await dormir(2000); ok(await js(`!!arranque.version`), 'y abre bien');
+}
 async function probarBoton() {
   // Botón Actualizar: con la publicación de verdad, haciéndole creer a la app que es vieja
   await js(`(cerrarHoja(),ir('ajustes'),A.compartirTexto('hola'),0)`); await dormir(1500); foto('14_compartir_app'); sh('input keyevent BACK'); await dormir(800);
@@ -78,11 +96,23 @@ async function probarBoton() {
   await js(`(arranque.version='1.0',$('act').click(),0)`); await hasta('!buscando', 'consultar la versión', 60); await dormir(700); foto('14_version_nueva');
   if (await js('!!nueva')) {
     ok(await js(`!!$('act-hoja')&&!$('hay-nueva').hidden`), 'ofrece la versión nueva', await js('JSON.stringify([nueva.v,nueva.url,nueva.bytes])')); await js(`($('act-ya').click(),0)`); await dormir(400); ok(await js(`fase==='permiso'`), 'primero pide el permiso'); foto('14_permiso');
-    sh(`appops set ${PK} REQUEST_INSTALL_PACKAGES allow`); await js(`(enPantalla(true),seguirActualizando(),0)`); ok(await hasta(`fase==='lista'`, 'bajar la versión nueva', 120), 'bajó y comprobó la versión nueva'); await dormir(4000); foto('14_instalar'); sh('input keyevent BACK'); await dormir(1000);
+    sh(`appops set ${PK} REQUEST_INSTALL_PACKAGES allow`); await js(`(enPantalla(true),seguirActualizando(),0)`); ok(await hasta(`fase==='pone'`, 'bajar la versión nueva', 120), 'bajó y comprobó la versión nueva');
+    // La publicada tiene la firma de verdad y esta es de prueba: Android la rechaza, y la app tiene que enterarse
+    di('instalador:', (await apretar('update|install', 25)) || textos()); await dormir(6000); foto('14_instalar'); di('respuesta:', textos()); if (!await apretar('done|ok|close', 4)) sh('input keyevent BACK'); ok(await hasta(`fase==='no'`, 'enterarse de que no se instaló', 25), 'avisa que no se instaló', await js(`$('act-n').textContent`)); foto('14_no_se_instalo');
   } else di('no se pudo consultar', await js(`$('cartel').textContent`));
   await js(`(arranque=JSON.parse(A.inicio()),nueva=null,fase='',guardar('nueva',null),verNueva(),cerrarHoja(),0)`);
 }
+// Los APK publicados de verdad, uno encima del otro: tienen que entrar sin desinstalar y abrir
+async function encima() {
+  const B = `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/`, u = (await (await fetch(B + 'latest/download/version.json')).json()).version, dato = k => new RegExp(k + '=(\\S+( [\\d:]+)?)').exec(sh(`dumpsys package ${PK}`))?.[1];
+  adb('uninstall', PK); let primera; di('procesadores', sh('getprop ro.product.cpu.abilist'));
+  for (const v of [...new Set(['3.0', '3.1', u])]) {
+    const f = `construido/pub-${v}.apk`; fs.writeFileSync(f, Buffer.from(await (await fetch(`${B}download/v${v}/Convertidor-${v}.apk`)).arrayBuffer())); const r = adb('install', '-r', f).trim().split('\n').pop();
+    ok(r === 'Success' && dato('versionName') === v, `la ${v} publicada se instala`, r); primera = primera || dato('firstInstallTime'); ok(primera === dato('firstInstallTime'), 'conservando lo que había', primera); sh('logcat -c -b crash'); sh(`am start -W -n ${PK}/.Principal`); await dormir(9000); foto('50_publicada_' + v); ok(!!sh('pidof ' + PK) && !sh('logcat -d -b crash').includes(PK), `la ${v} abre`);
+  }
+}
 try {
+  if (process.env.SOLO === 'encima') { await encima(); throw 'fin'; }
   sh('settings put global hide_error_dialogs 1'); sh('settings put global window_animation_scale 0'); sh('svc power stayon true'); sh('wm dismiss-keyguard');
   di(adb('install', '-r', '-g', 'construido/Convertidor-prueba.apk'));
   for (const f of fs.readdirSync(MED)) adb('push', `${MED}/${f}`, '/sdcard/Movies/' + (/\.(mp3|wav)$/.test(f) ? '../Music/' : '') + f);
@@ -104,7 +134,7 @@ try {
     for (const [n, c] of [['tres videos', `pr.partes[1].tr=null;pr.fx.k='no';pr.capas=[capaNueva({m:pr.partes[0].m},{x:.8,y:.7,tam:26,rec:'circulo',a:0,b:6,desde:0,vol:0})]`], ['solo disolver', `pr.capas=[];pr.partes[1].tr={k:'disolver',d:1}`], ['solo deslizar', `pr.partes[1].tr={k:'deslizar',d:1}`], ['solo barrer', `pr.partes[1].tr={k:'barrer',d:1}`], ['solo circulo', `pr.partes[1].tr={k:'circulo',d:1}`], ...['cubrir', 'acercar', 'destello', 'negro'].map(k => ['solo ' + k, `pr.partes[1].tr={k:'${k}',d:1}`]), ['solo brillo css', `pr.partes[1].tr=null;pr.color={b:110,c:110,s:110}`], ['solo filtro svg', `pr.color={b:100,c:100,s:100};pr.fx.k='plata'`], ['filtro y disolver', `pr.partes[1].tr={k:'disolver',d:1}`], ['filtro y circulo', `pr.partes[1].tr={k:'circulo',d:1}`], ['todo', `pr.capas=[capaNueva({m:pr.partes[0].m},{x:.8,y:.7,tam:26,rec:'circulo',a:0,b:6,desde:0,vol:0})]`]])
       { di('pruebo', n); await js(`(parar(),cambiar(pr=>{${c}}),0)`); for (let i = 0; i < 4; i++) { await js('(irA(1.4),tocar(),0)'); await dormir(4200); await js('(parar(),0)'); } foto('gpu'); di('   aguantó', n); } throw 'fin'; }
   if (process.env.SOLO === 'edicion') { await edicion(); throw 'fin'; }
-  if (process.env.SOLO === 'version') { await probarBoton(); throw 'fin'; }
+  if (process.env.SOLO === 'version') { await probarBoton(); await instalarDeVerdad(); throw 'fin'; }
   if (process.env.SOLO === 'letra') { await letraYFondo(); throw 'fin'; }
   if (process.env.SOLO === 'chip') throw new Error('solo chip');
 
@@ -175,10 +205,7 @@ try {
 
   await probarBoton();
 
-  // Actualización: la app instala un APK encima de sí misma
-  await js(`(cerrarHoja(),0)`); adb('push', 'construido/Convertidor-prueba.apk', '/data/local/tmp/nueva.apk'); sh('chmod 644 /data/local/tmp/nueva.apk'); di(sh(`run-as ${PK} cp /data/local/tmp/nueva.apk no_backup/trabajo/version_nueva.apk`)); sh(`appops set ${PK} REQUEST_INSTALL_PACKAGES allow`);
-  const fecha = () => /lastUpdateTime=(.+)/.exec(sh(`dumpsys package ${PK}`))?.[1], f0 = fecha(); ok(await js('A.instalar()'), 'pide instalar'); await dormir(5000); foto('15_actualizar');
-  sh('uiautomator dump /sdcard/v.xml'); const xml = sh('cat /sdcard/v.xml'), bo = /text="(?:Update|Install|UPDATE|INSTALL)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i.exec(xml); if (ok(!!bo, 'Android pregunta si actualizar', bo ? '' : xml.slice(0, 600))) { sh(`input tap ${(+bo[1] + +bo[3]) / 2} ${(+bo[2] + +bo[4]) / 2}`); await dormir(12000); ok(fecha() !== f0, 'se actualizó encima', f0 + ' -> ' + fecha()); }
+  await instalarDeVerdad();
 } catch (e) { if (e !== 'fin') { ok(false, 'prueba cortada', e.stack); foto('99_error'); } }
 const cr = sh(`logcat -d -b crash`); if (cr.includes(PK)) { ok(false, 'la app se cerró', cr.slice(0, 4000)); }
 fs.writeFileSync(INF + '/registro.txt', sh(`logcat -d | grep -iE "bitkar|chromium|AndroidRuntime|avc: denied|SIGSYS|libffmpeg|libseparar" | tail -400`));

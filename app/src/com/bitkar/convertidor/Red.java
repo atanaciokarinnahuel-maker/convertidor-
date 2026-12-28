@@ -53,12 +53,29 @@ final class Red extends Bajada {
         } finally { c.disconnect(); }
     }
 
+    private static String hex(byte[] b) {
+        StringBuilder h = new StringBuilder();
+        for (byte x : b) h.append(String.format("%02x", x));
+        return h.toString();
+    }
+
+    private static String huella(File f) throws Exception {
+        MessageDigest d = MessageDigest.getInstance("SHA-256");
+        InputStream in = new java.io.FileInputStream(f);
+        try { byte[] b = new byte[1 << 16]; int n; while ((n = in.read(b)) > 0) d.update(b, 0, n); } finally { in.close(); }
+        return hex(d.digest());
+    }
+
     @Override public void run() {
         JSONObject r = new JSONObject();
         File t = new File(destino.getPath() + ".parte");
         try {
             r.put("ficha", ficha);
             if (!direccion.startsWith(ORIGEN)) throw new Exception("Dirección no permitida");
+            if (destino.exists() && sha.length() == 64 && huella(destino).equalsIgnoreCase(sha)) { // ya estaba bajado y entero
+                Puente.avisar("bajado", r.put("ok", true).put("ruta", destino.getAbsolutePath()));
+                return;
+            }
             HttpURLConnection c = abrir(direccion);
             long total = c.getContentLengthLong(), va = 0, marca = 0;
             if (total > 0 && destino.getParentFile().getUsableSpace() < total + (100L << 20)) throw new Exception("No hay lugar suficiente en el teléfono");
@@ -74,9 +91,7 @@ final class Red extends Bajada {
                     if (ahora - marca > 150) { marca = ahora; Puente.avisar("bajando", new JSONObject().put("ficha", ficha).put("bytes", va).put("total", total)); }
                 }
             } finally { o.close(); in.close(); c.disconnect(); }
-            StringBuilder h = new StringBuilder();
-            for (byte x : d.digest()) h.append(String.format("%02x", x));
-            if (sha.length() != 64 || !h.toString().equalsIgnoreCase(sha)) throw new Exception("El archivo llegó dañado. Probá de nuevo.");
+            if (sha.length() != 64 || !hex(d.digest()).equalsIgnoreCase(sha)) throw new Exception("El archivo llegó dañado. Probá de nuevo.");
             destino.delete();
             if (!t.renameTo(destino)) throw new Exception("No se pudo guardar");
             r.put("ok", true).put("ruta", destino.getAbsolutePath());

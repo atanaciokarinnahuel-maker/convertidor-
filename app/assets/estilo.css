@@ -173,6 +173,7 @@ article.obra b{padding-inline-end:36px}
 .novedades{margin-top:14px;max-height:38vh;overflow-y:auto;font-size:15px;line-height:1.45;color:var(--bruma)}
 .novedades p+p{margin-top:10px}.novedades b{color:var(--hielo)}
 #act-hoja .barra{margin-top:16px}
+#act-otra{width:100%;min-height:52px;margin-top:10px}
 
 /* Letra */
 #letra{display:flex;flex-direction:column;padding:calc(var(--arriba) + 14px) 0 0;overflow:hidden}

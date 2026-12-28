@@ -88,6 +88,7 @@ function cuadroCielo(ms) {
   pintar({ t: reloj, paleta: tema, ...aire, suelo: aire.suelo < .02 ? 0 : aire.suelo });
 }
 function cieloFijo() { if (pintar) pintar({ t: 40, paleta: tema, ...PORTE[vista] }); }
+function alFrente() { nativo('frente', {}); } // se cerró lo que hubiera encima, aunque la app no se haya dejado de ver
 function enPantalla(si) {
   if (!si) nativo('oculta', {}); else { nativo('visible', {}); if (vista === 'proceso') vigilar(); }
   const iba = activo; activo = si && !quieto && !!pintar;
