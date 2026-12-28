@@ -482,7 +482,6 @@ article.obra b{padding-inline-end:36px}
 .union{position:absolute;top:38px;width:30px;height:30px;margin-left:-15px;border-radius:10px;display:grid;place-items:center;background:var(--hielo);color:var(--tinta);z-index:4;box-shadow:0 0 0 3px var(--noche)}
 .union::before{content:"";position:absolute;inset:-9px}
 .union.si{background:var(--a1)}
-.pte.sel~.union{z-index:1}
 .cruces{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .cruces button{font-size:13.5px;font-weight:600;color:#d7e6f0;line-height:1.2}
 .cru{position:relative;display:block;height:46px;border-radius:13px;overflow:hidden;margin-bottom:6px;border:1px solid var(--filo);background:#5b9dff}
@@ -502,7 +501,7 @@ article.obra b{padding-inline-end:36px}
 
 .guia{position:fixed;inset:0;z-index:60;animation:ver .22s}
 .guia.libre{pointer-events:none}
-.guia .foco{position:absolute;border-radius:20px;box-shadow:0 0 0 200vmax rgba(2,7,16,.72);outline:2px solid var(--a1);outline-offset:3px;transition:all .3s cubic-bezier(.2,.9,.3,1)}
+.guia .foco{position:absolute;border-radius:20px;box-shadow:0 0 0 200vmax rgba(2,7,16,.72);border:2px solid var(--a1);transition:all .3s cubic-bezier(.2,.9,.3,1)}
 .guia.libre .foco{display:none}
 .burbuja{position:absolute;left:16px;right:16px;max-width:420px;margin:0 auto;background:var(--hielo);color:var(--tinta);border-radius:22px;padding:16px 18px 12px;pointer-events:auto;animation:brota .28s cubic-bezier(.2,1.2,.4,1)}
 .burbuja b{display:block;font:800 18.5px/1.15 Titulos,sans-serif;letter-spacing:-.012em}

@@ -13,6 +13,7 @@ const HERR = {
   fondo: ['Fondo', '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 17 5-5 4 4 3-3 6 5"/><circle cx="15.5" cy="8.5" r="1.5"/>'],
   letra: ['Letra', '<path d="M4 6h16M7 11h10M4 16h16M8 20.5h8"/>'], extraer: ['Extraer', '<path d="M4 9v6M8 6v12M12 9v6M16 4v9m0 0 3-3m-3 3-3-3M13 20h7"/>'],
   filtros: ['Filtros', '<circle cx="9" cy="9.5" r="5.5"/><circle cx="15" cy="9.5" r="5.5"/><circle cx="12" cy="15" r="5.5"/>'], transi: ['Transiciones', '<rect x="3" y="5" width="11" height="14" rx="2.5"/><path d="M17 5h1.5A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5H17M7 12h4m0 0-1.8-1.8M11 12l-1.8 1.8"/>'],
+  volver: ['Volver', '<path d="M15 5l-7 7 7 7"/>'],
   fundidos: ['Fundidos', '<path d="M3 18 9 6h6l6 12z"/>'], duplicar: ['Duplicar', '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'],
   antes: ['Adelantar', '<path d="M19 12H5m0 0 6-6m-6 6 6 6"/>'], despues: ['Atrasar', '<path d="M5 12h14m0 0-6-6m6 6-6 6"/>']
 };
@@ -258,7 +259,7 @@ function lineaTiempo() {
     const f = E.medios[p.m], w = durParte(p) * pps, tot = f.datos.dur / p.vel * pps, off = -p.a / p.vel * pps, s = i === E.sel;
     h += `<div class="pte ${s ? 'sel' : ''}" data-p="${i}" style="left:${x}px;width:${w}px;${f.tira ? `background-image:url(${f.tira});background-size:${tot}px 100%;background-position:${off}px 0` : ''}">${p.vel !== 1 && w > 44 ? `<em>${String(p.vel).replace('.', ',')}x</em>` : ''}${s ? '<div class="a i" data-e="a"></div><div class="a d" data-e="b"></div>' : ''}</div>`; x += w;
   });
-  if (E.tipo === 'video' && !pr.fondo) { let q = 0; pr.partes.forEach((p, i) => { if (i) h += `<button class="union ${p.tr ? 'si' : ''}" data-tr="${i}" style="left:${q}px" aria-label="Transición">${svg(p.tr ? '<path d="M4 6v12l8-6zM20 6v12l-8-6z"/>' : '<path d="M12 6v12M6 12h12"/>', 15)}</button>`; q += durParte(p) * pps; }); }
+  if (E.tipo === 'video' && !pr.fondo) { let q = 0; pr.partes.forEach((p, i) => { if (i && (E.sel < 0 || i !== E.sel && i !== E.sel + 1)) h += `<button class="union ${p.tr ? 'si' : ''}" data-tr="${i}" style="left:${q}px" aria-label="Transición">${svg(p.tr ? '<path d="M4 6v12l8-6zM20 6v12l-8-6z"/>' : '<path d="M12 6v12M6 12h12"/>', 15)}</button>`; q += durParte(p) * pps; }); }
   let y = 88; if (pr.letra) { h += pr.letra.estrofas.map(e => `<button class="capa letra" data-le style="left:${e.a * pps}px;width:${Math.max(4, (Math.min(e.b, d) - e.a) * pps - 2)}px;top:${y}px">${esc(e.t.split('\n')[0])}</button>`).join(''); y += 23; }
   const yt = y; if (pr.textos.length) y += 23;
   pr.textos.forEach((o, i) => { h += `<button class="capa" data-tx="${i}" style="left:${o.a * pps}px;width:${Math.max(18, (Math.min(o.b, d) - o.a) * pps)}px;top:${yt}px;background:${claro(o.color) ? o.color : '#c9d6e2'}">${esc(o.t || 'Texto')}</button>`; });
@@ -289,7 +290,7 @@ $('rollo').addEventListener('click', e => { if (E && E.sel >= 0 && !e.target.clo
 // ---------- herramientas ----------
 function herramientas() {
   const v = E.tipo === 'video', s = E.sel >= 0;
-  const l = s ? ['dividir', 'borrar', 'velocidad', 'volumen', ...(v ? ['girar', 'encuadre'] : []), 'duplicar', 'antes', 'despues', 'agregar'] : ['agregar', 'dividir', ...(v ? ['texto', 'capas'] : []), 'letra', 'fondo', 'musica', ...(v ? ['filtros', 'transi', 'color', 'encuadre', 'girar'] : []), 'extraer', 'sonido', 'fundidos', 'velocidad', 'volumen'];
+  const l = s ? ['volver', 'dividir', 'borrar', 'velocidad', 'volumen', ...(v ? ['girar', 'encuadre'] : []), 'duplicar', 'antes', 'despues', 'agregar'] : ['agregar', 'dividir', ...(v ? ['texto', 'capas'] : []), 'letra', 'fondo', 'musica', ...(v ? ['filtros', 'transi', 'color', 'encuadre', 'girar'] : []), 'extraer', 'sonido', 'fundidos', 'velocidad', 'volumen'];
   $('herr').innerHTML = l.map(k => `<button data-h="${k}">${svg(HERR[k][1])}${HERR[k][0]}</button>`).join(''); marcarHerr();
 }
 function marcarHerr() {
@@ -299,6 +300,7 @@ function marcarHerr() {
 }
 $('herr').onclick = e => {
   const b = e.target.closest('[data-h]'); if (!b || !E) return; const k = b.dataset.h, s = E.sel; if (E.suena) parar(); toque();
+  if (k === 'volver') { E.sel = -1; lineaTiempo(); herramientas(); $('herr').scrollLeft = 0; return; }
   if (k === 'agregar') { let lote = []; return pedir('medios', 'editor', (f, q) => llegaEditor(f, q, lote)); }
   if (k === 'dividir') { const [i, l] = parteEn(E.t); return cambiar(pr => { const p = pr.partes[i], c = p.a + l * p.vel, n = clon(p); p.b = c; n.a = c; pr.partes.splice(i + 1, 0, n); E.sel = i + 1; E.t += .001; }); }
   if (k === 'borrar') { cambiar(pr => { pr.partes.splice(s, 1); E.sel = -1; }); return irA(Math.min(inicioDe(Math.min(s, E.pr.partes.length - 1)) + .01, durProyecto(E.pr))); }

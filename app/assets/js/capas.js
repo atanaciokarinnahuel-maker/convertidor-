@@ -165,7 +165,7 @@ function gotear(px, py) { // el color que se tocó en la escena, buscado en la i
   const i = +E.panel.slice(5), c = E.pr.capas[i], im = c && E.logos[c.archivo]; E.gotero = false; if (!im) return; const W = SW, H = SH, [w, h] = medidaCapa(c, W), g = -c.giro * Math.PI / 180, dx = px - c.x * W, dy = py - c.y * H; let u = (dx * Math.cos(g) - dy * Math.sin(g)) / w + .5, v = (dx * Math.sin(g) + dy * Math.cos(g)) / h + .5;
   const [iw, ih] = medidaIm(c), t = c.tr || TODA; if (c.rec !== 'no') { const A1 = c.rec === 'circulo' ? Math.min(iw, ih) / c.zoom : iw / c.zoom, B1 = c.rec === 'circulo' ? A1 : ih / c.zoom, p = corteCapa(c, iw, ih, A1, B1); u = (p.x + u * A1) / iw; v = (p.y + v * B1) / ih; } u = t.x + u * t.w; v = t.y + v * t.h;
   if (u < 0 || v < 0 || u > 1 || v > 1) { cartel('Tocá adentro del logo'); E.gotero = true; return; } const q = document.createElement('canvas'), x = q.getContext('2d'); q.width = q.height = 5; x.drawImage(im, u * im.width - 2.5, v * im.height - 2.5, 5, 5, 0, 0, 5, 5); const d = x.getImageData(0, 0, 5, 5).data, s = [0, 0, 0]; for (let k = 0; k < 25; k++) for (let j = 0; j < 3; j++) s[j] += d[k * 4 + j] / 25;
-  toque(); cambiar(pr => { pr.capas[i].ar.fondo = { k: 'color', c: aHexa(s) }; ajustarCorte(pr.capas[i]); }); abrirPanel('capa:' + i);
+  toque(); const o = orillaDe(im), q0 = hexa(o.c), adentro = !o.hueca && Math.hypot(q0[0] - s[0], q0[1] - s[1], q0[2] - s[2]) > 60; cambiar(pr => { const q = pr.capas[i]; q.ar.fondo = { k: 'color', c: aHexa(s) }; if (adentro) q.ar.borde = false; ajustarCorte(q); }); // si tocó un color de adentro, no tiene sentido buscarlo solo en la orilla abrirPanel('capa:' + i);
 }
 
 // ---------- para el video final ----------
