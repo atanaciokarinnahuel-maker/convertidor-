@@ -23,8 +23,8 @@ const GUIA = {
 const GUIA_H = {
   parte: ['Elegiste esta parte', 'Estirá los bordes verdes para recortarla. Las herramientas de abajo ahora la cambian solo a ella.'],
   texto: ['Texto', 'Escribí lo que quieras, elegí la fuente y arrastralo sobre el video. Con Cómo entra le ponés movimiento.'],
-  capa: ['Logo o imagen', 'Arrastralo para ubicarlo. En Fondo le sacás lo de atrás, en Color lo aclarás o lo pintás, y en Momento elegís cuándo aparece.'],
-  letra: ['La letra', 'Acá le cambiás la fuente, el color y cómo entra cada estrofa. Para corregir palabras, tocá Corregir y tiempos.'],
+  capa: ['Logo o foto', 'Arrastrala sobre el video para ubicarla. Borrar fondo le saca lo de atrás, y en Tiempo elegís cuándo aparece.'],
+  letra: ['La letra', 'Le cambiás el tamaño a todo, a una estrofa o a una palabra: tocala en el video. Para corregir lo escrito, tocá Corregir y tiempos.'],
   fondo: ['Fondo', 'Reemplaza la imagen del video y deja el sonido. Podés usar varios y que cambien con cada estrofa.'],
   musica: ['Música', 'Suena junto con el video. Bajá el volumen del video si querés que se oiga solo la música.'],
   filtros: ['Filtros', 'Le cambian el clima a todo el video. Con Fuerza lo hacés más suave.'],

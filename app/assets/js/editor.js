@@ -122,8 +122,8 @@ function verCapas() {
   const { textos } = E.pr, marco = r => { x.strokeStyle = 'rgba(255,255,255,.7)'; x.setLineDash([7 * k, 6 * k]); x.lineWidth = 1.5 * k; x.strokeRect(r.x, r.y, r.w, r.h); x.setLineDash([]); };
   if (E.pr.fx.bor) pintarBordes(x, c.width, c.height, E.pr.fx.bor); verImagenes(x, c.width, c.height, k, marco);
   const L = E.pr.letra; if (L && (letraSeVe(E.pr) || E.panel === 'letra' && L.igual)) { // en el panel siempre se ve alguna, para elegir la fuente mirándola
-    let i = estrofaEn(L, E.t), k2 = 1, mov = null; if (i >= 0) { if (E.suena) { const e = L.estrofas[i], q = momentoDe(L, e.t, e.a, e.b, E.t); k2 = q.al; mov = q.mov; } } else if (E.panel === 'letra' && !E.suena) i = Math.max(0, L.estrofas.findIndex(e => e.a > E.t));
-    if (i >= 0 && k2 > .01) { x.globalAlpha = k2; const r = dibujarEstrofa(x, L, L.estrofas[i], c.width, c.height, mov); x.globalAlpha = 1; if (r) { cajas.push({ r, k, que: L, tipo: 'letra' }); if (E.panel === 'letra' && !E.suena) marco(r); } }
+    let i = estrofaEn(L, E.t), k2 = 1, mov = null; if (i >= 0) { if (E.suena) { const e = L.estrofas[i], q = momentoDe(L, e.t, e.a, e.b, E.t); k2 = q.al; mov = q.mov; } } else if (E.panel === 'letra' && !E.suena) i = estrofaVista(L);
+    if (i >= 0 && k2 > .01) { x.globalAlpha = k2; const r = dibujarEstrofa(x, L, L.estrofas[i], c.width, c.height, mov); x.globalAlpha = 1; if (r) { cajas.push({ r, k, que: L, tipo: 'letra' }); if (E.panel === 'letra' && !E.suena) { marco(r); verElegidas(x, L, i, c.width, c.height, k); } } }
   }
   textos.forEach((o, i) => { if (!o.t.trim() || (E.t < o.a - .01 || E.t > o.b) && E.panel !== 'texto:' + i) return; const q = E.suena ? momentoDe(o, o.t, o.a, o.b, E.t) : { al: 1, mov: null }; x.globalAlpha = q.al; const r = dibujarTexto(x, o, c.width, c.height, q.mov); x.globalAlpha = 1; cajas.push({ r, k, que: o, tipo: 'texto', i }); if (E.panel === 'texto:' + i && !E.suena) marco(r); });
 }
@@ -144,6 +144,7 @@ function verCapas() {
   s.onpointerup = () => {
     const g = agarre; agarre = null; if (!g || !E) return;
     if (g.movio) { if (JSON.stringify(E.pr) !== g.antes) { E.atras.push(g.antes); E.adel = []; $('deshacer').disabled = false; $('rehacer').disabled = true; } return; }
+    if (g.b && g.b.tipo === 'letra' && E.panel === 'letra' && !E.suena && tocarSigno(g.px * g.b.k, g.py * g.b.k)) { toque(); verCapas(); return otraVezPanel(); }
     if (g.b) { if (g.b.tipo === 'capa' && E.panel !== 'capa:' + g.b.i) solapa = 'tam'; abrirPanel(g.b.i != null ? g.b.tipo + ':' + g.b.i : g.b.tipo); } else $('ed-tocar').click();
   };
 }
@@ -206,7 +207,7 @@ function cruzar(v) { // lleva la transición mientras se reproduce
   const i = v.p + 1; if (i >= E.pr.partes.length) return; const d = durTr(E.pr, i), corte = inicioDe(i); if (!d || E.t < corte - d / 2) return; const o = V[1 - V.indexOf(v)], antes = antesDe(i), t = E.pr.partes[i].a - Math.min(antes, corte - E.t) * E.pr.partes[i].vel;
   if (o.p !== i) poner2(o, i, -antes); if (Math.abs(o.currentTime - t) > .12) o.currentTime = t; o.style.opacity = 1; E.cruza = { k: E.pr.partes[i].tr.k, i, d, corte, antes, sale: v, entra: o, q: 0 }; verCruce(E.cruza, marcos[V.indexOf(v)], marcos[V.indexOf(o)]);
 }
-function parar() { const iba = E && E.suena; if (E) { E.hasta = 0; E.cruza = null; } if (traba === -1) { traba = 0; preparando(''); } if (E) E.suena = false; V.forEach(v => v.pause()); mus.pause(); vf.pause(); botonEd(); if (E && vista !== 'letra') { if (iba && E.pr.capas.length) moverVideos(); verCapas(); verFondo(); } if (iba) marcarHerr(); }
+function parar() { const iba = E && E.suena; if (E) { E.hasta = 0; E.cruza = null; } if (traba === -1) { traba = 0; preparando(''); } if (E) E.suena = false; V.forEach(v => v.pause()); mus.pause(); vf.pause(); botonEd(); if (E && vista !== 'letra') { if (iba && E.pr.capas.length) moverVideos(); verCapas(); verFondo(); if (iba && E.panel === 'letra' && ambito !== 'todo') otraVezPanel(); } if (iba) marcarHerr(); }
 function botonEd() { const s = E && E.suena; $('le-tocar').innerHTML = s ? IC.pausa : IC.tocar; $('le-tocar').setAttribute('aria-label', s ? 'Pausar' : 'Reproducir'); $('ed-tocar').innerHTML = s ? IC.pausa : IC.tocar; $('ed-tocar').setAttribute('aria-label', s ? 'Pausar' : 'Reproducir'); }
 $('ed-tocar').onclick = () => { if (!E) return; if (E.suena) parar(); else tocar(); }; botonEd();
 oir('oculta', () => { if (E && E.suena) parar(); });
@@ -333,7 +334,8 @@ function hojaExtraer() {
 // ---------- paneles ----------
 function cerrarPanel() { if (E) { E.panel = ''; E.gotero = false; } $('panel-ed').hidden = true; $('herr').hidden = false; $('linea').hidden = false; if (E) requestAnimationFrame(() => { if (E) { refrescar(); moverRollo(); } }); }
 const cabezaP = (t, borrar) => `<div class="cabeza"><h2>${t}</h2>${borrar ? `<button class="redondo" data-quitar aria-label="Quitar">${IC.borrar}</button>` : ''}<button class="chico" data-listo style="background:var(--a1);color:var(--tinta)">Listo</button></div>`;
-const barra = (id, t, min, max, paso, v, u) => `<div class="vol"><label for="${id}">${t}</label><span class="num" id="${id}-n">${u(v)}</span></div><input type="range" id="${id}" min="${min}" max="${max}" step="${paso}" value="${v}" style="--p:${(v - min) / (max - min) * 100}%">`;
+const CHICO = ['Más chica', 'Más grande'], OSCURO = ['Más oscuro', 'Más claro'], SUAVE = ['Más suave', 'Más marcado'], GRIS = ['Gris', 'Más vivo'], TRANSP = ['Transparente', 'Se ve entero']; // qué pasa hacia cada punta de la barra
+const barra = (id, t, min, max, paso, v, u, puntas) => `<div class="vol"><label for="${id}">${t}</label><span class="num" id="${id}-n">${u(v)}</span></div><div class="desl"><input type="range" id="${id}" min="${min}" max="${max}" step="${paso}" value="${v}" style="--p:${(v - min) / (max - min) * 100}%"></div>${puntas ? `<div class="puntas"><span>${puntas[0]}</span><span>${puntas[1]}</span></div>` : ''}`;
 function deslizar(id, u, fn) { const r = $(id); let antes = null; r.oninput = () => { if (antes == null) antes = JSON.stringify(E.pr); relleno(r); fn(+r.value); $(id + '-n').textContent = u(+r.value); }; r.onchange = () => { if (antes != null) { E.atras.push(antes); E.adel = []; $('deshacer').disabled = false; $('rehacer').disabled = true; antes = null; } }; }
 const pc = v => v + ' %';
 function abrirPanel(k) {
@@ -348,7 +350,7 @@ function abrirPanel(k) {
       ${grupo('p-modo', [['ajustar', 'Entera'], ['llenar', 'Llenar el cuadro']], pr.modo)}` + barra('p-z', 'Acercar', 100, 400, 5, Math.round(p.z * 100), pc) + '<p class="nota">Arrastrá la imagen de arriba para moverla.</p>';
     luego = () => deslizar('p-z', pc, v => { const q = E.sel >= 0 ? pr.partes[E.sel] : null; (q ? [q] : pr.partes).forEach(r => { r.z = v / 100; }); V.forEach(w => w.p != null && colocar(w)); });
   } else if (tipo === 'color') {
-    const c = pr.color; h = cabezaP('Color') + `<div class="dos" id="p-pre">${[['100,100,100', 'Natural'], ['104,112,130', 'Vivo'], ['106,96,82', 'Suave'], ['100,122,0', 'Blanco y negro']].map(([v, t]) => `<button data-v="${v}" aria-pressed="${[c.b, c.c, c.s].join() === v}" style="font-size:14px">${t}</button>`).join('')}</div>` + barra('p-b', 'Brillo', 50, 160, 1, c.b, pc) + barra('p-c', 'Contraste', 50, 170, 1, c.c, pc) + barra('p-s', 'Intensidad', 0, 220, 1, c.s, pc);
+    const c = pr.color; h = cabezaP('Color') + `<div class="dos" id="p-pre">${[['100,100,100', 'Natural'], ['104,112,130', 'Vivo'], ['106,96,82', 'Suave'], ['100,122,0', 'Blanco y negro']].map(([v, t]) => `<button data-v="${v}" aria-pressed="${[c.b, c.c, c.s].join() === v}" style="font-size:14px">${t}</button>`).join('')}</div>` + barra('p-b', 'Brillo', 50, 160, 1, c.b, pc, OSCURO) + barra('p-c', 'Contraste', 50, 170, 1, c.c, pc, SUAVE) + barra('p-s', 'Color', 0, 220, 1, c.s, pc, GRIS);
     luego = () => [['p-b', 'b'], ['p-c', 'c'], ['p-s', 's']].forEach(([i, q]) => deslizar(i, pc, v => { pr.color[q] = v; verEfectos(); marcar('p-pre', [pr.color.b, pr.color.c, pr.color.s].join()); }));
   } else if (tipo === 'fundidos') { const f = pr.fundidos, u = v => (v / 10).toFixed(1).replace('.', ',') + ' s'; h = cabezaP('Fundidos') + llave('p-ini', 'Al empezar', 'Aparece de a poco.', f.ini) + llave('p-fin', 'Al terminar', 'Se apaga de a poco.', f.fin) + barra('p-seg', 'Duración', 3, 40, 1, Math.round(f.seg * 10), u); luego = () => deslizar('p-seg', u, v => pr.fundidos.seg = v / 10); }
   else if (tipo === 'sonido') { const o = pr.sonido, u = v => v === 0 ? 'Original' : (v > 0 ? '+' : '−') + Math.abs(v); h = cabezaP('Sonido') + llave('p-ruido', 'Limpiar ruido de fondo', '', o.ruido) + llave('p-voz', 'Realzar la voz', '', o.voz) + llave('p-nivelar', 'Emparejar el volumen', '', o.nivelar) + barra('p-tono', 'Tono, en semitonos', -8, 8, 1, o.tono, u) + '<p class="nota">Cambia el tono sin cambiar la velocidad: sirve para cantar más grave o más agudo.</p>'; luego = () => { deslizar('p-tono', u, v => pr.sonido.tono = v); const c = $('p-tono').onchange; $('p-tono').onchange = () => { c(); sonidoNuevo(); }; }; }
@@ -368,8 +370,9 @@ function abrirPanel(k) {
   else if (tipo === 'letra') { if (!pr.letra) return cerrarPanel(); h = panelLetra(); luego = alPanelLetra; }
   P.innerHTML = h; P.hidden = false; P.scrollTop = 0; $('herr').hidden = true; $('linea').hidden = true; luego(); requestAnimationFrame(() => E && escena()); nativo('panel', k);
 }
+function otraVezPanel() { const P = $('panel-ed'), y = P.scrollTop, z = P.querySelector('.fuentes'), q = z ? z.scrollLeft : 0; abrirPanel(E.panel); P.scrollTop = y; const w = P.querySelector('.fuentes'); if (w) w.scrollLeft = q; }
 $('panel-ed').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || !E) return; const g = b.parentElement.id, v = b.dataset.v, pr = E.pr, k = E.panel, van = E.sel >= 0 ? [E.sel] : pr.partes.map((_, i) => i), otra = () => { const y = $('panel-ed').scrollTop, z = $('panel-ed').querySelector('.fuentes'), q = z ? z.scrollLeft : 0; abrirPanel(k); $('panel-ed').scrollTop = y; const w = $('panel-ed').querySelector('.fuentes'); if (w) w.scrollLeft = q; };
+  const b = e.target.closest('button'); if (!b || !E) return; const g = b.parentElement.id, v = b.dataset.v, pr = E.pr, k = E.panel, van = E.sel >= 0 ? [E.sel] : pr.partes.map((_, i) => i), otra = otraVezPanel;
   if ('listo' in b.dataset) { if (k.startsWith('texto:') && !pr.textos[+k.slice(6)].t.trim()) pr.textos.splice(+k.slice(6), 1); return cerrarPanel(); }
   if ('quitar' in b.dataset) { const m = pr.musica; cambiar(q => { if (k === 'musica') q.musica = null; else if (k.startsWith('capa:')) q.capas.splice(+k.slice(5), 1); else if (k === 'filtros') q.fx = fx0(); else if (k === 'letra') q.letra = null; else if (k === 'fondo') { q.fondo = null; E.varios = false; } else q.textos.splice(+k.slice(6), 1); }); if (m && k === 'musica') mus.pause(); if (k.startsWith('capa:')) moverVideos(); return cerrarPanel(); }
   if ('otra' in b.dataset) return pedirMusica(); toque();

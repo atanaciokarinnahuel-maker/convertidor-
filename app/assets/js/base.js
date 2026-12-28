@@ -44,6 +44,22 @@ const marcar = (id, v) => $(id).querySelectorAll('button').forEach(b => b.setAtt
 const grupo = (id, lista, v) => `<div class="dos" id="${id}">${lista.map(([k, n]) => `<button data-v="${k}" aria-pressed="${k === String(v)}">${n}</button>`).join('')}</div>`;
 const llave = (id, t, n, si) => `<button class="op" id="${id}" role="switch" aria-checked="${!!si}"><span><b>${t}</b>${n ? `<span class="nota">${n}</span>` : ''}</span><i class="llave"></i></button>`;
 function relleno(r) { r.style.setProperty('--p', (r.value - r.min) / (r.max - r.min) * 100 + '%'); }
+// Las barras se mueven corriendo el dedo de costado, desde donde lo apoyes. Si va para arriba o para abajo se desliza la pantalla y la barra ni se entera. Un toque al costado la mueve de a un paso.
+{
+  let d = null, rollo = 0; addEventListener('scroll', () => { rollo = performance.now(); }, true);
+  const pone = (r, v) => { const de = r.value; r.value = v; if (r.value !== de) r.dispatchEvent(new Event('input', { bubbles: true })); };
+  addEventListener('pointerdown', e => { const w = e.target.closest && e.target.closest('.desl'), r = w && w.querySelector('input'); d = null; if (!r || r.disabled || !e.isPrimary) return; d = { w, r, id: e.pointerId, x: e.clientX, y: e.clientY, v: +r.value, v0: r.value, va: false, t: performance.now(), quieta: performance.now() - rollo > 250 }; });
+  addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return; const { r, w } = d, dx = e.clientX - d.x, dy = e.clientY - d.y, a = +r.min, b = +r.max;
+    if (!d.va) { if (Math.abs(dy) > 9 && Math.abs(dy) * 1.4 > Math.abs(dx)) { d = null; return; } if (Math.abs(dx) < 11) return; d.va = true; d.x += Math.sign(dx) * 11; try { w.setPointerCapture(e.pointerId); } catch (x) { } w.classList.add('va'); }
+    let v = d.v + (e.clientX - d.x) / Math.max(60, w.clientWidth - 28) * (b - a); if (v < a || v > b) { d.v = v = Math.max(a, Math.min(b, v)); d.x = e.clientX; } pone(r, v);
+  });
+  const fin = (e, corta) => {
+    if (!d || e.pointerId !== d.id) return; const { r, w, va, v0, t, quieta } = d, lejos = Math.hypot(e.clientX - d.x, e.clientY - d.y); d = null; w.classList.remove('va'); if (va) { if (corta) pone(r, v0); r.dispatchEvent(new Event('change', { bubbles: true })); return; }
+    if (corta || !quieta || lejos > 9 || performance.now() - t > 400) return; const c = r.getBoundingClientRect(), k = (r.value - r.min) / (r.max - r.min), x = e.clientX - (c.left + 14 + k * (c.width - 28)); if (Math.abs(x) < 24) return; pone(r, +r.value + Math.sign(x) * (+r.step || 1)); r.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  addEventListener('pointerup', e => fin(e)); addEventListener('pointercancel', e => fin(e, true));
+}
 const toque = () => { try { A.toque(); } catch (e) { } };
 const letras = () => document.fonts.load('800 40px Titulos');
 

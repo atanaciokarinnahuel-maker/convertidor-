@@ -8,25 +8,31 @@ const letraSeVe = pr => pr.letra && (!pr.letra.pegada || pr.fondo || pr.letra.ig
 
 // ---------- dibujar ----------
 function pintarRenglones(x, lin, o) { // o: {fuente, tam, cx, cy, al, estilo, color, mov: la entrada que se está viendo}
-  x.save(); x.font = fuenteCss(o.fuente, o.tam); x.textAlign = 'center'; x.textBaseline = 'middle'; const { tam, cx, cy, al, mov } = o, anchos = lin.map(l => x.measureText(l).width), an = Math.max(...anchos), h = al * lin.length, porPartes = mov && (mov.k === 'palabra' || mov.k === 'escribe');
+  x.save(); x.font = fuenteCss(o.fuente, o.tam); x.textAlign = 'center'; x.textBaseline = 'middle'; const { tam, cx, cy, al, mov } = o, ren = typeof lin[0] === 'string' ? lin.map((t, i) => ({ t, uno: true, m: 1, w: x.measureText(t).width, y: cy - al * lin.length / 2 + al * (i + .5) })) : lin, an = Math.max(...ren.map(l => l.w)), h = ren.reduce((a, l) => a + al * l.m, 0), mayor = Math.max(1, ...ren.map(l => l.m)), porPartes = mov && (mov.k === 'palabra' || mov.k === 'escribe');
   if (mov && mov.k === 'brillo') x.globalAlpha *= tope(mov.p * 2.6); else if (mov && !porPartes) moverPincel(x, mov, cx, cy, tam * .9, W0(x));
   if (o.estilo === 'caja') { x.save(); if (porPartes) x.globalAlpha *= tope(mov.p * 6); x.fillStyle = o.color; const pw = tam * .42; x.beginPath(); x.roundRect(cx - an / 2 - pw, cy - h / 2 - tam * .16, an + pw * 2, h + tam * .32, tam * .28); x.fill(); x.restore(); x.fillStyle = claro(o.color) ? '#0b0f16' : '#fff'; } else x.fillStyle = o.color;
   if (o.estilo === 'sombra') { x.shadowColor = claro(o.color) ? 'rgba(0,0,0,.72)' : 'rgba(255,255,255,.6)'; x.shadowBlur = tam * .32; x.shadowOffsetY = tam * .05; }
-  const pon = (t, X, y) => { if (o.estilo === 'borde') { x.lineJoin = 'round'; x.lineWidth = tam * .17; x.strokeStyle = claro(o.color) ? '#0b0f16' : '#fff'; x.strokeText(t, X, y); } x.fillText(t, X, y); }, alto1 = i => cy - h / 2 + al * (i + .5);
+  const pon = (t, X, y) => { if (o.estilo === 'borde') { x.lineJoin = 'round'; x.lineWidth = tam * .17; x.strokeStyle = claro(o.color) ? '#0b0f16' : '#fff'; x.strokeText(t, X, y); } x.fillText(t, X, y); };
+  // Un renglón con medidas distintas se escribe por pedazos, todos apoyados en la misma línea
+  const pedazos = (l, a, b, sube, solo) => {
+    x.save(); x.textAlign = 'left'; const v = []; for (const p of l.ps) { const u = Math.max(a, p.a), w = Math.min(b, p.b); if (u >= w) continue; x.font = fuenteCss(o.fuente, tam * p.s); v.push({ t: l.t.slice(u, w), s: p.s, X: cx - l.w / 2 + p.x + (u > p.a ? x.measureText(l.t.slice(p.a, u)).width : 0), y: l.y + o.d * (l.m - p.s) + sube, pega: u && /\S/.test(l.t[u - 1]) }); }
+    const pasa = f => v.forEach(p => { x.font = fuenteCss(o.fuente, tam * p.s); f(p); }); if (solo) pasa(p => x.fillText(p.t, p.X, p.y)); else {
+      if (o.estilo === 'borde') { x.lineJoin = 'round'; x.strokeStyle = claro(o.color) ? '#0b0f16' : '#fff'; pasa(p => { x.lineWidth = tam * p.s * .17; x.strokeText(p.t, p.X, p.y); }); }
+      pasa(p => { if (o.estilo === 'sombra') { x.shadowBlur = tam * p.s * .32; x.shadowOffsetY = tam * p.s * .05; } x.fillText(p.t, p.X, p.y); }); if (o.estilo === 'sombra' && v.some(p => p.pega)) { x.shadowColor = 'transparent'; pasa(p => x.fillText(p.t, p.X, p.y)); } } // dentro de una palabra, la sombra de una letra no tapa a la anterior
+    x.restore();
+  };
   if (porPartes) { // de a una palabra, o letra por letra
-    x.textAlign = 'left'; const base = x.globalAlpha, tot = mov.k === 'palabra' ? lin.reduce((a, l) => a + l.split(/\s+/).filter(Boolean).length, 0) : lin.reduce((a, l) => a + l.length, 0), va = mov.p * (tot + (mov.k === 'palabra' ? .6 : 0)); let n = 0;
-    lin.forEach((l, i) => { const x0 = cx - anchos[i] / 2, y = alto1(i); if (mov.k === 'escribe') { const c = Math.floor(va - n); n += l.length; if (c > 0) pon(l.slice(0, c), x0, y); return; } for (const m of l.matchAll(/\S+/g)) { const q = tope((va - n) / 1.1); n++; if (q > 0) { x.globalAlpha = base * q; pon(m[0], x0 + (m.index ? x.measureText(l.slice(0, m.index)).width : 0), y + (1 - frena(q)) * tam * .22); } } }); x.globalAlpha = base;
+    x.textAlign = 'left'; const base = x.globalAlpha, tot = mov.k === 'palabra' ? ren.reduce((a, l) => a + l.t.split(/\s+/).filter(Boolean).length, 0) : ren.reduce((a, l) => a + l.t.length, 0), va = mov.p * (tot + (mov.k === 'palabra' ? .6 : 0)); let n = 0;
+    ren.forEach(r => { const l = r.t, x0 = cx - r.w / 2, y = r.y; if (mov.k === 'escribe') { const c = Math.floor(va - n); n += l.length; if (c > 0) { if (r.uno) pon(l.slice(0, c), x0, y); else pedazos(r, 0, c, 0); } return; } for (const m of l.matchAll(/\S+/g)) { const q = tope((va - n) / 1.1), sube = (1 - frena(q)) * tam * .22; n++; if (q > 0) { x.globalAlpha = base * q; if (r.uno) pon(m[0], x0 + (m.index ? x.measureText(l.slice(0, m.index)).width : 0), y + sube); else pedazos(r, m.index, m.index + m[0].length, sube); } } }); x.globalAlpha = base;
   } else {
-    if (mov && mov.k === 'brillo') { x.save(); x.shadowColor = claro(o.color) ? o.color : '#ffffff'; x.shadowOffsetY = 0; x.shadowBlur = tam * (.25 + 1.1 * (1 - mov.p)); x.globalAlpha *= 1 - mov.p * mov.p; for (let v = 0; v < 2; v++) lin.forEach((l, i) => x.fillText(l, cx, alto1(i))); x.restore(); }
-    lin.forEach((l, i) => pon(l, cx, alto1(i)));
+    if (mov && mov.k === 'brillo') { x.save(); x.shadowColor = claro(o.color) ? o.color : '#ffffff'; x.shadowOffsetY = 0; x.shadowBlur = tam * (.25 + 1.1 * (1 - mov.p)); x.globalAlpha *= 1 - mov.p * mov.p; for (let v = 0; v < 2; v++) ren.forEach(l => { if (l.uno) x.fillText(l.t, cx, l.y); else pedazos(l, 0, l.t.length, 0, true); }); x.restore(); }
+    ren.forEach(l => { if (l.uno) pon(l.t, cx, l.y); else pedazos(l, 0, l.t.length, 0); });
   }
-  x.restore(); return { x: cx - an / 2 - tam * .6, y: cy - h / 2 - tam * .4, w: an + tam * 1.2, h: h + tam * .8 };
+  x.restore(); return { x: cx - an / 2 - tam * mayor * .6, y: cy - h / 2 - tam * mayor * .4, w: an + tam * mayor * 1.2, h: h + tam * mayor * .8 };
 }
 const W0 = x => x.canvas.width;
 function dibujarEstrofa(x, L, e, W, H, mov) {
-  const lin = e.t.split('\n').map(l => L.may ? l.toUpperCase() : l).filter(l => l.trim()); if (!lin.length) return null; let tam = Math.min(W, H) * L.tam / 100; const inter = 1.28; x.save(); x.font = fuenteCss(L.fuente, tam);
-  const an = Math.max(...lin.map(l => x.measureText(l).width)); x.restore(); tam *= Math.min(1, W * .92 / (an + tam * .5), H * .93 / (tam * inter * lin.length + tam * .2)); const h = tam * inter * lin.length, m = Math.min(.5, (h / 2 + tam * .1) / H);
-  return pintarRenglones(x, lin, { ...L, tam, al: tam * inter, cx: L.x * W, cy: Math.max(m, Math.min(1 - m, L.y)) * H, mov });
+  const q = tender(x, L, e, W, H); return q && pintarRenglones(x, q.ren, { ...L, tam: q.tam, al: q.al, cx: q.cx, cy: q.cy, d: q.d, mov });
 }
 const estrofaEn = (L, t) => L.estrofas.findIndex(e => t >= e.a - .001 && t < e.b);
 // Para exportar: cada estrofa en su propia imagen, recortada justo a lo que ocupa
@@ -156,7 +162,7 @@ function acomodarLetra(est, pal, dur) { // busca cada palabra de la letra en lo 
   if (par2.length < n * .25) return null; const q = est.map(() => ({ a: null, b: null, n: 0 })); for (const [k, p] of par2) { q[k].a = q[k].a == null ? p.a : Math.min(q[k].a, p.a); q[k].b = Math.max(q[k].b || 0, p.b); q[k].n++; }
   // Lo que no se encontró se reparte entre sus vecinas
   const r = est.map((e, k) => ({ ...e, a: q[k].a == null ? null : Math.max(0, q[k].a - .3), f: q[k].b })); for (let k = 0; k < r.length; k++) if (r[k].a == null) { let z = k; while (z < r.length && r[z].a == null) z++; const a0 = k ? r[k - 1].a : 0, a1 = z < r.length ? r[z].a : dur, c = z - k + 1; for (let y = k; y < z; y++) r[y].a = a0 + (a1 - a0) * (y - k + 1) / c; k = z; }
-  for (let k = 1; k < r.length; k++) r[k].a = Math.max(r[k].a, r[k - 1].a + .4); return r.map((e, k) => { const s = r[k + 1], fin = Math.max(e.a + 1, (e.f || 0) + 1); return { t: e.t, a: e.a, b: Math.min(dur, s ? (s.a - fin < 4 ? s.a : fin) : Math.max(fin, Math.min(dur, e.a + 4))) }; });
+  for (let k = 1; k < r.length; k++) r[k].a = Math.max(r[k].a, r[k - 1].a + .4); return r.map(({ f, ...e }, k) => { const s = r[k + 1], fin = Math.max(e.a + 1, (f || 0) + 1); return { ...e, a: e.a, b: Math.min(dur, s ? (s.a - fin < 4 ? s.a : fin) : Math.max(fin, Math.min(dur, e.a + 4))) }; });
 }
 function partirLetra(t) { const b = t.replace(/\r/g, '').split(/\n[ \t]*\n+/).map(x => x.split('\n').map(y => y.trim()).filter(Boolean)).filter(x => x.length); if (b.length > 1 || (b[0] || []).length <= 5) return b.map(x => x.join('\n')); const r = []; for (let i = 0; i < b[0].length; i += 4) r.push(b[0].slice(i, i + 4).join('\n')); return r; }
 function pegarLetra() {
@@ -178,11 +184,11 @@ const unaComa = v => String(v).replace('.', ',');
 function panelLetra() {
   const L = E.pr.letra; return cabezaP('Letra', true) + `<div class="dos-b"><button class="chico" data-le="corr">${svg('<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>', 19)}Corregir y tiempos</button><button class="chico" data-le="otra">${svg('<path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/>', 19)}Reconocer de nuevo</button></div>`
     + (L.pegada && !E.pr.fondo ? llave('l-igual', 'Escribirla sobre el video', 'El video ya trae su letra. Si cambiás el fondo, la nueva aparece sola.', L.igual) : '')
-    + '<p class="rot">Fuente</p>' + tiraFuentes('l-fue', L.fuente) + grupo('l-est', [['sombra', 'Sombra'], ['borde', 'Borde'], ['caja', 'Recuadro']], L.estilo) + tonosDe('l-col', L.color) + barra('p-lt', 'Tamaño', 4, 20, .5, L.tam, unaComa) + llave('l-may', 'Todo en mayúsculas', '', L.may) + '<p class="rot">Cómo entra</p>' + tiraAnima('l-ani', animaDe(L)) + llave('l-suave', 'Se va de a poco', '', L.suave) + '<p class="nota">Arrastrala sobre el video para ubicarla.</p>';
+    + panelTamanos(L) + '<p class="rot">Fuente</p>' + tiraFuentes('l-fue', L.fuente) + grupo('l-est', [['sombra', 'Sombra'], ['borde', 'Borde'], ['caja', 'Recuadro']], L.estilo) + tonosDe('l-col', L.color) + llave('l-may', 'Todo en mayúsculas', '', L.may) + '<p class="rot">Cómo entra</p>' + tiraAnima('l-ani', animaDe(L)) + llave('l-suave', 'Se va de a poco', '', L.suave) + '<p class="nota">Arrastrala sobre el video para ubicarla.</p>';
 }
-function alPanelLetra() { deslizar('p-lt', unaComa, v => { E.pr.letra.tam = v; verCapas(); }); const f = $('l-fue').querySelector('[aria-pressed=true]'); if (f) $('l-fue').scrollLeft = f.offsetLeft - 60; }
+function alPanelLetra() { alPanelTamanos(E.pr.letra); const f = $('l-fue').querySelector('[aria-pressed=true]'); if (f) $('l-fue').scrollLeft = f.offsetLeft - 60; }
 function tocarLetra(b, g, v) { // devuelve si había que redibujar el panel
-  if (b.dataset.le === 'corr') { cerrarPanel(); return ir('letra'); } if (b.dataset.le === 'otra') return hojaLetra();
+  if (b.dataset.le === 'corr') { cerrarPanel(); return ir('letra'); } if (b.dataset.le === 'otra') return hojaLetra(); if (tocarTamano(b, g, v)) return true;
   if (g === 'l-ani') { cambiar(q => { q.letra.anim = v; }); const L = E.pr.letra, e = L.estrofas[Math.max(0, estrofaEn(L, E.t))]; if (letraSeVe(E.pr)) mostrarEntrada(e.a - .2, durEntrada(v, e.t, e.b - e.a) + .2); return true; }
   const k = { 'l-igual': 'igual', 'l-may': 'may', 'l-suave': 'suave' }[b.id]; if (k === 'suave' && !E.pr.letra.anim) E.pr.letra.anim = animaDe(E.pr.letra); if (k) { cambiar(q => q.letra[k] = !q.letra[k]); return true; }
   if (g === 'l-fue') { cambiar(q => q.letra.fuente = v); cargarFuente(v).then(() => E && verCapas()); return true; } if (g === 'l-est' || g === 'l-col') { cambiar(q => q.letra[g === 'l-est' ? 'estilo' : 'color'] = v); return true; }
@@ -202,7 +208,7 @@ function sigueLetra(ya) { // marca la estrofa que está sonando
   $('le-lista').querySelectorAll('.estr').forEach((x, k) => x.classList.toggle('canta', k === i)); if (E.suena && i >= 0 && marcando < 0) { const el = $('le-lista').children[i]; if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 }
 const cambiarLetra = fn => { anotar(); fn(E.pr.letra.estrofas); verEstrofas(); };
-$('le-lista').addEventListener('input', e => { const i = e.target.closest('.estr'); if (!i) return; if (altaT !== i.dataset.i) { anotar(); altaT = i.dataset.i; } E.pr.letra.estrofas[+i.dataset.i].t = e.target.value; alto(e.target); });
+$('le-lista').addEventListener('input', e => { const i = e.target.closest('.estr'); if (!i) return; if (altaT !== i.dataset.i) { anotar(); altaT = i.dataset.i; } conTexto(E.pr.letra.estrofas[+i.dataset.i], e.target.value); alto(e.target); });
 $('le-lista').addEventListener('focusin', e => { if (e.target.tagName === 'TEXTAREA' && E.suena) parar(); altaT = 0; });
 $('le-lista').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; toque(); if (b.id === 'le-mas') { const l = E.pr.letra.estrofas, u = l[l.length - 1], d = durProyecto(E.pr), a = Math.min(d - 1, u ? u.b : 0); cambiarLetra(q => q.push({ t: '', a: Math.max(0, a), b: Math.min(d, a + 6) })); const t = $('le-lista').querySelectorAll('textarea'); return t[t.length - 1].focus(); }
@@ -214,9 +220,9 @@ function opcionesEstrofa(i) {
   const l = E.pr.letra.estrofas, x = l[i], n = x.t.split('\n').length, ta = $('le-lista').children[i].querySelector('textarea'), cur = document.activeElement === ta ? ta.value.slice(0, ta.selectionStart).split('\n').length : 0;
   abrirHoja(`<h2>Estrofa ${i + 1}</h2><div style="margin-top:8px">${[...(n > 1 ? [['partir', 'Partirla en dos', '<path d="M4 12h16M8 6l4-3 4 3M8 18l4 3 4-3"/>']] : []), ...(i < l.length - 1 ? [['unir', 'Unirla con la que sigue', '<path d="M12 3v7m0 0L8.5 6.5M12 10l3.5-3.5M12 21v-7m0 0-3.5 3.5M12 14l3.5 3.5"/>']] : []), ['copia', 'Repetirla más adelante', HERR.duplicar[1]], ['borrar', 'Borrarla', HERR.borrar[1]]].map(([k, t, d]) => `<button class="op" data-k="${k}"><span><b>${t}</b></span>${svg(d)}</button>`).join('')}</div>`, b => {
     const k = b.dataset.k; if (!k) return; cerrarHoja();
-    if (k === 'borrar') return cambiarLetra(q => { q.splice(i, 1); abierta = -1; }); if (k === 'unir') return cambiarLetra(q => { x.t += '\n' + q[i + 1].t; x.b = q[i + 1].b; q.splice(i + 1, 1); });
-    if (k === 'partir') return cambiarLetra(q => { const r = x.t.split('\n'), c = cur > 0 && cur < r.length ? cur : Math.ceil(r.length / 2), m = x.a + (x.b - x.a) * c / r.length; q.splice(i + 1, 0, { t: r.slice(c).join('\n'), a: m, b: x.b }); x.t = r.slice(0, c).join('\n'); x.b = m; });
-    if (k === 'copia') return cambiarLetra(q => { const d = durProyecto(E.pr), a = Math.min(d - 1, Math.max(E.t, x.b)); q.push({ t: x.t, a, b: Math.min(d, a + x.b - x.a) }); q.sort((p, r) => p.a - r.a); });
+    if (k === 'borrar') return cambiarLetra(q => { q.splice(i, 1); abierta = -1; }); if (k === 'unir') return cambiarLetra(q => { unirTam(x, q[i + 1]); x.b = q[i + 1].b; q.splice(i + 1, 1); });
+    if (k === 'partir') return cambiarLetra(q => { const r = x.t.split('\n'), c = cur > 0 && cur < r.length ? cur : Math.ceil(r.length / 2), m = x.a + (x.b - x.a) * c / r.length, z = r.slice(0, c).join('\n').length; q.splice(i, 1, { ...pedazoTam(x, 0, z), b: m }, { ...pedazoTam(x, z + 1, x.t.length), a: m }); });
+    if (k === 'copia') return cambiarLetra(q => { const d = durProyecto(E.pr), a = Math.min(d - 1, Math.max(E.t, x.b)); q.push({ ...clon(x), a, b: Math.min(d, a + x.b - x.a) }); q.sort((p, r) => p.a - r.a); });
   });
 }
 // Marcar mientras suena: un toque cuando empieza cada estrofa
