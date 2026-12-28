@@ -492,8 +492,8 @@ article.obra b{padding-inline-end:36px}
 .cru.deslizar i:first-child{left:-55%;border-radius:0 9px 9px 0}.cru.deslizar i:last-child{left:49%;border-radius:9px 0 0 9px}
 .cru.deslizar{background:var(--noche)}
 .cru.cubrir i:last-child{left:42%;box-shadow:-7px 0 12px rgba(0,0,0,.55)}
-.cru.barrer i:last-child{clip-path:polygon(45% 0,100% 0,100% 100%,45% 100%)}
-.cru.circulo i:last-child{clip-path:circle(15px at 50% 50%)}
+.cru.barrer i:last-child{left:42%}
+.cru.circulo i:last-child{inset:auto;left:50%;top:50%;width:28px;height:28px;margin:-14px;border-radius:50%}
 .cru.acercar i:last-child{inset:9px 27%;border-radius:5px}
 .cru.destello i:last-child{background:linear-gradient(90deg,transparent 8%,#fff 38%,#fff 62%,var(--a2) 92%)}
 .cru.negro i:last-child{background:linear-gradient(90deg,transparent 8%,#000 38%,#000 62%,var(--a2) 92%)}
