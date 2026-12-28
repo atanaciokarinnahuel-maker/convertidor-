@@ -16,7 +16,7 @@ const FILTROS = {
 const SIN = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], fx0 = () => ({ k: 'no', f: 100, nit: 0, des: 0, bor: 0 });
 const matrizDe = (k, f = 100) => FILTROS[k] && FILTROS[k][1] ? SIN.map((v, i) => +(v + (FILTROS[k][1][i] - v) * f / 100).toFixed(4)) : null;
 const enSvg = m => [0, 4, 8].map(i => `${m[i]} ${m[i + 1]} ${m[i + 2]} 0 ${m[i + 3]}`).join(' ') + ' 0 0 0 1 0';
-{ const s = document.createElement('div'); s.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; s.innerHTML = `<svg width="0" height="0" aria-hidden="true">${Object.keys(FILTROS).slice(1).map(k => `<filter id="fx-${k}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${enSvg(matrizDe(k))}"/></filter>`).join('')}<filter id="fx-ya" color-interpolation-filters="sRGB"><feColorMatrix id="fx-m" type="matrix" values="${enSvg(SIN)}"/></filter><filter id="fx-nit" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feConvolveMatrix id="fx-c" order="3" preserveAlpha="true" edgeMode="duplicate" kernelMatrix="0 0 0 0 1 0 0 0 0"/></filter></svg>`; document.body.appendChild(s); }
+{ const s = document.createElement('div'); s.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; s.innerHTML = `<svg width="0" height="0" aria-hidden="true"><filter id="fx-ya" color-interpolation-filters="sRGB"><feColorMatrix id="fx-m" type="matrix" values="${enSvg(SIN)}"/></filter><filter id="fx-nit" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feConvolveMatrix id="fx-c" order="3" preserveAlpha="true" edgeMode="duplicate" kernelMatrix="0 0 0 0 1 0 0 0 0"/></filter></svg>`; document.body.appendChild(s); }
 let fxPuesto = '';
 function cssEfectos(pr) { // lo que se le pone a la imagen en la vista
   const f = pr.fx, m = matrizDe(f.k, f.f), k = JSON.stringify([m, f.nit]), r = []; if (k !== fxPuesto) { fxPuesto = k; if (m) $('fx-m').setAttribute('values', enSvg(m)); const a = f.nit / 100 * .55; $('fx-c').setAttribute('kernelMatrix', `0 ${-a} 0 ${-a} ${1 + 4 * a} ${-a} 0 ${-a} 0`); }
@@ -31,12 +31,18 @@ function pintarBordes(x, W, H, v) { // bordes oscuros
   const g = x.createRadialGradient(0, 0, .42, 0, 0, 1), a = v / 100 * .88; g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.45, `rgba(0,0,0,${a * .22})`); g.addColorStop(.75, `rgba(0,0,0,${a * .62})`); g.addColorStop(1, `rgba(0,0,0,${a})`);
   x.save(); x.translate(W / 2, H / 2); x.scale(W / 2 * 1.36, H / 2 * 1.36); x.fillStyle = g; x.fillRect(-1, -1, 2, 2); x.restore();
 }
-const muestraFx = () => { const p = E.pr, f = p.fondo && p.fondo.l[0]; return f ? muestraFondo(f).replace(/"/g, "'") : tiraDe(); };
+// Las muestras se dibujan una vez, con las mismas cuentas: tener once filtros en vivo a la vez es mucho para el teléfono
+let minisFx = { de: '', v: {} };
+async function hacerMinisFx() {
+  const p = E.pr, f = p.fondo && p.fondo.l[0], m = E.medios[f ? f.m : p.partes[0].m], de = f ? JSON.stringify(f) + (f.m ? !!m.mini : '') : m.id + !!m.mini; if (minisFx.de === de) return; const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 126; c.height = 100;
+  if (f && !f.m) pintarFijo(x, 126, 100, f); else { const im = m.mini && await imagenDe(m.mini); if (im) cubrir(x, im, 0, 0, 126, 100); else { x.fillStyle = '#5a86b0'; x.fillRect(0, 0, 126, 100); } }
+  const a = x.getImageData(0, 0, 126, 100), v = {}; for (const k in FILTROS) { const q = matrizDe(k), o = new ImageData(126, 100), d = a.data, e = o.data; for (let i = 0; i < d.length; i += 4) { for (let j = 0; j < 3; j++) e[i + j] = q ? d[i] * q[j * 4] + d[i + 1] * q[j * 4 + 1] + d[i + 2] * q[j * 4 + 2] + 255 * q[j * 4 + 3] : d[i + j]; e[i + 3] = 255; } x.putImageData(o, 0, 0); v[k] = c.toDataURL('image/jpeg', .85); } minisFx = { de, v };
+}
 function panelFiltros() {
-  const f = E.pr.fx, m = muestraFx(); return cabezaP('Filtros', f.k !== 'no' || !!(f.nit || f.des || f.bor)) + `<div class="tapas" id="fx-l">${Object.entries(FILTROS).map(([k, [n]]) => `<button data-v="${k}" aria-pressed="${f.k === k}"><span class="tapa" style="${m};${k === 'no' ? '' : `filter:url(#fx-${k})`}"></span>${n}</button>`).join('')}</div>`
+  const f = E.pr.fx; return cabezaP('Filtros', f.k !== 'no' || !!(f.nit || f.des || f.bor)) + `<div class="tapas" id="fx-l">${Object.entries(FILTROS).map(([k, [n]]) => `<button data-v="${k}" aria-pressed="${f.k === k}"><span class="tapa" data-fx="${k}" style="${minisFx.v[k] ? `background-image:url(${minisFx.v[k]})` : ''}"></span>${n}</button>`).join('')}</div>`
     + (f.k === 'no' ? '' : barra('fx-f', 'Fuerza', 0, 100, 5, f.f, pc)) + barra('fx-n', 'Nitidez', 0, 100, 5, f.nit, pc) + barra('fx-b', 'Bordes oscuros', 0, 100, 5, f.bor, pc) + barra('fx-d', 'Desenfocar', 0, 100, 2, f.des, pc) + '<p class="nota">No cambia el logo, los textos ni la letra.</p>';
 }
-function alPanelFiltros() { const f = E.pr.fx, v = () => { verEfectos(); }; if ($('fx-f')) deslizar('fx-f', pc, x => { f.f = x; v(); }); deslizar('fx-n', pc, x => { f.nit = x; v(); }); deslizar('fx-b', pc, x => { f.bor = x; verCapas(); }); deslizar('fx-d', pc, x => { f.des = x; v(); }); const b = $('fx-l').querySelector('[aria-pressed=true]'); if (b) $('fx-l').scrollLeft = b.offsetLeft - 90; }
+function alPanelFiltros() { const f = E.pr.fx, v = () => { verEfectos(); }, minis = n => hacerMinisFx().then(() => { if (!E || E.panel !== 'filtros') return; $('fx-l').querySelectorAll('[data-fx]').forEach(e => { e.style.backgroundImage = `url(${minisFx.v[e.dataset.fx]})`; }); if (n && minisFx.de.endsWith('false')) setTimeout(minis, 900, n - 1); }); minis(4); if ($('fx-f')) deslizar('fx-f', pc, x => { f.f = x; v(); }); deslizar('fx-n', pc, x => { f.nit = x; v(); }); deslizar('fx-b', pc, x => { f.bor = x; verCapas(); }); deslizar('fx-d', pc, x => { f.des = x; v(); }); const b = $('fx-l').querySelector('[aria-pressed=true]'); if (b) $('fx-l').scrollLeft = b.offsetLeft - 90; }
 function verEfectos() { const f = cssEfectos(E.pr); V.forEach(v => v.style.filter = f); $('esc-nuevo').style.filter = f; }
 
 // ---------- transiciones ----------
