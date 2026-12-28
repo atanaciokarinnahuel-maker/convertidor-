@@ -101,10 +101,10 @@ function verImagenes(x, W, H, k, marco) { // las que se ven ahora, en la vista d
 }
 // Los videos de encima se reproducen aparte y se dibujan en el mismo lienzo
 const capasV = {};
-function videoDe(c) { const f = E.medios[c.m]; let v = capasV[c.m]; if (!v) { v = capasV[c.m] = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous'; v.onseeked = v.onloadeddata = () => { if (E && !E.suena) verCapas(); }; } if (f.vista && v.de !== f.vista) { v.de = f.vista; v.src = f.vista; } return v; }
+function videoDe(c) { const f = E.medios[c.m]; let v = capasV[c.m]; if (!v) { v = capasV[c.m] = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous'; v.onseeked = v.onloadeddata = () => { const ve = () => { if (E && !E.suena && capasV[c.m] === v) verCapas(); }; ve(); for (const ms of [90, 260, 700]) setTimeout(ve, ms); }; } // Android avisa antes de tener el cuadro pintado: se mira de nuevo un ratito después if (f.vista && v.de !== f.vista) { v.de = f.vista; v.src = f.vista; } return v; }
 function moverVideos() { // los lleva al instante E.t; devuelve si hay alguno en pantalla
   let hay = false; const usan = new Set(), d = durProyecto(E.pr); for (const c of E.pr.capas) { if (!c.m || !E.medios[c.m]) continue; usan.add(c.m); const v = videoDe(c), si = E.t >= c.a && E.t < finCapa(c, d), t = Math.min(E.medios[c.m].datos.dur - .05, (c.desde || 0) + Math.max(0, E.t - c.a)); if (!v.de) continue; hay = hay || si; v.volume = tope(c.vol / 100); v.muted = !c.vol;
-    if (E.suena && si) { if (v.paused && t < E.medios[c.m].datos.dur - .1) v.play().catch(() => { }); if (Math.abs(v.currentTime - t) > .35 && !v.seeking) v.currentTime = t; } else { if (!v.paused) v.pause(); if (Math.abs(v.currentTime - t) > .06 && !v.seeking) v.currentTime = t; } }
+    if (E.suena && si) { const ya = performance.now(); if (v.paused && t < E.medios[c.m].datos.dur - .1) v.play().catch(() => { }); if (Math.abs(v.currentTime - t) > .3 && !v.seeking && ya - (v.corrio || -1e5) > 2200) { v.corrio = ya; v.currentTime = t + .12; } } // si el teléfono viene lento, corregirlo a cada rato lo atrasa más else { if (!v.paused) v.pause(); if (Math.abs(v.currentTime - t) > .06 && !v.seeking) v.currentTime = t; } }
   for (const m in capasV) if (!usan.has(m)) soltarCapaV(m); return hay;
 }
 function soltarCapaV(m) { const v = capasV[m]; delete capasV[m]; if (v) { v.onseeked = v.onloadeddata = null; v.pause(); v.removeAttribute('src'); v.load(); } }
