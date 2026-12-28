@@ -5,31 +5,36 @@ const cargarFuente = f => document.fonts.load(fuenteCss(f, 40), 'Aáñ¿');
 const cargarFuentes = pr => Promise.all([letras(), ...(pr.letra ? [cargarFuente(pr.letra.fuente)] : []), ...pr.textos.map(o => cargarFuente(o.fuente))]).catch(() => { });
 const letraNueva = (estrofas, pegada) => ({ estrofas, pegada: !!pegada, fuente: 'lobster', tam: 9.5, color: '#ffffff', estilo: 'sombra', x: .5, y: .5, may: false, suave: true });
 const letraSeVe = pr => pr.letra && (!pr.letra.pegada || pr.fondo || pr.letra.igual); // si el video ya trae la letra, no se escribe dos veces
-const FUNDE = .4;
 
 // ---------- dibujar ----------
-function pintarRenglones(x, lin, o) { // o: {fuente, tam, cx, cy, al, estilo, color}
-  x.save(); x.font = fuenteCss(o.fuente, o.tam); x.textAlign = 'center'; x.textBaseline = 'middle'; const { tam, cx, cy, al } = o, an = Math.max(...lin.map(l => x.measureText(l).width)), h = al * lin.length;
-  if (o.estilo === 'caja') { x.fillStyle = o.color; const pw = tam * .42; x.beginPath(); x.roundRect(cx - an / 2 - pw, cy - h / 2 - tam * .16, an + pw * 2, h + tam * .32, tam * .28); x.fill(); x.fillStyle = claro(o.color) ? '#0b0f16' : '#fff'; } else x.fillStyle = o.color;
+function pintarRenglones(x, lin, o) { // o: {fuente, tam, cx, cy, al, estilo, color, mov: la entrada que se está viendo}
+  x.save(); x.font = fuenteCss(o.fuente, o.tam); x.textAlign = 'center'; x.textBaseline = 'middle'; const { tam, cx, cy, al, mov } = o, anchos = lin.map(l => x.measureText(l).width), an = Math.max(...anchos), h = al * lin.length, porPartes = mov && (mov.k === 'palabra' || mov.k === 'escribe');
+  if (mov && mov.k === 'brillo') x.globalAlpha *= tope(mov.p * 2.6); else if (mov && !porPartes) moverPincel(x, mov, cx, cy, tam * .9, W0(x));
+  if (o.estilo === 'caja') { x.save(); if (porPartes) x.globalAlpha *= tope(mov.p * 6); x.fillStyle = o.color; const pw = tam * .42; x.beginPath(); x.roundRect(cx - an / 2 - pw, cy - h / 2 - tam * .16, an + pw * 2, h + tam * .32, tam * .28); x.fill(); x.restore(); x.fillStyle = claro(o.color) ? '#0b0f16' : '#fff'; } else x.fillStyle = o.color;
   if (o.estilo === 'sombra') { x.shadowColor = claro(o.color) ? 'rgba(0,0,0,.72)' : 'rgba(255,255,255,.6)'; x.shadowBlur = tam * .32; x.shadowOffsetY = tam * .05; }
-  lin.forEach((l, i) => { const y = cy - h / 2 + al * (i + .5); if (o.estilo === 'borde') { x.lineJoin = 'round'; x.lineWidth = tam * .17; x.strokeStyle = claro(o.color) ? '#0b0f16' : '#fff'; x.strokeText(l, cx, y); } x.fillText(l, cx, y); });
+  const pon = (t, X, y) => { if (o.estilo === 'borde') { x.lineJoin = 'round'; x.lineWidth = tam * .17; x.strokeStyle = claro(o.color) ? '#0b0f16' : '#fff'; x.strokeText(t, X, y); } x.fillText(t, X, y); }, alto1 = i => cy - h / 2 + al * (i + .5);
+  if (porPartes) { // de a una palabra, o letra por letra
+    x.textAlign = 'left'; const base = x.globalAlpha, tot = mov.k === 'palabra' ? lin.reduce((a, l) => a + l.split(/\s+/).filter(Boolean).length, 0) : lin.reduce((a, l) => a + l.length, 0), va = mov.p * (tot + (mov.k === 'palabra' ? .6 : 0)); let n = 0;
+    lin.forEach((l, i) => { const x0 = cx - anchos[i] / 2, y = alto1(i); if (mov.k === 'escribe') { const c = Math.floor(va - n); n += l.length; if (c > 0) pon(l.slice(0, c), x0, y); return; } for (const m of l.matchAll(/\S+/g)) { const q = tope((va - n) / 1.1); n++; if (q > 0) { x.globalAlpha = base * q; pon(m[0], x0 + (m.index ? x.measureText(l.slice(0, m.index)).width : 0), y + (1 - frena(q)) * tam * .22); } } }); x.globalAlpha = base;
+  } else {
+    if (mov && mov.k === 'brillo') { x.save(); x.shadowColor = claro(o.color) ? o.color : '#ffffff'; x.shadowOffsetY = 0; x.shadowBlur = tam * (.25 + 1.1 * (1 - mov.p)); x.globalAlpha *= 1 - mov.p * mov.p; for (let v = 0; v < 2; v++) lin.forEach((l, i) => x.fillText(l, cx, alto1(i))); x.restore(); }
+    lin.forEach((l, i) => pon(l, cx, alto1(i)));
+  }
   x.restore(); return { x: cx - an / 2 - tam * .6, y: cy - h / 2 - tam * .4, w: an + tam * 1.2, h: h + tam * .8 };
 }
-function dibujarEstrofa(x, L, e, W, H) {
+const W0 = x => x.canvas.width;
+function dibujarEstrofa(x, L, e, W, H, mov) {
   const lin = e.t.split('\n').map(l => L.may ? l.toUpperCase() : l).filter(l => l.trim()); if (!lin.length) return null; let tam = Math.min(W, H) * L.tam / 100; const inter = 1.28; x.save(); x.font = fuenteCss(L.fuente, tam);
   const an = Math.max(...lin.map(l => x.measureText(l).width)); x.restore(); tam *= Math.min(1, W * .92 / (an + tam * .5), H * .93 / (tam * inter * lin.length + tam * .2)); const h = tam * inter * lin.length, m = Math.min(.5, (h / 2 + tam * .1) / H);
-  return pintarRenglones(x, lin, { ...L, tam, al: tam * inter, cx: L.x * W, cy: Math.max(m, Math.min(1 - m, L.y)) * H });
+  return pintarRenglones(x, lin, { ...L, tam, al: tam * inter, cx: L.x * W, cy: Math.max(m, Math.min(1 - m, L.y)) * H, mov });
 }
 const estrofaEn = (L, t) => L.estrofas.findIndex(e => t >= e.a - .001 && t < e.b);
-const fuerzaEstrofa = (L, e, t) => { if (!L.suave) return 1; const d = Math.min(FUNDE, (e.b - e.a) / 3); return Math.max(0, Math.min(1, (t - e.a) / d, (e.b - t) / d)); };
 // Para exportar: cada estrofa en su propia imagen, recortada justo a lo que ocupa
-function capasLetra(pr, W, H, dur, id, limpiar) {
-  if (!letraSeVe(pr)) return []; const L = pr.letra, c = document.createElement('canvas'), x = c.getContext('2d'), r = []; c.width = W; c.height = H;
-  L.estrofas.forEach((e, i) => {
-    const a = Math.max(0, e.a), b = Math.min(dur, e.b); if (b - a < .05) return; x.clearRect(0, 0, W, H); const q = dibujarEstrofa(x, L, e, W, H); if (!q) return;
-    const x0 = Math.max(0, Math.floor(q.x / 2) * 2), y0 = Math.max(0, Math.floor(q.y / 2) * 2), w = Math.min(W - x0, Math.ceil(q.w / 2) * 2 + 2), h = Math.min(H - y0, Math.ceil(q.h / 2) * 2 + 2), d = document.createElement('canvas'); d.width = w; d.height = h; d.getContext('2d').drawImage(c, -x0, -y0);
-    const n = `letra${i}_${id}.png`; limpiar.push(n); r.push({ ruta: A.escribirB64(n, d.toDataURL('image/png').split(',')[1]), a, b, x: x0, y: y0, fun: L.suave ? FUNDE : 0 });
-  }); return r;
+async function capasLetra(pr, W, H, dur, id, limpiar) {
+  if (!letraSeVe(pr)) return []; const L = pr.letra, x = document.createElement('canvas').getContext('2d'), k = animaDe(L);
+  const r = []; for (let i = 0; i < L.estrofas.length; i++) { const e = L.estrofas[i], a = Math.max(0, e.a), b = Math.min(dur, e.b); if (b - a < .05) continue; const q = dibujarEstrofa(x, L, e, W, H), seg = durEntrada(k, e.t, b - a), g = seg && k !== 'suave' ? q && q.h * .18 : 0; if (!q) continue;
+    const c = await capaMovida(k, (y, s) => dibujarEstrofa(y, L, e, W, H, s < seg ? { k, p: tope(s / seg) } : null), { x: q.x - g, y: q.y - g, w: q.w + g * 2, h: q.h + g * 2 }, W, H, a, b, seg, salidaDe(L, b - a), `letra${i}_${id}`, limpiar); if (c) r.push(c); }
+  return r;
 }
 
 // ---------- ortografía: lo que un lector suele comerse ----------
@@ -122,7 +127,7 @@ alTerminar.letra = async t => {
   const l = pal.flatMap(([m, p]) => alProyecto(E.pr, m, enEstrofas(p))).sort((a, b) => a.a - b.a); if (!l.length) return sinLetra('No escuché a nadie cantando. Si le sacaste la voz, usá la canción original.');
   cambiar(pr => pr.letra = { ...letraNueva(l), ...(pr.letra ? estiloDe(pr.letra) : {}) }); ir('letra'); cartel('Repasá las palabras: cantadas se entienden peor que habladas.');
 };
-const estiloDe = ({ fuente, tam, color, estilo, x, y, may, suave }) => ({ fuente, tam, color, estilo, x, y, may, suave });
+const estiloDe = ({ fuente, tam, color, estilo, x, y, may, suave, anim }) => ({ fuente, tam, color, estilo, x, y, may, suave, anim });
 function sinLetra(t, marcar) { abrirHoja(`<h2>No salió</h2><p class="nota" style="margin-top:8px">${t}</p><div class="par"><button class="chico" data-no>Cerrar</button><button class="grande" data-si>${marcar ? 'Marcar yo' : 'Probar de otra forma'}</button></div>`, b => { cerrarHoja(); if ('si' in b.dataset) { if (marcar) { ir('letra'); empezarMarcar(); } else hojaLetra(); } }); }
 function hojaLeida(n) {
   abrirHoja(`<h2>Leí ${n === 1 ? 'una estrofa' : n + ' estrofas'}</h2><p class="nota" style="margin-top:8px">Ahora podés cambiar el paisaje: la letra se vuelve a escribir encima, con la fuente que elijas.</p><div class="par"><button class="chico" data-rep>Repasar la letra</button><button class="grande" data-fon>Cambiar el fondo</button></div>`, b => { cerrarHoja(); if ('rep' in b.dataset) ir('letra'); else abrirPanel('fondo'); });
@@ -173,12 +178,13 @@ const unaComa = v => String(v).replace('.', ',');
 function panelLetra() {
   const L = E.pr.letra; return cabezaP('Letra', true) + `<div class="dos-b"><button class="chico" data-le="corr">${svg('<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>', 19)}Corregir y tiempos</button><button class="chico" data-le="otra">${svg('<path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/>', 19)}Reconocer de nuevo</button></div>`
     + (L.pegada && !E.pr.fondo ? llave('l-igual', 'Escribirla sobre el video', 'El video ya trae su letra. Si cambiás el fondo, la nueva aparece sola.', L.igual) : '')
-    + '<p class="rot">Fuente</p>' + tiraFuentes('l-fue', L.fuente) + grupo('l-est', [['sombra', 'Sombra'], ['borde', 'Borde'], ['caja', 'Recuadro']], L.estilo) + tonosDe('l-col', L.color) + barra('p-lt', 'Tamaño', 4, 20, .5, L.tam, unaComa) + llave('l-may', 'Todo en mayúsculas', '', L.may) + llave('l-suave', 'Aparece y se va de a poco', '', L.suave) + '<p class="nota">Arrastrala sobre el video para ubicarla.</p>';
+    + '<p class="rot">Fuente</p>' + tiraFuentes('l-fue', L.fuente) + grupo('l-est', [['sombra', 'Sombra'], ['borde', 'Borde'], ['caja', 'Recuadro']], L.estilo) + tonosDe('l-col', L.color) + barra('p-lt', 'Tamaño', 4, 20, .5, L.tam, unaComa) + llave('l-may', 'Todo en mayúsculas', '', L.may) + '<p class="rot">Cómo entra</p>' + tiraAnima('l-ani', animaDe(L)) + llave('l-suave', 'Se va de a poco', '', L.suave) + '<p class="nota">Arrastrala sobre el video para ubicarla.</p>';
 }
 function alPanelLetra() { deslizar('p-lt', unaComa, v => { E.pr.letra.tam = v; verCapas(); }); const f = $('l-fue').querySelector('[aria-pressed=true]'); if (f) $('l-fue').scrollLeft = f.offsetLeft - 60; }
 function tocarLetra(b, g, v) { // devuelve si había que redibujar el panel
   if (b.dataset.le === 'corr') { cerrarPanel(); return ir('letra'); } if (b.dataset.le === 'otra') return hojaLetra();
-  const k = { 'l-igual': 'igual', 'l-may': 'may', 'l-suave': 'suave' }[b.id]; if (k) { cambiar(q => q.letra[k] = !q.letra[k]); return true; }
+  if (g === 'l-ani') { cambiar(q => { q.letra.anim = v; }); const L = E.pr.letra, e = L.estrofas[Math.max(0, estrofaEn(L, E.t))]; if (letraSeVe(E.pr)) mostrarEntrada(e.a - .2, durEntrada(v, e.t, e.b - e.a) + .2); return true; }
+  const k = { 'l-igual': 'igual', 'l-may': 'may', 'l-suave': 'suave' }[b.id]; if (k === 'suave' && !E.pr.letra.anim) E.pr.letra.anim = animaDe(E.pr.letra); if (k) { cambiar(q => q.letra[k] = !q.letra[k]); return true; }
   if (g === 'l-fue') { cambiar(q => q.letra.fuente = v); cargarFuente(v).then(() => E && verCapas()); return true; } if (g === 'l-est' || g === 'l-col') { cambiar(q => q.letra[g === 'l-est' ? 'estilo' : 'color'] = v); return true; }
 }
 

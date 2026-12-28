@@ -9,8 +9,8 @@ function adoptar(f) {
   if (!f.archivo || f.enProy) return; const n = f.archivo, r = A.aProyecto(n, E.id); if (!r) return;
   f.enProy = n; f.archivo = ''; f.ruta = r; f.web = webProy(E.id, n); f.vista = null;
 }
-const mediosUsados = pr => new Set([...pr.partes.map(p => p.m), ...(pr.musica ? [pr.musica.m] : []), ...(pr.fondo ? pr.fondo.l.filter(x => x.m).map(x => x.m) : [])]);
-const imagenesUsadas = pr => new Set([...(pr.logo ? [pr.logo.archivo] : []), ...(pr.fondo ? pr.fondo.l.filter(x => x.a).map(x => x.a) : [])]);
+const mediosUsados = pr => new Set([...pr.partes.map(p => p.m), ...(pr.musica ? [pr.musica.m] : []), ...(pr.fondo ? pr.fondo.l.filter(x => x.m).map(x => x.m) : []), ...(pr.capas || []).filter(c => c.m).map(c => c.m)]);
+const imagenesUsadas = pr => new Set([...(pr.logo ? [pr.logo.archivo] : []), ...(pr.capas || []).filter(c => c.archivo).map(c => c.archivo), ...(pr.fondo ? pr.fondo.l.filter(x => x.a).map(x => x.a) : [])]);
 
 function guardarProyecto() {
   if (!E || !A) return; const pr = JSON.stringify(E.pr); if (pr === E.guardado && E.enDisco) return; if (pr === E.guardado) return;
@@ -60,8 +60,8 @@ async function abrirProyecto(id, luego) {
       let u = null; try { u = JSON.parse(A.uriDe(g.id) || 'null'); } catch (e) { } if (!u) return cartel('No se pudo leer'); const m = j.medios.find(x => x.id === f.id); m.uri = u.uri; A.guardarProyecto(id, JSON.stringify(j)); soltar(g); fs.forEach(x => { if (!x.falta) soltar(x); }); abrirProyecto(id, luego); });
   });
   const logos = {}; await Promise.all([...imagenesUsadas(j.pr)].map(n => imagenDe(webProy(id, n)).then(im => { if (im) logos[n] = im; })));
-  if (j.pr.logo && !logos[j.pr.logo.archivo]) j.pr.logo = null; if (j.pr.fondo) { j.pr.fondo.l = j.pr.fondo.l.filter(x => !x.a || logos[x.a]); if (!j.pr.fondo.l.length) j.pr.fondo = null; }
-  abrirEditor(fs, { ...j, logos }); if (luego) luego();
+  alDia(j.pr); j.pr.capas = j.pr.capas.filter(c => c.m || logos[c.archivo]); if (j.pr.fondo) { j.pr.fondo.l = j.pr.fondo.l.filter(x => !x.a || logos[x.a]); if (!j.pr.fondo.l.length) j.pr.fondo = null; }
+  abrirEditor(fs, { ...j, logos }); if (faltaMascara(j.pr).length) cargarMascaras(E.pr).then(() => E && E.id === id && verCapas()); if (luego) luego();
 }
 
 // ---------- la pestaña ----------

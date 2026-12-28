@@ -50,7 +50,7 @@ public final class Puente {
     private final ExecutorService auxiliar = Executors.newFixedThreadPool(4);
     private final ExecutorService cuadros = Executors.newFixedThreadPool(2);
     private final HashMap<String, Motor> consultas = new HashMap<String, Motor>();
-    private final HashMap<String, Red> descargas = new HashMap<String, Red>();
+    private final HashMap<String, Bajada> descargas = new HashMap<String, Bajada>();
     private Mezclador mezcla;
 
     Puente(App app) { this.app = app; }
@@ -600,8 +600,22 @@ public final class Puente {
         r.start();
     }
 
+    /** Baja un archivo desde un enlace que escribió la persona. Avisa con "bajando" y "trajoEnlace". */
+    @JavascriptInterface public void traerEnlace(String ficha, String direccion) {
+        Enlace e = new Enlace(ficha, direccion, app.trabajo());
+        synchronized (descargas) { descargas.put(ficha, e); }
+        e.start();
+    }
+
+    @JavascriptInterface public String textoCopiado() {
+        try {
+            ClipData c = ((ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE)).getPrimaryClip();
+            return c == null || c.getItemCount() < 1 ? "" : "" + c.getItemAt(0).coerceToText(app);
+        } catch (Throwable x) { return ""; }
+    }
+
     @JavascriptInterface public void dejarDescarga(String ficha) {
-        Red r;
+        Bajada r;
         synchronized (descargas) { r = descargas.remove(ficha); }
         if (r != null) r.cancelar();
     }

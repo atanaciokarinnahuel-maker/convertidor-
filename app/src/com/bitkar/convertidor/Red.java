@@ -9,7 +9,7 @@ import java.security.MessageDigest;
 import org.json.JSONObject;
 
 /** Baja archivos solo desde las publicaciones de esta app en GitHub y comprueba que lleguen intactos. */
-final class Red extends Thread {
+final class Red extends Bajada {
 
     private static final String CASA = "https://github.com/atanaciokarinnahuel-maker/convertidor-/releases/";
     static final String ORIGEN = CASA + "download/", ULTIMA = CASA + "latest/download/version.json";
@@ -22,10 +22,10 @@ final class Red extends Thread {
         this.ficha = ficha; this.direccion = direccion; this.sha = sha; this.destino = destino;
     }
 
-    void cancelar() { cancelada = true; interrupt(); }
+    @Override void cancelar() { cancelada = true; interrupt(); }
 
     /** Sigue los desvíos a mano, para no salir nunca de una conexión segura. */
-    private static HttpURLConnection abrir(String u) throws Exception {
+    static HttpURLConnection abrir(String u) throws Exception {
         for (int i = 0; i < 6; i++) {
             HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
             c.setConnectTimeout(20000); c.setReadTimeout(30000);

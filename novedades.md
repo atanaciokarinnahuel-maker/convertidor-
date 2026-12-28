@@ -1,11 +1,17 @@
-**Himno con letra.** La app lee la letra que está escrita en el video y la separa en estrofas con sus tiempos. También la puede escuchar de la voz, o la pegás vos y se acomoda sola a la música.
+**El logo, a tu gusto.** Le quitás el fondo con un toque, aunque sea una foto. Le cambiás brillo, contraste y color, le ponés contorno o sombra, lo recortás en círculo, y hay versiones listas para fondo oscuro y para fondo claro.
 
-**Cambiá el fondo.** Sacá el paisaje del video y poné tu foto, tu video, un color o una aurora. Podés usar varios, y que cambien con cada estrofa.
+**Varias imágenes y videos encima.** Cada uno con su tamaño, su momento de entrada y salida, y su movimiento.
 
-**Corregí y elegí la fuente.** Hay 19 fuentes, con tamaño, color, sombra o borde. Cada estrofa se corrige, se parte, se une y se le ajusta el momento.
+**Transiciones.** Tocá el cuadradito que hay entre dos partes: disolver, deslizar, cubrir, barrer, círculo, acercar, destello y a negro.
 
-**Pestañas abajo.** Inicio, Proyectos, Guardados y Ajustes. El botón de actualizar ahora está en Ajustes, con un puntito cuando hay algo nuevo.
+**Filtros.** Cine, dorado, cálido, frío, antiguo y más, con nitidez, bordes oscuros y desenfoque.
 
-**Los proyectos se guardan solos.** Cerrás la app y otro día seguís donde estabas.
+**Textos y letra con movimiento.** Entran por palabra, subiendo, escribiéndose, agrandándose o con brillo.
 
-**Extraer el sonido.** Desde el editor: guardarlo aparte, quitarle la voz y volver al mismo proyecto, o soltarlo del video.
+**La letra se lee mejor.** Ya no toma el logo de la placa como si fuera letra, no deja pedazos de palabras sueltos, y no junta dos estrofas que empiezan igual.
+
+**Una guía con burbujas.** La primera vez que entrás a cada sección o abrís una herramienta, te cuenta para qué sirve. La podés volver a ver desde Ajustes.
+
+**Audio a video.** Es el nombre nuevo de "Video musical": le pone una imagen a una canción.
+
+**Traer desde un enlace.** Un audio o un video que te compartieron en Drive, en Dropbox o en una página que lo deje bajar.

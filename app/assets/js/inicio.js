@@ -2,6 +2,7 @@
 $('pestanas').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.v !== vista) { toque(); ir(b.dataset.v); } else if (b) $(vista).scrollTo({ top: 0, behavior: 'smooth' }); };
 const IRA = { convertir: () => empezarConvertir('convertir'), musical: () => empezarConvertir('musical'), separar: empezarSeparar, editar: empezarEditar, letra: () => { empezarEditar(); alAbrir = hojaLetra; } };
 document.querySelector('.accesos').onclick = e => { const b = e.target.closest('[data-ir]'); if (b) { toque(); alAbrir = null; IRA[b.dataset.ir](); } };
+$('traer').onclick = () => { toque(); hojaEnlace(); };
 // Al llegar a una pestaña no queda nada abierto atrás
 function soltarTodo() { if (M) { A.mezCerrar(); mv.pause(); mv.removeAttribute('src'); mv.load(); M = null; pulso = 0; mezE.cerrar(); } if (E) vaciarEditor(); }
 alEntrar.inicio = () => { soltarTodo(); verSeguir(); };
@@ -21,7 +22,7 @@ function preguntarQue() {
   if (llegados.every(f => f.error)) { cartel(llegados[0].error); llegados = []; return; }
   const l = llegados.filter(f => !f.error), uno = l.length === 1; if (['editor', 'letra', 'mezcla', 'fin'].includes(vista)) ir('inicio');
   if (vista === 'armar') { llegados = []; return l.forEach(f => { f.destino = llegaConvertir; llegaConvertir(f, 'nuevo'); if (f.datos || f.error) llegaConvertir(f, 'listo'); }); }
-  const op4 = [['convertir', 'Convertir', 'A otro formato o más liviano.'], ...(uno ? [['separar', 'Quitar la voz o separar', 'Una pista para cantar, o cada instrumento.']] : []), ['editar', uno ? 'Editar' : 'Unir y editar', 'Cortar, girar, texto, música.'], ...(uno ? [['letra', 'Himno con letra', 'Reconocer la letra y cambiar el fondo.']] : []), ['musical', 'Video musical', 'Un audio con imagen y ondas.']];
+  const op4 = [['convertir', 'Convertir', 'A otro formato o más liviano.'], ...(uno ? [['separar', 'Quitar la voz o separar', 'Una pista para cantar, o cada instrumento.']] : []), ['editar', uno ? 'Editar' : 'Unir y editar', 'Cortar, girar, texto, música.'], ...(uno ? [['letra', 'Himno con letra', 'Reconocer la letra y cambiar el fondo.']] : []), ['musical', 'Audio a video', 'Una canción con una imagen, para subirla o mandarla.']];
   abrirHoja(`<h2>${uno ? esc(l[0].nombre) : l.length + ' archivos'}</h2><div style="margin-top:8px">${op4.map(([k, t, n]) => `<button class="op" data-q="${k}"><span><b>${t}</b><span class="nota">${n}</span></span>${svg('<path d="M9 5l7 7-7 7"/>')}</button>`).join('')}</div>`, b => {
     const q = b.dataset.q; if (!q) return; cerrarHoja(); llegados = []; let lote = []; alAbrir = q === 'letra' ? hojaLetra : null;
     if (q === 'convertir' || q === 'musical') { archivos.forEach(soltar); archivos = []; modo = q; if (q === 'musical') op.clase = 'video'; }
@@ -38,6 +39,7 @@ function verAjustes() {
   $('aju').innerHTML = `<section class="panel act ${hay ? 'hay' : ''}"><div><b>Convertidor ${esc(arranque.version || '')}</b><span class="nota" id="act-e">${textoVersion()}</span></div><button class="chico ${hay ? 'si' : ''}" id="act">${buscando ? 'Buscando' : hay ? 'Actualizar' : 'Buscar'}</button></section>
     <section class="panel"><h2>Colores</h2><div class="temas">${Object.entries(PALETAS).map(([k, p]) => { const c = p.colores.map(x => `rgb(${x.map(y => Math.round(y * 225))})`); return `<button data-t="${k}" aria-pressed="${k === tema}" style="background:linear-gradient(200deg,${c.join(',')} 62%,${TEMAS[k].noche})">${p.n}</button>`; }).join('')}</div></section>
     <section class="panel" style="padding-block:4px">${llave('aj-chip', 'Acelerar con el chip de video', 'Convierte varias veces más rápido. Apagalo si algún video sale con problemas.', acelerar())}
+      <button class="op" data-guia><span><b>Ver la guía de nuevo</b><span class="nota">Las burbujas que explican cada cosa.</span></span>${svg('<path d="M9 5l7 7-7 7"/>')}</button>
       <button class="op" data-pasar><span><b>Compartir la app</b><span class="nota">Manda el enlace para bajarla. No hace falta tener cuenta.</span></span>${IC.comp}</button>
       ${m.length ? `<button class="op" data-mod><span><b>Lo que se bajó</b><span class="nota">Ocupa ${peso(oc)}</span></span>${svg('<path d="M9 5l7 7-7 7"/>')}</button>` : ''}
       <button class="op" data-lic><span><b>Con qué está hecha</b><span class="nota">Programas libres y sus licencias.</span></span>${svg('<path d="M9 5l7 7-7 7"/>')}</button></section>`;
@@ -45,8 +47,8 @@ function verAjustes() {
 alEntrar.ajustes = () => { soltarTodo(); verAjustes(); mirarSolo(); };
 $('aju').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; toque();
-  if (b.id === 'act') { if (nueva) hojaNueva(); else buscarVersion(true); } else if (b.id === 'aj-chip') { guardar('acelerar', !acelerar()); b.setAttribute('aria-checked', acelerar()); } else if (b.dataset.t) { ponerTema(b.dataset.t); op.paleta = b.dataset.t; verAjustes(); } else if ('pasar' in b.dataset) compartirApp(); else if ('mod' in b.dataset) hojaBajados();
-  else if ('lic' in b.dataset) abrirHoja(`<h2>Con qué está hecha</h2><p class="nota" style="margin-top:10px">FFmpeg con x264, x265 y Rubber Band (GPL 2 o posterior), LAME, Opus, Vorbis, VP9, dav1d y zimg. El separador es un programa propio. Lo que sabe de voces viene de BS PolarFormer, de Roman Solovyev (MIT), y lo que sabe de instrumentos, de HT-Demucs, de Meta (MIT).</p><p class="nota" style="margin-top:10px">Para leer la letra escrita usa PP-OCRv6, de PaddlePaddle, con el motor MNN, de Alibaba (los dos Apache 2.0). Para escuchar la cantada, Whisper, de OpenAI, con whisper.cpp (los dos MIT). Las letras son de Google Fonts, con licencias OFL y Apache.</p><p class="nota" style="margin-top:10px">El código completo de esta app está en github.com/${REPO}</p><button class="grande" style="margin-top:16px" data-x>Cerrar</button>`, () => cerrarHoja());
+  if (b.id === 'act') { if (nueva) hojaNueva(); else buscarVersion(true); } else if (b.id === 'aj-chip') { guardar('acelerar', !acelerar()); b.setAttribute('aria-checked', acelerar()); } else if (b.dataset.t) { ponerTema(b.dataset.t); op.paleta = b.dataset.t; verAjustes(); } else if ('guia' in b.dataset) { guardar('guia', {}); ir('inicio'); } else if ('pasar' in b.dataset) compartirApp(); else if ('mod' in b.dataset) hojaBajados();
+  else if ('lic' in b.dataset) abrirHoja(`<h2>Con qué está hecha</h2><p class="nota" style="margin-top:10px">FFmpeg con x264, x265 y Rubber Band (GPL 2 o posterior), LAME, Opus, Vorbis, VP9, dav1d y zimg. El separador es un programa propio. Lo que sabe de voces viene de BS PolarFormer, de Roman Solovyev (MIT), y lo que sabe de instrumentos, de HT-Demucs, de Meta (MIT).</p><p class="nota" style="margin-top:10px">Para leer la letra escrita usa PP-OCRv6, de PaddlePaddle, con el motor MNN, de Alibaba (los dos Apache 2.0). Para escuchar la cantada, Whisper, de OpenAI, con whisper.cpp (los dos MIT). Para quitarle el fondo a una imagen, U-2-Net, de Xuebin Qin (Apache 2.0). Las letras son de Google Fonts, con licencias OFL y Apache.</p><p class="nota" style="margin-top:10px">El código completo de esta app está en github.com/${REPO}</p><button class="grande" style="margin-top:16px" data-x>Cerrar</button>`, () => cerrarHoja());
 };
 function hojaBajados() {
   const m = bajados().filter(x => NOMBRE_MODELO[x.nombre]); if (!m.length) { cerrarHoja(); return verAjustes(); }
@@ -66,5 +68,5 @@ if (A) {
     if (c.activa) { empezarProceso(); cual = c.indice; parte = c.avance; if (t.cola[cual]) t.cola[cual].est = 'va'; verProceso(); verCola(); } else terminar();
   } else { guardar('tarea', null); verSeguir(); }
   A.listo();
-  arrancarActualizar();
+  arrancarActualizar(); if (vista === 'inicio') nativo('vista', 'inicio');
 }

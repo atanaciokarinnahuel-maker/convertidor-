@@ -53,6 +53,7 @@ function abrirHoja(html, alTocar) {
   $('hoja-c').onclick = e => { const b = e.target.closest('button'); if (b) alTocar(b, e); };
 }
 function cerrarHoja() { $('hoja').hidden = true; $('hoja-c').innerHTML = ''; }
+document.addEventListener('focusout', () => setTimeout(() => scrollTo(0, 0), 80)); // el teclado puede dejar la pantalla corrida
 $('hoja').addEventListener('click', e => { if (e.target.id === 'hoja') cerrarHoja(); });
 
 // ---------- avisos del teléfono ----------
@@ -113,9 +114,11 @@ function ir(v) {
   mostrar(v);
   if (antes !== v && !(PESTANAS.includes(v) && PESTANAS.includes(antes))) { const c = $(v).classList; c.remove('entra'); void $(v).offsetWidth; c.add('entra'); setTimeout(() => c.remove('entra'), 420); }
   if (alEntrar[v]) alEntrar[v](antes);
+  if (antes !== v) nativo('vista', v);
   if (quieto) cieloFijo();
 }
 function atras() {
+  if (cerrarGuia()) return true;
   if (!$('detalle').hidden) { $('detalle').hidden = true; return true; }
   if (!$('hoja').hidden) { cerrarHoja(); return true; }
   if (!$('recorte').hidden) { cerrarCorte(); return true; }

@@ -23,7 +23,7 @@ $('mas').onclick = () => pedir('medios', 'convertir', llegaConvertir);
 volverDe.armar = () => { archivos.forEach(soltar); archivos = []; ir('inicio'); };
 
 function verArchivos() {
-  $('cuantos').textContent = modo === 'musical' ? 'Video musical' : archivos.length === 1 ? '1 archivo' : archivos.length + ' archivos';
+  $('cuantos').textContent = modo === 'musical' ? 'Audio a video' : archivos.length === 1 ? '1 archivo' : archivos.length + ' archivos';
   $('archivos').innerHTML = archivos.map(f => {
     const v = f.datos && f.datos.video, est = f.error ? '' : f.datos
       ? [hora(f.datos.dur), peso(f.bytes), v ? Math.min(v.w, v.h) + 'p' : ''].filter(Boolean).map(x => `<i>${x}</i>`).join('')
