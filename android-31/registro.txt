@@ -1,0 +1,400 @@
+01-01 03:08:28.313   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:08:30.359   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:30.359   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:30.367   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:08:31.918   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:31.921   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:31.927   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:08:33.709   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:33.709   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:33.718   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:08:35.487   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:35.487   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:35.500   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:08:36.820   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:36.822   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:36.829   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:08:39.620   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:39.623   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:39.631   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:08:41.006   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:41.018   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:41.048   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:08:42.890   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:42.891   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:42.902   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:08:44.080   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:44.083   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:08:44.098   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:08:44.949   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:08:50.366   554   986 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/4108 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@21a83fb callingPack=com.bitkar.convertidor req=2 flags=0x0 sdk=33
+01-01 03:08:50.368   554   986 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/4108 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@21a83fborg.chromium.content.browser.AudioFocusDelegate@e3ecc56 callingPack=com.bitkar.convertidor req=1 flags=0x0 sdk=33
+01-01 03:08:58.310   554   986 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/4108 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@21a83fb callingPack=com.bitkar.convertidor req=2 flags=0x0 sdk=33
+01-01 03:08:58.343   554   986 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/4108 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@21a83fborg.chromium.content.browser.AudioFocusDelegate@e3ecc56 callingPack=com.bitkar.convertidor req=1 flags=0x0 sdk=33
+01-01 03:08:58.350   554   986 I MediaFocusControl: AudioFocus  removeFocusStackEntry(): removing entry for android.media.AudioManager@21a83fborg.chromium.content.browser.AudioFocusDelegate@e3ecc56
+01-01 03:08:58.473  4108  4108 D AudioManager: dispatching onAudioFocusChange(-2) to android.media.AudioManager@21a83fborg.chromium.content.browser.AudioFocusDelegate@e3ecc56
+01-01 03:09:02.912   554   986 I MediaFocusControl: abandonAudioFocus() from uid/pid 10145/4108 clientId=android.media.AudioManager@21a83fborg.chromium.content.browser.AudioFocusDelegate@e3ecc56
+01-01 03:09:02.937   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:02.937   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:02.937   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:03.976   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:03.980   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:04.093   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:05.184   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:05.184   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:05.197   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:06.387   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:06.388   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:06.428   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:07.631   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:07.632   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:07.696   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:08.808   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:08.825   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:08.866   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:09.997   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:09.997   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:10.003   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:11.221   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:11.221   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:11.282   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:12.439   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:12.440   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:12.443   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:13.673   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:13.840   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:13.854   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:14.935   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:14.943   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:14.945   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:16.172   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:16.172   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:16.233   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:17.307   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:17.308   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:17.318   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:18.589   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:18.596   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:18.667   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:19.788   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:19.789   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:19.794   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:20.977   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:20.980   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:21.029   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:22.207   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:22.214   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:22.230   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:23.422   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:23.423   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:23.631   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:24.672   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:24.673   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:24.688   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:25.874   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:25.875   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:25.905   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:27.063   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:27.084   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:27.116   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:28.276   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:28.276   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:28.284   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:29.492   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:29.493   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:29.536   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:30.718   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:30.719   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:30.737   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:31.930   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:31.931   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:31.962   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:33.198   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:33.199   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:33.232   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:34.359   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:34.359   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:34.362   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:35.559   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:35.560   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:35.688   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:36.797   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:36.807   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:36.822   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:38.039   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:38.066   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:38.093   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:39.233   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:39.242   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:39.244   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:40.406   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:40.406   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:40.507   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:41.603   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:41.614   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:41.617   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:42.842   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:42.843   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:42.878   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:44.022   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:44.026   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:44.076   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:45.322   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:45.322   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:45.441   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:46.480   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:46.480   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:46.499   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:47.693   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:47.754   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:47.768   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:48.869   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:48.870   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:48.889   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:50.055   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:50.058   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:50.138   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:51.261   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:51.261   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:51.280   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:52.597   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:52.608   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:52.631   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:53.658   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:53.658   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:53.750   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:54.896   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:54.897   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:54.933   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:56.086   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:56.086   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:56.116   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:57.315   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:57.315   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:57.574   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:58.489   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:58.490   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:58.498   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:09:59.688   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:59.688   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:09:59.739   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:10:00.894   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:10:00.894   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:10:00.921   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:10:02.100   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:10:02.101   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:10:02.130   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:10:03.296   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:10:03.297   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:10:03.307   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:10:04.507   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:10:04.507   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:10:04.632   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:10:05.707   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:10:05.707   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:10:05.713   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:10:06.325   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:10:08.491   554  3623 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/4108 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@21a83fb callingPack=com.bitkar.convertidor req=2 flags=0x0 sdk=33
+01-01 03:10:08.718   554  3623 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/4108 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@21a83fborg.chromium.content.browser.AudioFocusDelegate@e3ecc56 callingPack=com.bitkar.convertidor req=1 flags=0x0 sdk=33
+01-01 03:10:25.168  4108  4204 E chromium: [ERROR:shared_image_manager.cc(143)] SharedImageManager::ProduceGLTexture: Trying to produce a representation from a non-existent mailbox. 57:B3:E8:3E:C0:1B:F4:23:F4:4E:01:84:80:DC:F3:97
+01-01 03:10:25.170  4108  4204 E chromium: [ERROR:gles2_cmd_decoder.cc(18936)] [.RenderCompositor-0x2c1000211480]GL ERROR :GL_INVALID_OPERATION : DoCreateAndTexStorage2DSharedImageINTERNAL: invalid mailbox name
+01-01 03:10:25.170  4108  4204 E chromium: [ERROR:gles2_cmd_decoder.cc(18957)] [.RenderCompositor-0x2c1000211480]GL ERROR :GL_INVALID_OPERATION : DoBeginSharedImageAccessCHROMIUM: bound texture is not a shared image
+01-01 03:10:25.256  4108  4204 E chromium: [ERROR:gles2_cmd_decoder.cc(18023)] [.RenderCompositor-0x2c1000211480]GL ERROR :GL_INVALID_VALUE : glCopySubTextureCHROMIUM: invalid source texture target binding
+01-01 03:10:25.258  4108  4204 E chromium: [ERROR:gles2_cmd_decoder.cc(18986)] [.RenderCompositor-0x2c1000211480]GL ERROR :GL_INVALID_OPERATION : DoEndSharedImageAccessCHROMIUM: bound texture is not a shared image
+01-01 03:10:25.259   554  3348 I MediaFocusControl: abandonAudioFocus() from uid/pid 10145/4108 clientId=android.media.AudioManager@21a83fborg.chromium.content.browser.AudioFocusDelegate@e3ecc56
+01-01 03:10:30.933   554   589 I ActivityManager: Force stopping com.bitkar.convertidor appid=10145 user=0: from pid 13153
+01-01 03:10:30.938   554   589 I ActivityManager: Killing 4108:com.bitkar.convertidor/u0a145 (adj 0): stop com.bitkar.convertidor due to from pid 13153
+01-01 03:10:30.944   554   589 I ActivityManager: Killing 4160:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a145i0 (adj 0): isolated not needed
+01-01 03:10:30.950   554   589 W ActivityTaskManager: Force removing ActivityRecord{e0490a8 u0 com.bitkar.convertidor/.Principal t13 f}}: app died, no saved state
+01-01 03:10:30.967   554   589 W InputManager-JNI: Input channel object '521a764 com.bitkar.convertidor/com.bitkar.convertidor.Principal (client)' was disposed without first being removed with the input manager!
+01-01 03:10:31.075   554   987 V ActivityManager: Got obituary of 4108:com.bitkar.convertidor
+01-01 03:10:32.619   554  2046 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.bitkar.convertidor/.Principal} from uid 2000
+01-01 03:10:32.625   813   885 D StartingSurfaceDrawer: addSplashScreen com.bitkar.convertidor theme=7f050000 task=14 suggestType=3
+01-01 03:10:32.634   554   603 I ActivityManager: Start proc 13168:com.bitkar.convertidor/u0a145 for pre-top-activity {com.bitkar.convertidor/com.bitkar.convertidor.Principal}
+01-01 03:10:32.761 13168 13168 V GraphicsEnvironment: ANGLE Developer option for 'com.bitkar.convertidor' set to: 'default'
+01-01 03:10:32.831   554   589 W UriGrantsManagerService: No permission grants found for com.bitkar.convertidor
+01-01 03:10:33.048 13168 13191 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.bitkar.convertidor/app_webview/variations_seed_new"
+01-01 03:10:33.054 13168 13191 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.bitkar.convertidor/app_webview/variations_seed"
+01-01 03:10:33.118   554   603 I ActivityManager: Start proc 13200:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {com.bitkar.convertidor/org.chromium.content.app.SandboxedProcessService0:0}
+01-01 03:10:33.127 13168 13205 W chromium: [WARNING:dns_config_service_android.cc(153)] Failed to read DnsConfig.
+01-01 03:10:33.276 13200 13200 W ChildProcessMai: type=1400 audit(0.0:96): avc: denied { read } for name="u:object_r:incremental_prop:s0" dev="tmpfs" ino=171 scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:object_r:incremental_prop:s0 tclass=file permissive=0
+01-01 03:10:33.276 13200 13200 W ChildProcessMai: type=1400 audit(0.0:97): avc: denied { read } for name="filesystems" dev="proc" ino=4026532079 scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:object_r:proc_filesystems:s0 tclass=file permissive=0
+01-01 03:10:33.773   554   591 I ActivityTaskManager: Displayed com.bitkar.convertidor/.Principal: +1s147ms
+01-01 03:10:34.351   554  2638 W InputManager-JNI: Input channel object 'dc97db6 Splash Screen com.bitkar.convertidor (client)' was disposed without first being removed with the input manager!
+01-01 03:10:35.356 13168 13168 I chromium: [INFO:CONSOLE(0)] "Access to image at 'android-webview-video-poster:default_video_poster/-5751411267524449148' from origin 'https://convertidor.local' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.", source: https://convertidor.local/index.html (0)
+01-01 03:10:45.403 13200 13227 I chromium: [INFO:audio_latency.cc(167)] audioHardwareBufferSize = 2048
+01-01 03:10:45.407   554  3274 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/13168 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@51e8924 callingPack=com.bitkar.convertidor req=2 flags=0x0 sdk=33
+01-01 03:10:45.409   554  2046 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/13168 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@51e8924org.chromium.content.browser.AudioFocusDelegate@1a18c8d callingPack=com.bitkar.convertidor req=1 flags=0x0 sdk=33
+01-01 03:10:47.830   554  2046 I MediaFocusControl: abandonAudioFocus() from uid/pid 10145/13168 clientId=android.media.AudioManager@51e8924org.chromium.content.browser.AudioFocusDelegate@1a18c8d
+01-01 03:10:53.005   554  3274 I ActivityTaskManager: START u0 {act=android.intent.action.SEND typ=audio/* flg=0x10000001 cmp=com.bitkar.convertidor/.Principal (has extras)} from uid 2000
+01-01 03:11:17.108  7483  7483 W Binder:7483_1: type=1400 audit(0.0:98): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=246 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 03:11:17.136  7483  7483 W Binder:7483_1: type=1400 audit(0.0:99): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=56 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 03:11:59.205   554 13413 I PackageDexOptimizer: Running dexopt (dexoptNeeded=1) on: /data/app/~~2GQsRn7XNWvYiFkeTDUcUg==/com.bitkar.convertidor-rn_kVw2KlfmLRYKR73nwgA==/base.apk pkg=com.bitkar.convertidor isa=x86_64 dexoptFlags=boot_complete,debuggable,public,enable_hidden_api_checks targetFilter=extract oatDir=null classLoaderContext=PCL[]{}
+01-01 03:11:59.205   493   498 V installd: DexInv: --- BEGIN '/data/app/~~2GQsRn7XNWvYiFkeTDUcUg==/com.bitkar.convertidor-rn_kVw2KlfmLRYKR73nwgA==/base.apk' ---
+01-01 03:11:59.205   493   498 V installd: Running /apex/com.android.art/bin/dex2oat64 in=base.apk out=/data/dalvik-cache/x86_64/data@app@~~2GQsRn7XNWvYiFkeTDUcUg==@com.bitkar.convertidor-rn_kVw2KlfmLRYKR73nwgA==@base.apk@classes.dex
+01-01 03:11:59.251 13439 13439 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=8 --zip-location=base.apk --oat-fd=9 --oat-location=/data/dalvik-cache/x86_64/data@app@~~2GQsRn7XNWvYiFkeTDUcUg==@com.bitkar.convertidor-rn_kVw2KlfmLRYKR73nwgA==@base.apk@classes.dex --input-vdex-fd=-1 --output-vdex-fd=10 --swap-fd=11 --classpath-dir=/data/app/~~2GQsRn7XNWvYiFkeTDUcUg==/com.bitkar.convertidor-rn_kVw2KlfmLRYKR73nwgA== --class-loader-context=PCL[]{} --compact-dex-level=none --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=extract --compilation-reason=post-boot --max-image-block-size=524288 --resolve-startup-const-strings=true --debuggable --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:33 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m
+01-01 03:11:59.251 13439 13439 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --input-vdex-fd=-1 --output-vdex-fd=10 --classpath-dir=/data/app/~~2GQsRn7XNWvYiFkeTDUcUg==/com.bitkar.convertidor-rn_kVw2KlfmLRYKR73nwgA== --class-loader-context=PCL[]{} --compact-dex-level=none --compiler-filter=extract --compilation-reason=post-boot --max-image-block-size=524288 --resolve-startup-const-strings=true --debuggable --generate-mini-debug-info
+01-01 03:11:59.431   493   498 V installd: DexInv: --- END '/data/app/~~2GQsRn7XNWvYiFkeTDUcUg==/com.bitkar.convertidor-rn_kVw2KlfmLRYKR73nwgA==/base.apk' (success) ---
+01-01 03:12:00.348   554 13413 I BackgroundDexOptService: Pinning optimized code {android, com.bitkar.convertidor}
+01-01 03:13:29.463   554   646 W UriGrantsManagerService: No permission grants found for com.bitkar.convertidor
+01-01 03:13:39.877   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:13:39.877   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:13:39.878   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:13:42.085   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:13:42.085   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:13:42.118   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:13:47.829   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:13:47.830   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:13:47.836   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:13:53.118   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:13:53.119   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:13:53.141   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:13:58.510   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:13:58.511   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:13:58.535   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:14:03.801   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:03.801   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:03.897   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:14:09.075   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:09.075   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:09.092   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:14:14.437   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:14.471   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:14.481   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:14:19.861   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:19.864   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:19.892   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:14:25.247   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:25.247   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:25.257   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:14:30.337   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:30.337   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:30.349   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:14:35.898   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:35.903   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:35.972   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:14:42.504   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:42.505   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:42.524   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:14:48.413   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:48.414   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:48.424   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:14:54.073   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:54.073   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:54.080   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:14:59.781   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:59.781   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:14:59.814   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:15:05.781   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:05.789   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:05.814   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:15:11.491   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:11.492   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:11.495   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:15:16.524   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:16.524   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:16.527   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:15:21.740   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:21.741   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:21.756   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:15:27.419   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:27.420   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:27.436   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:15:32.458   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:32.459   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:32.470   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:15:37.428   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:37.429   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:37.440   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:15:43.052   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:43.053   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:43.072   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:15:44.436   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:44.440   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:44.444   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:15:45.838   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:45.838   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:15:45.864   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:19:18.200  7483  7483 W Binder:7483_6: type=1400 audit(0.0:100): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=246 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 03:19:18.208  7483  7483 W Binder:7483_6: type=1400 audit(0.0:101): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=56 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 03:22:24.951   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:22:24.951   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:22:24.955   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:22:25.131   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:22:28.852   554   987 I ActivityTaskManager: START u0 {act=android.intent.action.SEND typ=video/* flg=0x10000001 cmp=com.bitkar.convertidor/.Principal (has extras)} from uid 2000
+01-01 03:22:35.392   554  2064 W UriGrantsManagerService: No permission grants found for com.bitkar.convertidor
+01-01 03:22:50.228   554   987 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/13168 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@51e8924 callingPack=com.bitkar.convertidor req=2 flags=0x0 sdk=33
+01-01 03:22:50.324   554   987 I MediaFocusControl: requestAudioFocus() from uid/pid 10145/13168 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@51e8924org.chromium.content.browser.AudioFocusDelegate@1a18c8d callingPack=com.bitkar.convertidor req=1 flags=0x0 sdk=33
+01-01 03:23:17.325 13168 13230 E chromium: [ERROR:shared_image_manager.cc(143)] SharedImageManager::ProduceGLTexture: Trying to produce a representation from a non-existent mailbox. 1F:92:78:8E:15:24:CE:E6:5F:50:97:A7:60:D3:B8:C7
+01-01 03:23:17.326 13168 13230 E chromium: [ERROR:gles2_cmd_decoder.cc(18936)] [.RendererMainThread-0x2a1c00217600]GL ERROR :GL_INVALID_OPERATION : DoCreateAndTexStorage2DSharedImageINTERNAL: invalid mailbox name
+01-01 03:23:17.327 13168 13230 E chromium: [ERROR:gles2_cmd_decoder.cc(18957)] [.RendererMainThread-0x2a1c00217600]GL ERROR :GL_INVALID_OPERATION : DoBeginSharedImageAccessCHROMIUM: bound texture is not a shared image
+01-01 03:23:17.327 13168 13230 E chromium: [ERROR:gles2_cmd_decoder.cc(18023)] [.RendererMainThread-0x2a1c00217600]GL ERROR :GL_INVALID_VALUE : glCopySubTextureCHROMIUM: invalid source texture target binding
+01-01 03:23:17.327 13168 13230 E chromium: [ERROR:gles2_cmd_decoder.cc(18986)] [.RendererMainThread-0x2a1c00217600]GL ERROR :GL_INVALID_OPERATION : DoEndSharedImageAccessCHROMIUM: bound texture is not a shared image
+01-01 03:23:17.332   554   987 I MediaFocusControl: abandonAudioFocus() from uid/pid 10145/13168 clientId=android.media.AudioManager@51e8924org.chromium.content.browser.AudioFocusDelegate@1a18c8d
+01-01 03:23:28.048   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:23:28.048   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:23:28.050   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:23:28.053   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:23:28.054   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:23:28.054   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:23:28.266   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:23:49.703 14923 14923 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 03:23:49.707 14923 14923 I AndroidRuntime: Using default boot image
+01-01 03:23:49.707 14923 14923 I AndroidRuntime: Leaving lock profiling enabled
+01-01 03:23:49.704 14923 14923 W app_process: type=1400 audit(0.0:102): avc: denied { read } for name="u:object_r:odsign_prop:s0" dev="tmpfs" ino=206 scontext=u:r:shell:s0 tcontext=u:object_r:odsign_prop:s0 tclass=file permissive=0
+01-01 03:23:49.886 14923 14923 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 03:23:52.279 14923 14923 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@846b; boundsInParent: Rect(0, 0 - 413, 3); boundsInScreen: Rect(0, 0 - 1445, 10); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: sal-c; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:23:52.279 14923 14923 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@848a; boundsInParent: Rect(0, 0 - 413, 3); boundsInScreen: Rect(0, 0 - 1445, 10); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: muestra; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:23:52.280 14923 14923 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@84c8; boundsInParent: Rect(0, 0 - 413, 3); boundsInScreen: Rect(0, 0 - 1445, 10); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: esc-fondo; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:23:52.280 14923 14923 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8525; boundsInParent: Rect(0, 0 - 413, 3); boundsInScreen: Rect(0, 0 - 1445, 10); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: esc-cruce; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:23:52.280 14923 14923 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8544; boundsInParent: Rect(0, 0 - 413, 3); boundsInScreen: Rect(0, 0 - 1445, 10); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: esc-nuevo; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:23:52.280 14923 14923 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8563; boundsInParent: Rect(0, 0 - 413, 3); boundsInScreen: Rect(0, 0 - 1445, 10); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: esc-ondas; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:23:52.280 14923 14923 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8582; boundsInParent: Rect(0, 0 - 413, 3); boundsInScreen: Rect(0, 0 - 1445, 10); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: esc-textos; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:23:52.626 14923 14923 D AndroidRuntime: Shutting down VM
+01-01 03:23:54.222   554  3348 I ActivityTaskManager: START u0 {act=android.intent.action.SEND typ=video/* flg=0x10000001 cmp=com.bitkar.convertidor/.Principal (has extras)} from uid 2000
+01-01 03:23:58.594   554  1205 W UriGrantsManagerService: No permission grants found for com.bitkar.convertidor
+01-01 03:24:03.474 15108 15108 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 03:24:03.478 15108 15108 I AndroidRuntime: Using default boot image
+01-01 03:24:03.478 15108 15108 I AndroidRuntime: Leaving lock profiling enabled
+01-01 03:24:03.472 15108 15108 W app_process: type=1400 audit(0.0:103): avc: denied { read } for name="u:object_r:odsign_prop:s0" dev="tmpfs" ino=206 scontext=u:r:shell:s0 tcontext=u:object_r:odsign_prop:s0 tclass=file permissive=0
+01-01 03:24:03.651 15108 15108 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 03:24:05.278 15108 15108 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9f56; boundsInParent: Rect(0, 0 - 413, 3); boundsInScreen: Rect(0, 0 - 1445, 10); packageName: com.bitkar.convertidor; className: android.widget.Image; text: 2027; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: anio; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:24:05.278 15108 15108 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8474; boundsInParent: Rect(0, 0 - 413, 3); boundsInScreen: Rect(0, 0 - 1445, 10); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: sal-c; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:24:05.278 15108 15108 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8493; boundsInParent: Rect(0, 0 - 413, 3); boundsInScreen: Rect(0, 0 - 1445, 10); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: muestra; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:24:05.385 15108 15108 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@852e; boundsInParent: Rect(0, 0 - 393, 4); boundsInScreen: Rect(35, 462 - 1410, 476); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: esc-cruce; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:24:05.385 15108 15108 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@854d; boundsInParent: Rect(0, 81 - 393, 85); boundsInScreen: Rect(35, 745 - 1410, 759); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: esc-nuevo; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:24:05.385 15108 15108 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@856c; boundsInParent: Rect(0, 81 - 393, 85); boundsInScreen: Rect(35, 745 - 1410, 759); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: esc-ondas; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:24:06.956 15108 15108 D AndroidRuntime: Shutting down VM
+01-01 03:24:12.476 13168 13230 E chromium: [ERROR:shared_image_manager.cc(143)] SharedImageManager::ProduceGLTexture: Trying to produce a representation from a non-existent mailbox. 34:05:82:0B:32:C3:08:44:2C:92:85:A6:B9:3D:67:15
+01-01 03:24:12.476 13168 13230 E chromium: [ERROR:gles2_cmd_decoder.cc(18936)] [.RenderCompositor-0x2a1c00211b00]GL ERROR :GL_INVALID_OPERATION : DoCreateAndTexStorage2DSharedImageINTERNAL: invalid mailbox name
+01-01 03:24:12.476 13168 13230 E chromium: [ERROR:gles2_cmd_decoder.cc(18957)] [.RenderCompositor-0x2a1c00211b00]GL ERROR :GL_INVALID_OPERATION : DoBeginSharedImageAccessCHROMIUM: bound texture is not a shared image
+01-01 03:24:12.481 13168 13230 E chromium: [ERROR:gles2_cmd_decoder.cc(18023)] [.RenderCompositor-0x2a1c00211b00]GL ERROR :GL_INVALID_VALUE : glCopySubTextureCHROMIUM: invalid source texture target binding
+01-01 03:24:12.486 13168 13230 E chromium: [ERROR:gles2_cmd_decoder.cc(18986)] [.RenderCompositor-0x2a1c00211b00]GL ERROR :GL_INVALID_OPERATION : DoEndSharedImageAccessCHROMIUM: bound texture is not a shared image
+01-01 03:24:12.930   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:24:12.931   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:24:12.931   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:24:13.310   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:24:13.310   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:24:13.352   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:24:14.373   813   813 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:24:14.375   813   813 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.bitkar.convertidor|1|null|10145
+01-01 03:24:14.391   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:24:14.704   813   923 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.bitkar.convertidor
+01-01 03:24:18.307 15688 15688 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 03:24:18.314 15688 15688 I AndroidRuntime: Using default boot image
+01-01 03:24:18.314 15688 15688 I AndroidRuntime: Leaving lock profiling enabled
+01-01 03:24:18.312 15688 15688 W app_process: type=1400 audit(0.0:104): avc: denied { read } for name="u:object_r:odsign_prop:s0" dev="tmpfs" ino=206 scontext=u:r:shell:s0 tcontext=u:object_r:odsign_prop:s0 tclass=file permissive=0
+01-01 03:24:18.400 15688 15688 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 03:24:19.891 15688 15688 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@c4c7; boundsInParent: Rect(0, 0 - 413, 3); boundsInScreen: Rect(0, 0 - 1445, 10); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: fuegos; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:24:19.891 15688 15688 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9f5c; boundsInParent: Rect(0, 0 - 413, 3); boundsInScreen: Rect(0, 0 - 1445, 10); packageName: com.bitkar.convertidor; className: android.widget.Image; text: 2027; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: anio; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:24:19.891 15688 15688 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@847a; boundsInParent: Rect(0, 0 - 413, 3); boundsInScreen: Rect(0, 0 - 1445, 10); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: sal-c; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:24:19.891 15688 15688 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8499; boundsInParent: Rect(0, 0 - 413, 3); boundsInScreen: Rect(0, 0 - 1445, 10); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: muestra; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:24:20.228 15688 15688 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8534; boundsInParent: Rect(0, 0 - 393, 4); boundsInScreen: Rect(35, 735 - 1410, 749); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: esc-cruce; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:24:20.229 15688 15688 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8553; boundsInParent: Rect(0, -78 - 393, -74); boundsInScreen: Rect(35, 462 - 1410, 476); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: esc-nuevo; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:24:20.243 15688 15688 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@8572; boundsInParent: Rect(0, -78 - 393, -74); boundsInScreen: Rect(35, 462 - 1410, 476); packageName: com.bitkar.convertidor; className: android.view.View; text: ; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: esc-ondas; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_HTML_ELEMENT - null, AccessibilityAction: ACTION_PREVIOUS_HTML_ELEMENT - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null, AccessibilityAction: ACTION_CONTEXT_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]
+01-01 03:24:20.323 15688 15688 D AndroidRuntime: Shutting down VM
+01-01 03:25:05.668 13168 13230 E chromium: [ERROR:shared_image_manager.cc(143)] SharedImageManager::ProduceGLTexture: Trying to produce a representation from a non-existent mailbox. 4C:03:99:24:66:D7:AE:A6:2F:1C:BB:2E:A3:62:35:11
+01-01 03:25:05.717 13168 13230 E chromium: [ERROR:gles2_cmd_decoder.cc(18936)] [.RenderCompositor-0x2a1c00211b00]GL ERROR :GL_INVALID_OPERATION : DoCreateAndTexStorage2DSharedImageINTERNAL: invalid mailbox name
+01-01 03:25:05.717 13168 13230 E chromium: [ERROR:gles2_cmd_decoder.cc(18957)] [.RenderCompositor-0x2a1c00211b00]GL ERROR :GL_INVALID_OPERATION : DoBeginSharedImageAccessCHROMIUM: bound texture is not a shared image
+01-01 03:25:05.732 13168 13230 E chromium: [ERROR:gles2_cmd_decoder.cc(18023)] [.RenderCompositor-0x2a1c00211b00]GL ERROR :GL_INVALID_VALUE : glCopySubTextureCHROMIUM: invalid source texture target binding
+01-01 03:25:05.734 13168 13230 E chromium: [ERROR:gles2_cmd_decoder.cc(18986)] [.RenderCompositor-0x2a1c00211b00]GL ERROR :GL_INVALID_OPERATION : DoEndSharedImageAccessCHROMIUM: bound texture is not a shared image

@@ -1,0 +1,41 @@
+Serving...
+Performing Incremental Install
+Success
+Install command complete in 2544 ms
+All files should be loaded. Notifying the device.
+
+enorme: 2 tablas -rw-rw---- 1 u0_a203 media_rw 2523377316 2026-12-28 22:04 /sdcard/Movies/Enorme.mp4
+medios {"Himno.mp4":["content://media/external/video/media/1000000018","video"],"Tres colores.mp4":["content://media/external/video/media/1000000019","video"],"Video musical.mp4":["content://media/external/video/media/1000000020","video"],"Video vertical.mp4":["content://media/external/video/media/1000000021","video"],"Video viejo.avi":["content://media/external/video/media/1000000022","video"],"Enorme.mp4":["content://media/external/video/media/1000000023","video"],"Cancion de prueba.mp3":["content://media/external/audio/media/1000000016","audio"],"Charla.wav":["content://media/external/audio/media/1000000017","audio"]}
+Starting: Intent { cmp=com.bitkar.convertidor/.Principal }
+Status: ok
+LaunchState: COLD
+Activity: com.bitkar.convertidor/.Principal
+TotalTime: 2858
+WaitTime: 2864
+Complete
+aviso Access to image at 'android-webview-video-poster:default_video_poster/-6830808397488630069' from origin 'https://convertidor.local' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. https://convertidor.local/index.html
+aviso Failed to load resource: net::ERR_FAILED android-webview-video-poster:default_video_poster/-6830808397488630069
+inicio {"trabajo":"\/data\/user\/0\/com.bitkar.convertidor\/no_backup\/trabajo","separaciones":"\/data\/user\/0\/com.bitkar.convertidor\/no_backup\/separaciones","proyectos":"\/data\/user\/0\/com.bitkar.convertidor\/no_backup\/proyectos","ffmpeg":"\/data\/app\/~~OMKYZzChoyc92dXIMy3RKg==\/com.bitkar.convertidor-N5EKNALqoyNkmc1LtNWGkQ==\/lib\/x86_64\/libffmpeg.so","memoria":6217908224,"nucleos":4,"telefono":"Google sdk_gphone64_x86_64, Android 15","version":"3.2"}
+procesador fma avx2 avx512f fma
+ok    arranca sin errores 
+navegador Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36
+ok    la aurora se dibuja 
+ok    el motor corre |0
+chip h264 1280x720 "alto" 3484 ms
+chip h264 1920x1080 "alto" 3827 ms
+chip h264 720x1280 "alto" 2651 ms
+chip h264 854x480 "alto" 2170 ms
+chip hevc 1280x720 "alto" 10597 ms
+ok    codifica con el chip {"version":"3.2","h264 1280x720":"alto","h264 1920x1080":"alto","h264 720x1280":"alto","h264 854x480":"alto","hevc 1280x720":"alto"}
+lector h264_mediacodec hevc_mediacodec
+ok    la guía aparece la primera vez 
+ok    la guía recorre el inicio y se cierra 6
+ok    quita el fondo del logo 
+ok    encontró el emblema redondo [{"x":0.2785714285714286,"y":0.17142857142857143,"w":0.44285714285714284,"h":0.6571428571428571},{"v":0.9944478716841456,"cx":0.5,"cy":0.5,"rx":0.2171875,"ry":0.3234375}] en 2437 ms
+ok    el video de encima se ve en el editor [255,0,0,255,{"i":1,"k":"circulo","d":1,"corte":3,"q":0.5},[[3,"1",640],[3,"1",640]]]
+ok    se reproduce atravesando la transición [4.316961,true,[[2.891293,1]]]
+FALLA prueba cortada Error: (cerrarPanel(),0) -> {"text":"se cortó la conexión con el emulador"}
+    at js (file:///home/runner/work/convertidor-/convertidor-/pruebas/probar.mjs:23:201)
+    at async edicion (file:///home/runner/work/convertidor-/convertidor-/pruebas/probar.mjs:65:233)
+    at async file:///home/runner/work/convertidor-/convertidor-/pruebas/probar.mjs:149:111
+1 fallas en Android 35

@@ -1,0 +1,95 @@
+Serving...
+Performing Incremental Install
+Success
+Install command complete in 4454 ms
+All files should be loaded. Notifying the device.
+
+enorme: 2 tablas -rw-rw---- 1 u0_a202 media_rw 2523377271 2027-01-01 03:00 /sdcard/Movies/Enorme.mp4
+medios {"Himno.mp4":["content://media/external/video/media/1000000018","video"],"Tres colores.mp4":["content://media/external/video/media/1000000019","video"],"Video musical.mp4":["content://media/external/video/media/1000000020","video"],"Video vertical.mp4":["content://media/external/video/media/1000000021","video"],"Video viejo.avi":["content://media/external/video/media/1000000022","video"],"Enorme.mp4":["content://media/external/video/media/1000000023","video"],"Cancion de prueba.mp3":["content://media/external/audio/media/1000000016","audio"],"Charla.wav":["content://media/external/audio/media/1000000017","audio"]}
+Starting: Intent { cmp=com.bitkar.convertidor/.Principal }
+Status: ok
+LaunchState: COLD
+Activity: com.bitkar.convertidor/.Principal
+TotalTime: 3083
+WaitTime: 3121
+Complete
+inicio {"trabajo":"\/data\/user\/0\/com.bitkar.convertidor\/no_backup\/trabajo","separaciones":"\/data\/user\/0\/com.bitkar.convertidor\/no_backup\/separaciones","proyectos":"\/data\/user\/0\/com.bitkar.convertidor\/no_backup\/proyectos","ffmpeg":"\/data\/app\/~~VvyLTwe1tbGaOXP5EuH2Vw==\/com.bitkar.convertidor-Hs_l0zr1toDeQQIIp1MK4Q==\/lib\/x86_64\/libffmpeg.so","memoria":6217912320,"nucleos":4,"telefono":"Google sdk_gphone64_x86_64, Android 15","version":"3.4"}
+procesador fma avx2
+ok    arranca sin errores 
+navegador Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36
+ok    la aurora se dibuja 
+ok    el motor corre |0
+chip h264 1280x720 "alto" 6648 ms
+chip h264 1920x1080 "alto" 6199 ms
+chip h264 720x1280 "alto" 5157 ms
+chip h264 854x480 "alto" 4156 ms
+chip hevc 1280x720 "alto" 13350 ms
+ok    codifica con el chip {"version":"3.4","h264 1280x720":"alto","h264 1920x1080":"alto","h264 720x1280":"alto","h264 854x480":"alto","hevc 1280x720":"alto"}
+lector h264_mediacodec hevc_mediacodec
+ok    la guía aparece la primera vez 
+ok    la guía recorre el inicio y se cierra 6
+ok    la app se viste sola para el año nuevo anio
+ok    los fuegos salen en el inicio 14
+ok    guarda la imagen alto {"id":"s1798772602286","ok":true,"bytes":278296,"uri":"content://media/external/images/media/1000000028","nombre":"Saludo 2027.jpg","donde":"Pictures","mime":"image/jpeg"}
+ok    hace el video alto 30 s {"id":"s1798772607568","ok":true,"bytes":2466817,"uri":"content://media/external/video/media/1000000030","nombre":"Saludo 2027.mp4","donde":"Movies","mime":"video/mp4"}
+ok    guarda la imagen cuadrado {"id":"s1798772641637","ok":true,"bytes":209274,"uri":"content://media/external/images/media/1000000031","nombre":"Saludo 2027 (1).jpg","donde":"Pictures","mime":"image/jpeg"}
+ok    hace el video cuadrado 22 s {"id":"s1798772645295","ok":true,"bytes":1895619,"uri":"content://media/external/video/media/1000000032","nombre":"Saludo 2027 (1).mp4","donde":"Movies","mime":"video/mp4"}
+Row: 0 _display_name=Saludo 2027.mp4, _size=2466817, mime_type=video/mp4, duration=10040, is_pending=0
+Row: 1 _display_name=Saludo 2027 (1).mp4, _size=1895619, mime_type=video/mp4, duration=10040, is_pending=0
+Row: 0 _display_name=Saludo 2027.jpg, _size=278296, mime_type=image/jpeg, duration=NULL, is_pending=0
+Row: 1 _display_name=Saludo 2027 (1).jpg, _size=209274, mime_type=image/jpeg, duration=NULL, is_pending=0
+ok    los videos del saludo duran 10 segundos 
+ok    si elegís otro color, queda ese 
+arriba: Large files | This week | Recent images | Recent | 3 selected | Select
+ok    llegan varias fotos juntas [["imagen1798772703336_0.jpg",2160,1008,10000],["imagen1798772703519_1.jpg",2160,1440,10001],["imagen1798772703650_2.jpg",1500,2000,10002]]
+ok    arma el video con las fotos 74 s [20,{"m":"a72708364x1","vol":100,"orig":100,"desde":0},1]
+ok    la foto se ve en el editor 77,146,117,255
+ok    se reproduce con la música 
+ok    guarda el estilo [{"id":"estilo1798772797386","nombre":"Mi estilo","fecha":1798772797581,"dur":0,"tipo":"estilo","mini":true,"bytes":15463}]
+ok    el estilo no aparece entre los proyectos 
+ok    pone el estilo en otro himno con un toque 
+ok    lo exporta {"id":"x1798772810989","ok":true,"bytes":3377404,"uri":"content://media/external/video/media/1000000036","nombre":"Video musical editado.mp4","donde":"Movies","mime":"video/mp4"}
+leer 24 s de video tardó 25 s
+ok    leyó las tres estrofas, con el renglón que se repite [{"t":"Castillo fuerte es nuestro Dios,\ndefensa y buen escudo;\ngrande es tu amor.","a":0.75,"b":7.75},{"t":"Noche de paz, noche de amor,\ntodo duerme en derredor;\ngrande es tu amor.","a":8.75,"b":15.75},{"t":"Roca de la eternidad,\nsolo encuentro paz en ti.\ngrande es tu amor.","a":16.75,"b":22.75}]
+ok    con sus tiempos 0.75 8.75 16.75
+ok    reproduce con el fondo nuevo 9.81542
+ok    exportó el himno con fondo y letra nuevos [{"id":"x1798772917801","ok":true,"bytes":3180640,"uri":"content://media/external/video/media/1000000037","nombre":"Himno editado.mp4","donde":"Movies","mime":"video/mp4"}]
+reproductor [1.689237,false,4,1,false,null,"https://convertidor.local/origen/g1798772966578.mp4",false,"pantalla listo suena"]
+ok    el video exportado trae la letra nueva 0.5 Castillo uerte es nuestro Dios,
+defensa y buen escudo;
+grande es tu amor. / 7.5 Noche de paz, noche de amor,
+todo duerme en derredor;
+grande es tu amor. / 15.5 Roca de la eternidad
+solo encuentro paz en ti.
+grande es tu amor.
+ok    quedó en Proyectos [{"id":"p1798772870920","nombre":"Himno","fecha":1798772904086,"dur":24,"tipo":"video","mini":true,"bytes":987763},{"id":"p1798772802084","nombre":"Video musical","fecha":1798772808007,"dur":20,"tipo":"video","mini":true,"bytes":6807541},{"id":"p1798772783581","nombre":"Un año con fotos","fecha":1798772797383,"dur":20,"tipo":"video","mini":true,"bytes":4695679}]
+aviso Access to image at 'android-webview-video-poster:default_video_poster/-4765935520973313201' from origin 'https://convertidor.local' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. https://convertidor.local/index.html
+aviso Failed to load resource: net::ERR_FAILED android-webview-video-poster:default_video_poster/-4765935520973313201
+ok    sigue igual después de cerrar la app 
+ok    el proyecto reabierto se reproduce 
+ok    Guardados muestra lo exportado 6
+escuchar 20 s tardó 729 s
+ok    escribió lo que se canta Esta es una canción de prueba.
+Vamos a separar la voz
+De los instrumentos,
+Y después a mezclarla de nuevo.
+ok    quita el fondo del logo 
+ok    encontró el emblema redondo [{"x":0.2785714285714286,"y":0.17142857142857143,"w":0.44285714285714284,"h":0.6571428571428571},{"v":0.9944478716841456,"cx":0.5,"cy":0.5,"rx":0.2171875,"ry":0.3234375}] en 2814 ms
+ok    el video de encima se ve en el editor [1,255,2,255,{"i":1,"k":"circulo","d":1,"corte":3,"q":0.5},[[3,"1",640],[3,"1",640]]]
+ok    se reproduce atravesando la transición [5.051065,true,[[4.051065,1]]]
+ok    exportó con logo, transición, filtro, texto y video encima [{"id":"x1798773992193","ok":true,"bytes":332993,"uri":"content://media/external/video/media/1000000038","nombre":"Tres colores editado.mp4","donde":"Movies","mime":"video/mp4"}]
+tardó 16093 ms
+ok    el filtro quedó en el video final {"2":{"video":[158,157,162],"logo":[205,12,34],"orilla":[158,157,162],"encima":[252,0,0]},"3":{"video":[158,157,162],"logo":[205,12,34],"orilla":[158,157,162],"encima":[0,252,0]},"5.9":{"video":[9,8,13],"logo":[205,12,34],"orilla":[9,8,13],"encima":[9,8,13]},"dur":6}
+ok    el logo conserva su color y no tiene fondo 
+ok    el video de encima aparece y se va 
+ok    la transición no cambia la duración 6
+ok    el proyecto reabierto conserva todo 
+ok    explica lo de YouTube 
+enlace a un texto: Guardado en Proyectos | undefined
+ok    trae un audio desde un enlace pruebas muestra.mp3ConvertirA otro formato o más liviano.Quitar la voz o separarUna pista para cantar, o cada instrument
+ok    tocar una palabra en el video la elige palabra 7
+ok    agranda esa palabra y las demás quedan igual [102.6,[["Cantad",1],["alegres",1.65],["al",1],["Señor,",1],["mortales todos por doquier;",1],["servidle siempre con fervor,",1]]]
+ok    el video final tiene la palabra grande en el mismo lugar [9375,1]
+ok    deslizar por encima de las barras corre el panel y no las mueve corrió 12 de 12, se movieron 0, sin contar 0
+ok    de costado sí la mueve [{"fondo":null,"tol":20,"borde":true,"fino":0,"b":129,"c":100,"s":100,"pinta":null,"con":null,"gro":4,"som":false},100,4]
+Todo bien en Android 35
