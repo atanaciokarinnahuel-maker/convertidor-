@@ -34,7 +34,8 @@ function verFondo(ya) { // dibuja el fondo del instante E.t; solo trabaja cuando
   const x = c.getContext('2d'); if (ant) { const g = F.l[ant.i]; if (g.m) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); } else x.drawImage(fijoDe(g), 0, 0); x.globalAlpha = Math.max(0, Math.min(1, mez)); }
   if (f.m) pintarVideoFondo(x, W, H, F); else x.drawImage(fijoDe(f), 0, 0); x.globalAlpha = 1;
 }
-vf.addEventListener('seeked', () => { if (E && E.pr.fondo) verFondo(true); }); vf.addEventListener('loadeddata', () => { if (E && E.pr.fondo) verFondo(true); });
+vf.addEventListener('seeked', () => { if (E && E.pr.fondo) verFondo(true); }); // Un video que nunca arrancó puede no tener ningún cuadro para dibujar, aunque avise que está listo: se lo hace andar un instante, sin sonido
+vf.addEventListener('loadeddata', () => { const u = vf.de, otra = () => { if (E && E.pr.fondo && !E.suena && vf.de === u) verFondo(true); }; otra(); if (E && !E.suena) vf.play().then(() => { if (E && !E.suena && vf.de === u) { vf.pause(); vf.currentTime = Math.max(0, vf.currentTime - .001); } }).catch(() => { }); for (const ms of [120, 350, 900]) setTimeout(otra, ms); });
 
 // ---------- elegir ----------
 const mismoFondo = (a, b) => JSON.stringify(a) === JSON.stringify(b);

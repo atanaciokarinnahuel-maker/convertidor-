@@ -13,13 +13,16 @@ App para Android 12 en adelante que convierte, edita y separa los instrumentos d
 - Le quita el fondo a un logo, solo o por color, y le cambia el color, el contorno y la forma.
 - Lee la letra escrita en un video, o la escucha de la voz, y la deja en estrofas para corregirla, cambiarle la fuente y ponerle otro fondo.
 - Le pone imagen a un audio, para tener un video.
+- Arma un video con varias fotos que se mueven suave y una canción, repartidas hasta el final.
+- Guarda el estilo de un video (logo, letra, fondo y filtro) y lo pone en otro con un toque.
+- Hace un saludo de Año Nuevo en imagen o video, con un versículo y un logo.
 - Trae archivos desde un enlace directo.
 
 ## Cómo está armada
 
 | Carpeta | Qué tiene |
 |---|---|
-| `app/assets` | La pantalla: `js/recetas.js` (formatos), `js/estudio.js` (reproductor), `js/comparar.js` (antes y después), `js/chip.js` (chip de video), `js/render.js` y `js/editor.js` (editor), `js/capas.js` (logo, imágenes y videos encima), `js/efectos.js` (filtros y transiciones), `js/animar.js`, `js/guia.js`, `js/enlace.js`, `js/letra.js`, `js/fondo.js`, `js/proyectos.js`, `js/separar.js` |
+| `app/assets` | La pantalla: `js/recetas.js` (formatos), `js/estudio.js` (reproductor), `js/comparar.js` (antes y después), `js/chip.js` (chip de video), `js/render.js` y `js/editor.js` (editor), `js/capas.js` (logo, imágenes y videos encima), `js/efectos.js` (filtros y transiciones), `js/miestilo.js` (estilos guardados), `js/fotos.js` (video con fotos), `js/fuegos.js` y `js/saludo.js` (inicio de año), `js/animar.js`, `js/guia.js`, `js/enlace.js`, `js/letra.js`, `js/fondo.js`, `js/proyectos.js`, `js/separar.js` |
 | `app/src` | La parte Android, en Java |
 | `motor` | FFmpeg 8.1 y el separador ya compilados, y `fuentes/compilar.sh`, que los compila con el NDK de Android |
 | `separador` | El separador, escrito desde cero en C++ sin bibliotecas ajenas: hilos, transformada de Fourier, multiplicación de matrices para cada procesador y las dos redes |
