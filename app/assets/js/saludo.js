@@ -12,8 +12,8 @@ const COHETES = [[.0, .27, .17, .25, 1, OROS], [.5, .76, .13, .22, 2, AZULES], [
 const coheteS = (c, W, H) => ({ x: c[1], y: S.forma === 'alto' ? c[2] : c[2] * 1.25, r: W * c[3], s: c[4] * 53, c: c[5], dura: 2.5 });
 
 // ---------- dibujar ----------
-function baseSaludo(W, H) { // el cielo con los cerros, que no cambia
-  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = H; const a = auroraEn(Math.round(W / 2), Math.round(H / 2), { paleta: 'anio', alto: S.forma === 'alto' ? .52 : .5, suelo: S.forma === 'alto' ? .12 : .1, fuerza: .85, t: 52 }); x.imageSmoothingQuality = 'high'; if (a) x.drawImage(a, 0, 0, W, H); else { x.fillStyle = '#081033'; x.fillRect(0, 0, W, H); } estrellas(x, W, H, 1, .7, 130); return c;
+function baseSaludo(W, H, lee) { // el cielo con los cerros, que no cambia. lee: se va a copiar muchas veces a un lienzo que se lee
+  const c = document.createElement('canvas'), x = c.getContext('2d', lee ? { willReadFrequently: true } : undefined); c.width = W; c.height = H; const a = auroraEn(Math.round(W / 2), Math.round(H / 2), { paleta: 'anio', alto: S.forma === 'alto' ? .52 : .5, suelo: S.forma === 'alto' ? .12 : .1, fuerza: .85, t: 52 }); x.imageSmoothingQuality = 'high'; if (a) x.drawImage(a, 0, 0, W, H); else { x.fillStyle = '#081033'; x.fillRect(0, 0, W, H); } estrellas(x, W, H, 1, .7, 130); return c;
 }
 function renglonesS(x, t, an) { // parejos: que no quede una palabra sola abajo
   const r = cortarS(x, t, an); if (t.includes('\n') || r.length < 2) return r; for (let w = an * .95; w > an * .4; w *= .95) { const q = cortarS(x, t, w); if (q.length > r.length || q.some(l => x.measureText(l).width > w)) break; r.splice(0, r.length, ...q); } return r;
@@ -87,9 +87,9 @@ async function sonidoS() {
 }
 const avisoS = t => { $('sal-e').textContent = t; $('sal-e').hidden = !t; };
 $('sal-v').onclick = async () => {
-  if (sHace) return; sHace = true; toque(); const id = 's' + Date.now(), [W, H] = medidaS(), w = W / 2, h = H / 2, limpiar = [], n = SLARGO * SFPS, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w; c.height = h; $('sal-b').style.pointerEvents = 'none'; const sigue = () => vista === 'saludo';
+  if (sHace) return; sHace = true; toque(); const id = 's' + Date.now(), [W, H] = medidaS(), w = W / 2, h = H / 2, limpiar = [], n = SLARGO * SFPS, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); /* cada cuadro se lee entero: así no va y viene de la placa de video */ c.width = w; c.height = h; $('sal-b').style.pointerEvents = 'none'; const sigue = () => vista === 'saludo';
   try {
-    avisoS('Dibujando el saludo'); const pone = (k, u) => { limpiar.push(k); return subeB64(k, u); }, base = baseSaludo(w, h); let ruta = '';
+    avisoS('Dibujando el saludo'); const pone = (k, u) => { limpiar.push(k); return subeB64(k, u); }, base = baseSaludo(w, h, true); let ruta = '';
     for (let i = 0; i < n; i++) { x.drawImage(base, 0, 0); pintarFuegosS(x, w, h, i / SFPS); const r = pone(`${id}_f${String(i).padStart(4, '0')}.jpg`, c.toDataURL('image/jpeg', .9)); if (!i) ruta = r.replace('_f0000.jpg', '_f%04d.jpg'); if (i % 8 === 7) { $('sal-c').getContext('2d').drawImage(c, 0, 0); for (let k = 0; k < 3; k++) $('sal-c').getContext('2d').drawImage(sPartes[k], 0, 0); avisoS(`Dibujando el saludo, ${Math.round((i + 1) / n * 100)} %`); await new Promise(ok => setTimeout(ok, 0)); if (!sigue()) throw 0; } }
     const P = partesS(W, H).map((p, k) => pone(`${id}_p${k}.png`, p.toDataURL('image/png'))), son = S.son ? pone(`${id}.wav`, 'x,' + await sonidoS()) : '', out = trabajo(id + '.mp4'), D = String(SLARGO);
     const g = [`[0:v]scale=${W}:${H}:flags=bicubic,format=yuv420p[b]`, ...P.map((_, k) => `[${k + 1}:v]format=rgba,settb=1/${SFPS},loop=loop=-1:size=1:start=0,setpts=N/(${SFPS}*TB),trim=duration=${D}${ENTRAN[k] > 0 ? `,fade=t=in:st=${ENTRAN[k]}:d=0.8:alpha=1` : ''}[p${k}]`), '[b][p0]overlay=format=auto[x0]', '[x0][p1]overlay=format=auto[x1]', `[x1][p2]overlay=format=auto,format=yuv420p[v]`]; if (son) g.push(`[4:a]afade=t=out:st=${SLARGO - 1.3}:d=1.3[a]`);
