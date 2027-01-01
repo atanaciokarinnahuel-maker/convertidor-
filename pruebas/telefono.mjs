@@ -20,7 +20,7 @@ async function trabajar(js) {
     const t = js[i]; est.indice = i; av('empieza', { id: t.id, indice: i }); let r = { id: t.id, ok: false };
     for (const pasos of t.intentos) {
       let ok = true, reg = '', hecho = 0; const tot = pasos.reduce((s, p) => s + (p.peso || 1), 0);
-      for (const p of pasos) { const pp = p.peso || 1, pr = (us, a) => av('avance', { id: t.id, parte: (hecho + pp * (a || Math.min(1, us / t.durUs))) / tot }); const [c, e] = PROG[p.prog] ? await correr([PROG[p.prog]], traducir(p.args), pr) : await ff(p.args || p, pr); ok = c === 0; reg = e; hecho += pp; if (!ok) break; }
+      for (const p of pasos) { if (!Array.isArray(p) && !p.prog) { ok = false; reg = 'al paso le falta prog, como en el teléfono'; break; } const pp = p.peso || 1, pr = (us, a) => av('avance', { id: t.id, parte: (hecho + pp * (a || Math.min(1, us / t.durUs))) / tot }); const [c, e] = PROG[p.prog] ? await correr([PROG[p.prog]], traducir(p.args), pr) : await ff(p.args || p, pr); ok = c === 0; reg = e; hecho += pp; if (!ok) break; }
       if (ok && !cola.cancel && t.clase === 'interno') { r = { id: t.id, ok: true, registro: reg }; bien++; break; }
       if (ok && !cola.cancel && fs.existsSync(t.salida) && fs.statSync(t.salida).size) { const b = fs.statSync(t.salida).size, f = t.nombre + '.' + t.ext; fs.renameSync(t.salida, S + '/' + f); r = { id: t.id, ok: true, bytes: b, uri: 'content://x/' + f, nombre: f, donde: dir[t.clase], mime: t.clase + '/x' }; bien++; break; }
       r.error = reg; if (!cola.cancel) log.push('FALLA ' + JSON.stringify(pasos).slice(0, 3000) + '\n' + reg.split('\n').slice(-10).join('\n'));
