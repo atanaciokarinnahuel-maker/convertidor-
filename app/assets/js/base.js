@@ -94,7 +94,7 @@ function medir() { cielo.width = Math.round(innerWidth * .5); cielo.height = Mat
 function cuadroCielo(ms) {
   if (!activo) return;
   requestAnimationFrame(cuadroCielo);
-  if (ms - ultimo < 32 || vista === 'editor') return;
+  if (ms - ultimo < 32 || vista === 'editor' || sHace) return;
   const dt = Math.min(.1, (ms - ultimo) / 1000); ultimo = ms;
   const q = { ...PORTE[vista] };
   if (vista === 'proceso') { q.fuerza = .5 + avance * .95; q.alto = .50 + (1 - avance) * .22; }
