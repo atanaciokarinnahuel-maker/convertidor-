@@ -11,6 +11,7 @@ const HERR = {
   texto: ['Texto', '<path d="M5 7V4h14v3M12 4v16M9 20h6"/>'], capas: ['Imágenes', '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5.5-5 3.5 3 3-2.5 4.5 4"/>'],
   musica: ['Música', '<path d="M9 18V5l11-2v12"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="17.5" cy="15" r="2.6"/>'], sonido: ['Sonido', '<path d="M3 10v4M7.5 6v12M12 3v18M16.5 7v10M21 10v4"/>'],
   fondo: ['Fondo', '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 17 5-5 4 4 3-3 6 5"/><circle cx="15.5" cy="8.5" r="1.5"/>'],
+  estilo: ['Mi estilo', '<path d="m12 3.500 2.500 5.300 5.800.7-4.300 4 1.200 5.800L12 16.400l-5.200 2.900L8 13.500l-4.300-4 5.800-.7z"/>'],
   letra: ['Letra', '<path d="M4 6h16M7 11h10M4 16h16M8 20.5h8"/>'], extraer: ['Extraer', '<path d="M4 9v6M8 6v12M12 9v6M16 4v9m0 0 3-3m-3 3-3-3M13 20h7"/>'],
   filtros: ['Filtros', '<circle cx="9" cy="9.5" r="5.5"/><circle cx="15" cy="9.5" r="5.5"/><circle cx="12" cy="15" r="5.5"/>'], transi: ['Transiciones', '<rect x="3" y="5" width="11" height="14" rx="2.5"/><path d="M17 5h1.5A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5H17M7 12h4m0 0-1.8-1.8M11 12l-1.8 1.8"/>'],
   volver: ['Volver', '<path d="M15 5l-7 7 7 7"/>'],
@@ -294,7 +295,7 @@ $('rollo').addEventListener('click', e => { if (E && E.sel >= 0 && !e.target.clo
 // ---------- herramientas ----------
 function herramientas() {
   const v = E.tipo === 'video', s = E.sel >= 0;
-  const l = s ? ['volver', 'dividir', 'borrar', 'velocidad', 'volumen', ...(v ? ['girar', 'encuadre'] : []), 'duplicar', 'antes', 'despues', 'agregar'] : ['agregar', 'dividir', ...(v ? ['texto', 'capas'] : []), 'letra', 'fondo', 'musica', ...(v ? ['filtros', 'transi', 'color', 'encuadre', 'girar'] : []), 'extraer', 'sonido', 'fundidos', 'velocidad', 'volumen'];
+  const l = s ? ['volver', 'dividir', 'borrar', 'velocidad', 'volumen', ...(v ? ['girar', 'encuadre'] : []), 'duplicar', 'antes', 'despues', 'agregar'] : ['agregar', 'dividir', ...(v ? ['texto', 'capas'] : []), 'letra', 'fondo', 'estilo', 'musica', ...(v ? ['filtros', 'transi', 'color', 'encuadre', 'girar'] : []), 'extraer', 'sonido', 'fundidos', 'velocidad', 'volumen'];
   $('herr').innerHTML = l.map(k => `<button data-h="${k}">${svg(HERR[k][1])}${HERR[k][0]}</button>`).join(''); marcarHerr();
 }
 function marcarHerr() {
@@ -311,7 +312,7 @@ $('herr').onclick = e => {
   if (k === 'duplicar') return cambiar(pr => { pr.partes.splice(s + 1, 0, clon(pr.partes[s])); E.sel = s + 1; });
   if (k === 'antes' || k === 'despues') { const n = s + (k === 'antes' ? -1 : 1); cambiar(pr => { const [p] = pr.partes.splice(s, 1); pr.partes.splice(n, 0, p); E.sel = n; }); return irA(inicioDe(n) + .01); }
   if (k === 'texto') { const d = durProyecto(E.pr); cambiar(pr => pr.textos.push({ t: 'Tu texto', tam: 11, color: '#ffffff', estilo: 'sombra', x: .5, y: .8, a: Math.min(E.t, Math.max(0, d - 1)), b: Math.min(d, Math.min(E.t, Math.max(0, d - 1)) + Math.max(4, d / 5)) })); return abrirPanel('texto:' + (E.pr.textos.length - 1)); }
-  if (k === 'letra' && !E.pr.letra) return hojaLetra(); if (k === 'extraer') return hojaExtraer();
+  if (k === 'letra' && !E.pr.letra) return hojaLetra(); if (k === 'extraer') return hojaExtraer(); if (k === 'estilo') return hojaEstilo();
   if (k === 'capas') return hojaCapas(); if (k === 'transi') { if (E.pr.fondo) return cartel('Con un fondo nuevo no hay cortes de imagen: usá varios fondos'); if (E.pr.partes.length < 2) return cartel('La transición va en un corte: dividí el video o agregá otro'); return abrirPanel('transi:' + corteCerca(E.pr)); }
   if (k === 'musica' && !E.pr.musica) return pedirMusica();
   abrirPanel(k);

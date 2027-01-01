@@ -1,6 +1,6 @@
 // Proyectos: cada edición se guarda sola mientras se trabaja, y se puede volver a abrir otro día.
 // En el teléfono es una carpeta por proyecto: proyecto.json, mini.jpg y los archivos que son solo de él.
-const proyectos = () => { try { return JSON.parse(A.proyectos() || '[]').sort((a, b) => b.fecha - a.fecha); } catch (e) { return []; } };
+const guardadas = () => { try { return JSON.parse(A.proyectos() || '[]').sort((a, b) => b.fecha - a.fecha); } catch (e) { return []; } }, proyectos = () => guardadas().filter(p => p.tipo !== 'estilo');
 const rutaProy = (id, n) => `${arranque.proyectos}/${id}/${n}`, webProy = (id, n) => `/proyectos/${id}/${n}`;
 const imagenProy = n => webProy(E.id, n);
 

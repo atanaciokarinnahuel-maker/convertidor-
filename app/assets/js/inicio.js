@@ -2,6 +2,7 @@
 $('pestanas').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.v !== vista) { toque(); ir(b.dataset.v); } else if (b) $(vista).scrollTo({ top: 0, behavior: 'smooth' }); };
 const IRA = { convertir: () => empezarConvertir('convertir'), musical: () => empezarConvertir('musical'), separar: empezarSeparar, editar: empezarEditar, letra: () => { empezarEditar(); alAbrir = hojaLetra; } };
 document.querySelector('.accesos').onclick = e => { const b = e.target.closest('[data-ir]'); if (b) { toque(); alAbrir = null; IRA[b.dataset.ir](); } };
+$('ir-fotos').onclick = () => { toque(); empezarFotos(); };
 $('traer').onclick = () => { toque(); hojaEnlace(); };
 // Al llegar a una pestaña no queda nada abierto atrás
 function soltarTodo() { if (M) { A.mezCerrar(); mv.pause(); mv.removeAttribute('src'); mv.load(); M = null; pulso = 0; mezE.cerrar(); } if (E) vaciarEditor(); }

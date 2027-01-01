@@ -3,7 +3,7 @@ const FUENTES = [['titulos', 'Moderna'], ['lobster', 'Lobster'], ['playfair-disp
 const fuenteCss = (f, tam) => !f || f === 'titulos' ? `800 ${tam}px Titulos,sans-serif` : `${tam}px "l-${f}",Titulos,sans-serif`;
 const cargarFuente = f => document.fonts.load(fuenteCss(f, 40), 'Aáñ¿');
 const cargarFuentes = pr => Promise.all([letras(), ...(pr.letra ? [cargarFuente(pr.letra.fuente)] : []), ...pr.textos.map(o => cargarFuente(o.fuente))]).catch(() => { });
-const letraNueva = (estrofas, pegada) => ({ estrofas, pegada: !!pegada, fuente: 'lobster', tam: 9.5, color: '#ffffff', estilo: 'sombra', x: .5, y: .5, may: false, suave: true });
+const letraNueva = (estrofas, pegada) => ({ estrofas, pegada: !!pegada, fuente: 'lobster', tam: 9.5, color: '#ffffff', estilo: 'sombra', x: .5, y: .5, may: false, suave: true, ...(E && E.pr.estLetra) });
 const letraSeVe = pr => pr.letra && (!pr.letra.pegada || pr.fondo || pr.letra.igual); // si el video ya trae la letra, no se escribe dos veces
 
 // ---------- dibujar ----------
@@ -136,7 +136,7 @@ alTerminar.letra = async t => {
 const estiloDe = ({ fuente, tam, color, estilo, x, y, may, suave, anim }) => ({ fuente, tam, color, estilo, x, y, may, suave, anim });
 function sinLetra(t, marcar) { abrirHoja(`<h2>No salió</h2><p class="nota" style="margin-top:8px">${t}</p><div class="par"><button class="chico" data-no>Cerrar</button><button class="grande" data-si>${marcar ? 'Marcar yo' : 'Probar de otra forma'}</button></div>`, b => { cerrarHoja(); if ('si' in b.dataset) { if (marcar) { ir('letra'); empezarMarcar(); } else hojaLetra(); } }); }
 function hojaLeida(n) {
-  abrirHoja(`<h2>Leí ${n === 1 ? 'una estrofa' : n + ' estrofas'}</h2><p class="nota" style="margin-top:8px">Ahora podés cambiar el paisaje: la letra se vuelve a escribir encima, con la fuente que elijas.</p><div class="par"><button class="chico" data-rep>Repasar la letra</button><button class="grande" data-fon>Cambiar el fondo</button></div>`, b => { cerrarHoja(); if ('rep' in b.dataset) ir('letra'); else abrirPanel('fondo'); });
+  abrirHoja(`<h2>Leí ${n === 1 ? 'una estrofa' : n + ' estrofas'}</h2><p class="nota" style="margin-top:8px">Ahora podés cambiar el paisaje: la letra se vuelve a escribir encima, con la fuente que elijas.</p>${estilos().length ? `<p class="rot">Poner mi estilo</p><div class="puestas">${estilos().map(e => `<button data-est="${e.id}"><span class="tapa" style="background-size:cover;background-image:url(${webEst(e)})"></span><b>${esc(e.nombre)}</b></button>`).join('')}</div>` : ''}<div class="par"><button class="chico" data-rep>Repasar la letra</button><button class="grande" data-fon>Cambiar el fondo</button></div>`, b => { cerrarHoja(); if (b.dataset.est) ponerEstilo(b.dataset.est); else if ('rep' in b.dataset) ir('letra'); else abrirPanel('fondo'); });
 }
 
 // ---------- de palabras sueltas a estrofas ----------

@@ -18,6 +18,7 @@ const GUIA = {
   letra: [['#le-lista .estr', 'Corregí la letra', 'Tocá el texto para cambiarlo. Con los tres puntos la partís, la unís o la borrás.'], ['#le-lista .cuando', 'Los tiempos', 'Tocá la hora para escuchar desde ahí y ajustar cuándo entra y cuándo se va.'], ['#le-marcar', 'Marcar mientras suena', 'Otra forma: suena el himno y tocás un botón cuando empieza cada estrofa.']],
   proyectos: [['#pro-cual', 'Proyectos', 'Lo que editás se guarda acá solo. Abrilo cuando quieras y seguís donde estabas.']],
   guardados: [['#gua-lista', 'Guardados', 'Todo lo que exportaste. Desde acá lo ves, lo compartís o lo borrás.']],
+  fotos: [['#fo-l', 'Tus fotos', 'Se ven en este orden. Para mover una, tocala y después tocá el lugar donde la querés.'], ['#fo-m', 'La música', 'Elegí la canción y las fotos se reparten solas hasta el final.'], ['#fo-ya', 'Armar el video', 'Pasa al editor, donde le podés sumar texto, tu logo o la letra.']],
   saludo: [['#sal-c', 'Así va quedando', 'Más abajo elegís el versículo, escribís de parte de quién es y ponés tu logo.'], ['#sal-b', 'Imagen o video', 'La imagen va bien en un chat. El video dura 10 segundos y sirve para el estado.']],
   comparar: [['#cmp-ops', 'Compará de verdad', 'Cada opción es una muestra real de tu archivo. Tocá una y otra mientras suena para notar la diferencia.']]
 };
@@ -29,6 +30,7 @@ const GUIA_H = {
   fondo: ['Fondo', 'Reemplaza la imagen del video y deja el sonido. Podés usar varios y que cambien con cada estrofa.'],
   musica: ['Música', 'Suena junto con el video. Bajá el volumen del video si querés que se oiga solo la música.'],
   filtros: ['Filtros', 'Le cambian el clima a todo el video. Con Fuerza lo hacés más suave.'],
+  estilo: ['Mi estilo', 'Guarda el logo, la fuente, el fondo y el filtro de este video, para ponerlos en otro con un toque.'],
   color: ['Color', 'Para un video oscuro subí el brillo. Para uno lavado, el contraste y la intensidad.'],
   transi: ['Transición', 'Cómo pasa de una parte a la otra. Tocá una y la ves al momento.'],
   encuadre: ['Encuadre', 'La forma del video: horizontal para YouTube, vertical para estados y reels. Con Acercar lo recortás.'],

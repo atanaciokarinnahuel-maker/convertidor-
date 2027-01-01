@@ -1,5 +1,5 @@
-**La app, de fiesta.** Aspecto nuevo de inicio de año: cielo de noche, oro y fuegos artificiales suaves. Se pone solo y en febrero vuelve al color que tenías. En Ajustes elegís el que quieras.
+**Mi estilo.** Dejás un himno con tu logo, tu fuente y tu fondo, y lo guardás. Después lo ponés en otro con un toque, desde la herramienta Mi estilo o apenas se lee la letra.
 
-**Saludo de Año Nuevo.** Una imagen o un video de 10 segundos para el estado o el chat, con un versículo, tu nombre o el de tu iglesia, y tu logo. Está en el inicio.
+**Video con fotos.** Elegís varias fotos juntas y una canción. Las fotos se mueven suave y se reparten solas hasta el final. Después podés sumarle texto, tu logo o la letra. Está en el inicio.
 
-**Tu logo queda guardado.** En el saludo lo elegís una vez, y si querés lo corta en círculo.
+**Saludo cuadrado.** La muestra en pantalla ya no se ve aplastada.

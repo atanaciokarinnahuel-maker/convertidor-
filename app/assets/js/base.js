@@ -86,7 +86,7 @@ oir('problema', d => cartel({ imagen: 'No se pudo abrir esa imagen', compartir: 
 const cielo = $('cielo'), pintar = crearAurora(cielo);
 const PORTE = {
   inicio: { alto: .74, fuerza: 1, suelo: 0 }, armar: { alto: .62, fuerza: .8, suelo: 0 }, comparar: { alto: .8, fuerza: .55, suelo: 0 }, separar: { alto: .66, fuerza: 1, suelo: .34 },
-  proceso: { alto: .52, fuerza: .55, suelo: .30 }, fin: { alto: .74, fuerza: 1.15, suelo: 0 }, mezcla: { alto: .66, fuerza: .7, suelo: 0 }, editor: { alto: .9, fuerza: .3, suelo: 0 }, letra: { alto: .84, fuerza: .4, suelo: 0 }, proyectos: { alto: .84, fuerza: .62, suelo: 0 }, guardados: { alto: .84, fuerza: .62, suelo: 0 }, ajustes: { alto: .84, fuerza: .62, suelo: 0 }, saludo: { alto: .84, fuerza: .4, suelo: 0 }
+  proceso: { alto: .52, fuerza: .55, suelo: .30 }, fin: { alto: .74, fuerza: 1.15, suelo: 0 }, mezcla: { alto: .66, fuerza: .7, suelo: 0 }, editor: { alto: .9, fuerza: .3, suelo: 0 }, letra: { alto: .84, fuerza: .4, suelo: 0 }, proyectos: { alto: .84, fuerza: .62, suelo: 0 }, guardados: { alto: .84, fuerza: .62, suelo: 0 }, ajustes: { alto: .84, fuerza: .62, suelo: 0 }, saludo: { alto: .84, fuerza: .4, suelo: 0 }, fotos: { alto: .84, fuerza: .5, suelo: 0 }
 };
 const aire = { ...PORTE.inicio };
 let activo = false, ultimo = 0, reloj = 40, pulso = 0, tema = 'boreal';
@@ -123,7 +123,7 @@ function ponerTema(t) {
 }
 
 // ---------- navegación ----------
-const PESTANAS = ['inicio', 'proyectos', 'guardados', 'ajustes'], VISTAS = [...PESTANAS, 'armar', 'comparar', 'separar', 'proceso', 'fin', 'mezcla', 'editor', 'letra', 'saludo'];
+const PESTANAS = ['inicio', 'proyectos', 'guardados', 'ajustes'], VISTAS = [...PESTANAS, 'armar', 'comparar', 'separar', 'proceso', 'fin', 'mezcla', 'editor', 'letra', 'saludo', 'fotos'];
 const alEntrar = {}, alSalir = {}, volverDe = {};
 function mostrar(v) { for (const id of VISTAS) $(id).hidden = id !== v; $(v).scrollTop = 0; $('pestanas').hidden = !PESTANAS.includes(v); $('pestanas').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v ? 'page' : 'false')); }
 function ir(v) {

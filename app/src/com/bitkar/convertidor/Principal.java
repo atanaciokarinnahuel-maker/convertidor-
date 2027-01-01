@@ -180,10 +180,11 @@ public final class Principal extends Activity {
 
     void elegir(String que, String quien) {
         para = quien;
-        boolean img = que.equals("imagen"), varios = que.equals("medios");
+        boolean fotos = que.equals("fotos"), img = que.equals("imagen") || fotos, varios = que.equals("medios") || fotos;
         String[] tipos = que.equals("audio") ? new String[]{"audio/*", "application/ogg"}
                 : new String[]{"video/*", "audio/*", "application/ogg", "application/x-matroska"};
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(img ? "image/*" : "*/*");
+        if (fotos) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         if (!img) i.putExtra(Intent.EXTRA_MIME_TYPES, tipos).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, varios).addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         try { startActivityForResult(i, img ? IMAGEN : ARCHIVOS); }
         catch (Exception x) {
@@ -199,7 +200,7 @@ public final class Principal extends Activity {
         if (uris.isEmpty()) return;
         if (pedido != IMAGEN) for (Uri u : uris)
             try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception x) { /* no todas las apps lo permiten */ }
-        if (pedido == IMAGEN) puente.traerImagen(uris.get(0), para);
+        if (pedido == IMAGEN) for (int i = 0; i < uris.size(); i++) puente.traerImagen(uris.get(i), para, i, uris.size());
         else puente.traer(uris, para);
     }
 

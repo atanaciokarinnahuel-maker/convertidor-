@@ -428,6 +428,16 @@ public final class Puente {
         } });
     }
 
+    /** Un archivo de un proyecto (o de un estilo guardado) a otro. */
+    @JavascriptInterface public boolean copiarEntreProyectos(String de, String nombre, String a) {
+        try {
+            File x = new File(proyecto(de), new File(nombre).getName()), d = proyecto(a), y = new File(d, x.getName());
+            d.mkdirs();
+            if (!y.exists() || y.length() != x.length()) copiar(new FileInputStream(x), y);
+            return true;
+        } catch (Throwable x) { return false; }
+    }
+
     private static void copiar(InputStream in, File f) throws Exception {
         try { OutputStream o = new FileOutputStream(f); try { Cola.copiar(in, o, null); } finally { o.close(); } } finally { in.close(); }
     }
@@ -730,7 +740,7 @@ public final class Puente {
     }
 
     /** La imagen de fondo se lee con Android para aceptar también fotos HEIC y respetar cómo está girada. */
-    void traerImagen(final Uri u, final String para) {
+    void traerImagen(final Uri u, final String para, final int cual, final int de) {
         entrada.execute(new Runnable() { @Override public void run() {
             try {
                 Bitmap b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(app.getContentResolver(), u),
@@ -744,11 +754,12 @@ public final class Puente {
                         });
                 // Los logos con transparencia quedan en PNG; las fotos, en JPG
                 boolean calado = b.hasAlpha();
-                String nombre = "imagen" + System.currentTimeMillis() + (calado ? ".png" : ".jpg");
+                String nombre = "imagen" + System.currentTimeMillis() + (de > 1 ? "_" + cual : "") + (calado ? ".png" : ".jpg");
                 FileOutputStream f = new FileOutputStream(propio(nombre));
                 try { b.compress(calado ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG, 92, f); } finally { f.close(); }
-                avisar("imagen", new JSONObject().put("para", para).put("archivo", nombre).put("ancho", b.getWidth()).put("alto", b.getHeight()));
-            } catch (Throwable x) { error("imagen", x); }
+                avisar("imagen", new JSONObject().put("para", para).put("archivo", nombre).put("ancho", b.getWidth()).put("alto", b.getHeight()).put("cual", cual).put("de", de));
+                b.recycle();
+            } catch (Throwable x) { try { avisar("sinImagen", new JSONObject().put("para", para).put("cual", cual).put("de", de)); } catch (Exception y) { } error("imagen", x); }
         } });
     }
 
