@@ -5,7 +5,8 @@ const PALETAS = {
   fuego:   { n: 'Fuego',   colores: [[1,.62,.22],[1,.30,.38],[.96,.30,.80]], ondas: ['FFC978','FF6B7D'], fondo: [.070,.022,.060] },
   selva:   { n: 'Selva',   colores: [[.62,1,.32],[.10,.90,.55],[.12,.70,.80]], ondas: ['C6FF7A','2EE59D'], fondo: [.010,.055,.050] },
   violeta: { n: 'Violeta', colores: [[.62,.42,1],[.95,.35,.85],[.30,.62,1]], ondas: ['C9A6FF','FF8FD0'], fondo: [.045,.025,.115] },
-  dorado:  { n: 'Dorado',  colores: [[1,.80,.38],[.86,.56,.24],[.98,.93,.78]], ondas: ['F5D58A','D9A85C'], fondo: [.050,.040,.045] }
+  dorado:  { n: 'Dorado',  colores: [[1,.80,.38],[.86,.56,.24],[.98,.93,.78]], ondas: ['F5D58A','D9A85C'], fondo: [.050,.040,.045] },
+  anio:    { n: 'Noche dorada', colores: [[.96,.68,.24],[.14,.30,.90],[.18,.20,.66]], ondas: ['F6CB6C','7FA8FF'], fondo: [.016,.034,.130], luz: .74 }
 };
 // Colores de los botones y paneles para cada tema de la app
 const TEMAS = {
@@ -14,7 +15,8 @@ const TEMAS = {
   fuego:   { a1: '#ffc978', a2: '#ff8598', noche: '#17060f', hoja: '#2a0f1d', vidrio: 'rgba(30,9,20,.62)', tinta: '#231003' },
   selva:   { a1: '#c6ff7a', a2: '#5fe9c4', noche: '#04130f', hoja: '#0a231c', vidrio: 'rgba(5,24,19,.64)', tinta: '#0c1a02' },
   violeta: { a1: '#c9a6ff', a2: '#ff8fd0', noche: '#0d0722', hoja: '#190f38', vidrio: 'rgba(18,10,42,.62)', tinta: '#150628' },
-  dorado:  { a1: '#f5d58a', a2: '#e9c3a0', noche: '#0d0b0d', hoja: '#1d191a', vidrio: 'rgba(22,18,18,.66)', tinta: '#1d1402' }
+  dorado:  { a1: '#f5d58a', a2: '#e9c3a0', noche: '#0d0b0d', hoja: '#1d191a', vidrio: 'rgba(22,18,18,.66)', tinta: '#1d1402' },
+  anio:    { a1: '#f6cb6c', a2: '#9db8ff', noche: '#060b24', hoja: '#0f1738', vidrio: 'rgba(10,17,48,.66)', tinta: '#1d1402' }
 };
 function crearAurora(lienzo) {
   const gl = lienzo.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: true });
@@ -64,7 +66,7 @@ void main(){
     const p = PALETAS[o.paleta || 'boreal'];
     gl.viewport(0, 0, lienzo.width, lienzo.height);
     gl.uniform2f(U.r, lienzo.width, lienzo.height);
-    gl.uniform1f(U.t, o.t); gl.uniform1f(U.f, o.fuerza); gl.uniform1f(U.alto, o.alto); gl.uniform1f(U.suelo, o.suelo || 0);
+    gl.uniform1f(U.t, o.t); gl.uniform1f(U.f, o.fuerza * (p.luz || 1)); gl.uniform1f(U.alto, o.alto); gl.uniform1f(U.suelo, o.suelo || 0);
     gl.uniform3fv(U.a, p.colores[0]); gl.uniform3fv(U.b, p.colores[1]); gl.uniform3fv(U.c, p.colores[2]); gl.uniform3fv(U.n, p.fondo);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };

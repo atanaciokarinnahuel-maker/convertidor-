@@ -37,7 +37,7 @@ const NOMBRE_MODELO = { 'voces.sep': 'Para quitar la voz', 'instrumentos.sep': '
 function verAjustes() {
   if (vista !== 'ajustes') return; const m = bajados().filter(x => NOMBRE_MODELO[x.nombre]), oc = m.reduce((a, x) => a + x.bytes, 0), hay = !!nueva;
   $('aju').innerHTML = `<section class="panel act ${hay ? 'hay' : ''}"><div><b>Convertidor ${esc(arranque.version || '')}</b><span class="nota" id="act-e">${textoVersion()}</span></div><button class="chico ${hay ? 'si' : ''}" id="act">${buscando ? 'Buscando' : hay ? 'Actualizar' : 'Buscar'}</button></section>
-    <section class="panel"><h2>Colores</h2><div class="temas">${Object.entries(PALETAS).map(([k, p]) => { const c = p.colores.map(x => `rgb(${x.map(y => Math.round(y * 225))})`); return `<button data-t="${k}" aria-pressed="${k === tema}" style="background:linear-gradient(200deg,${c.join(',')} 62%,${TEMAS[k].noche})">${p.n}</button>`; }).join('')}</div></section>
+    <section class="panel"><h2>Colores</h2><div class="temas">${Object.entries(PALETAS).map(([k, p]) => { const c = p.colores.map(x => `rgb(${x.map(y => Math.round(y * 225))})`); return `<button data-t="${k}" ${k === 'anio' ? 'class="anio"' : ''} aria-pressed="${k === tema}" style="background:linear-gradient(200deg,${c.join(',')} 62%,${TEMAS[k].noche})">${p.n}${k === 'anio' ? ' 2027' : ''}</button>`; }).join('')}</div></section>
     <section class="panel" style="padding-block:4px">${llave('aj-chip', 'Acelerar con el chip de video', 'Convierte varias veces más rápido. Apagalo si algún video sale con problemas.', acelerar())}
       <button class="op" data-guia><span><b>Ver la guía de nuevo</b><span class="nota">Las burbujas que explican cada cosa.</span></span>${svg('<path d="M9 5l7 7-7 7"/>')}</button>
       <button class="op" data-pasar><span><b>Compartir la app</b><span class="nota">Manda el enlace para bajarla. No hace falta tener cuenta.</span></span>${IC.comp}</button>
@@ -47,8 +47,8 @@ function verAjustes() {
 alEntrar.ajustes = () => { soltarTodo(); verAjustes(); mirarSolo(); };
 $('aju').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; toque();
-  if (b.id === 'act') { if (nueva) hojaNueva(); else buscarVersion(true); } else if (b.id === 'aj-chip') { guardar('acelerar', !acelerar()); b.setAttribute('aria-checked', acelerar()); } else if (b.dataset.t) { ponerTema(b.dataset.t); op.paleta = b.dataset.t; verAjustes(); } else if ('guia' in b.dataset) { guardar('guia', {}); ir('inicio'); } else if ('pasar' in b.dataset) compartirApp(); else if ('mod' in b.dataset) hojaBajados();
-  else if ('lic' in b.dataset) abrirHoja(`<h2>Con qué está hecha</h2><p class="nota" style="margin-top:10px">FFmpeg con x264, x265 y Rubber Band (GPL 2 o posterior), LAME, Opus, Vorbis, VP9, dav1d y zimg. El separador es un programa propio. Lo que sabe de voces viene de BS PolarFormer, de Roman Solovyev (MIT), y lo que sabe de instrumentos, de HT-Demucs, de Meta (MIT).</p><p class="nota" style="margin-top:10px">Para leer la letra escrita usa PP-OCRv6, de PaddlePaddle, con el motor MNN, de Alibaba (los dos Apache 2.0). Para escuchar la cantada, Whisper, de OpenAI, con whisper.cpp (los dos MIT). Para quitarle el fondo a una imagen, U-2-Net, de Xuebin Qin (Apache 2.0). Las letras son de Google Fonts, con licencias OFL y Apache.</p><p class="nota" style="margin-top:10px">El código completo de esta app está en github.com/${REPO}</p><button class="grande" style="margin-top:16px" data-x>Cerrar</button>`, () => cerrarHoja());
+  if (b.id === 'act') { if (nueva) hojaNueva(); else buscarVersion(true); } else if (b.id === 'aj-chip') { guardar('acelerar', !acelerar()); b.setAttribute('aria-checked', acelerar()); } else if (b.dataset.t) { ponerTema(b.dataset.t); guardar('temaAntes', 'mio'); op.paleta = b.dataset.t; verAjustes(); } else if ('guia' in b.dataset) { guardar('guia', {}); ir('inicio'); } else if ('pasar' in b.dataset) compartirApp(); else if ('mod' in b.dataset) hojaBajados();
+  else if ('lic' in b.dataset) abrirHoja(`<h2>Con qué está hecha</h2><p class="nota" style="margin-top:10px">FFmpeg con x264, x265 y Rubber Band (GPL 2 o posterior), LAME, Opus, Vorbis, VP9, dav1d y zimg. El separador es un programa propio. Lo que sabe de voces viene de BS PolarFormer, de Roman Solovyev (MIT), y lo que sabe de instrumentos, de HT-Demucs, de Meta (MIT).</p><p class="nota" style="margin-top:10px">Para leer la letra escrita usa PP-OCRv6, de PaddlePaddle, con el motor MNN, de Alibaba (los dos Apache 2.0). Para escuchar la cantada, Whisper, de OpenAI, con whisper.cpp (los dos MIT). Para quitarle el fondo a una imagen, U-2-Net, de Xuebin Qin (Apache 2.0). Los versículos del saludo son frases de la Reina-Valera 1960, © Sociedades Bíblicas en América Latina. Las letras son de Google Fonts, con licencias OFL y Apache.</p><p class="nota" style="margin-top:10px">El código completo de esta app está en github.com/${REPO}</p><button class="grande" style="margin-top:16px" data-x>Cerrar</button>`, () => cerrarHoja());
 };
 function hojaBajados() {
   const m = bajados().filter(x => NOMBRE_MODELO[x.nombre]); if (!m.length) { cerrarHoja(); return verAjustes(); }
@@ -56,7 +56,7 @@ function hojaBajados() {
 }
 
 // ---------- arranque ----------
-ponerTema(guardado('tema', 'boreal'));
+ponerTema(temaDelAnio());
 if (quieto) cieloFijo(); else enPantalla(true);
 mostrar('inicio');
 if (A) {

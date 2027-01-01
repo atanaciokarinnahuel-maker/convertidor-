@@ -531,3 +531,24 @@ article.obra b{padding-inline-end:36px}
 .palabras button[aria-pressed=true]{background:var(--a1);border-color:var(--a1);color:var(--tinta)}
 .palabras span{display:flex;gap:3px;flex-wrap:wrap}.palabras.letra>div{gap:7px 14px}.palabras.letra button{min-width:32px;padding:0 5px}
 .chico.ancho{width:100%;min-height:50px;margin-top:14px}
+
+/* inicio de año: el cielo con fuegos, el número del inicio y el saludo */
+#fuegos{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#anio{display:block;margin:0 auto 10px}
+#inicio.fiesta .aire{height:1vh}#inicio.fiesta.solo .aire{height:5vh}
+#inicio.fiesta h1{font-size:32px}
+.enlace+.enlace{margin-top:10px}
+.temas .anio{grid-column:1/-1;order:-1}
+#saludo{padding-bottom:calc(var(--abajo) + 120px)}
+#sal-p>.dos:first-child{margin-top:0}
+#sal-marco{display:grid;justify-items:center;margin-top:14px}
+#sal-c{display:block;height:min(56vh,520px);width:auto;max-width:100%;border-radius:20px;background:#081033}
+.campo{display:block;margin-top:16px;font-weight:600}.campo .texto{font-weight:500}
+textarea.texto{display:block;padding:12px 15px;line-height:1.4;resize:none;margin-top:12px}
+.versos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.versos button{min-height:46px;padding:4px 10px;border-radius:13px;background:var(--toque);font-weight:600;font-size:14.5px;line-height:1.15}
+.versos span{white-space:nowrap}
+.versos button[aria-pressed=true]{background:var(--hielo);color:var(--tinta)}
+.pie .doble{display:grid;grid-template-columns:minmax(0,.72fr) 1fr;gap:10px}
+.pie .doble .chico{min-height:62px;border-radius:20px;background:var(--hoja);border:1px solid var(--filo);line-height:1.15;padding:0 10px}
+#sal-e{text-align:center;font-weight:600;font-size:15px;padding-bottom:10px}

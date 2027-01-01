@@ -18,6 +18,7 @@ const GUIA = {
   letra: [['#le-lista .estr', 'Corregí la letra', 'Tocá el texto para cambiarlo. Con los tres puntos la partís, la unís o la borrás.'], ['#le-lista .cuando', 'Los tiempos', 'Tocá la hora para escuchar desde ahí y ajustar cuándo entra y cuándo se va.'], ['#le-marcar', 'Marcar mientras suena', 'Otra forma: suena el himno y tocás un botón cuando empieza cada estrofa.']],
   proyectos: [['#pro-cual', 'Proyectos', 'Lo que editás se guarda acá solo. Abrilo cuando quieras y seguís donde estabas.']],
   guardados: [['#gua-lista', 'Guardados', 'Todo lo que exportaste. Desde acá lo ves, lo compartís o lo borrás.']],
+  saludo: [['#sal-c', 'Así va quedando', 'Más abajo elegís el versículo, escribís de parte de quién es y ponés tu logo.'], ['#sal-b', 'Imagen o video', 'La imagen va bien en un chat. El video dura 10 segundos y sirve para el estado.']],
   comparar: [['#cmp-ops', 'Compará de verdad', 'Cada opción es una muestra real de tu archivo. Tocá una y otra mientras suena para notar la diferencia.']]
 };
 const GUIA_H = {

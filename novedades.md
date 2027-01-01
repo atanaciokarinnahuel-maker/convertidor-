@@ -1,7 +1,5 @@
-**Cada palabra con su tamaño.** En Letra elegís si agrandás todo, una estrofa, una palabra o una letra suelta. También podés tocar la palabra directamente en el video. Las demás no cambian.
+**La app, de fiesta.** Aspecto nuevo de inicio de año: cielo de noche, oro y fuegos artificiales suaves. Se pone solo y en febrero vuelve al color que tenías. En Ajustes elegís el que quieras.
 
-**Borrar fondo, más claro.** El logo ahora tiene botones con dibujo y nombres simples: Borrar fondo, Borrar un color, Brillo y color, Borde y Tiempo.
+**Saludo de Año Nuevo.** Una imagen o un video de 10 segundos para el estado o el chat, con un versículo, tu nombre o el de tu iglesia, y tu logo. Está en el inicio.
 
-**Las barras no se mueven solas.** Al deslizar para abajo, el brillo, el contraste y las demás quedan como estaban. Solo cambian si corrés el dedo de costado.
-
-**Cada barra te dice para qué lado va.** Más oscuro o más claro, más suave o más marcado, transparente o entero.
+**Tu logo queda guardado.** En el saludo lo elegís una vez, y si querés lo corta en círculo.

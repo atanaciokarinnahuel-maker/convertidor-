@@ -86,7 +86,7 @@ oir('problema', d => cartel({ imagen: 'No se pudo abrir esa imagen', compartir: 
 const cielo = $('cielo'), pintar = crearAurora(cielo);
 const PORTE = {
   inicio: { alto: .74, fuerza: 1, suelo: 0 }, armar: { alto: .62, fuerza: .8, suelo: 0 }, comparar: { alto: .8, fuerza: .55, suelo: 0 }, separar: { alto: .66, fuerza: 1, suelo: .34 },
-  proceso: { alto: .52, fuerza: .55, suelo: .30 }, fin: { alto: .74, fuerza: 1.15, suelo: 0 }, mezcla: { alto: .66, fuerza: .7, suelo: 0 }, editor: { alto: .9, fuerza: .3, suelo: 0 }, letra: { alto: .84, fuerza: .4, suelo: 0 }, proyectos: { alto: .84, fuerza: .62, suelo: 0 }, guardados: { alto: .84, fuerza: .62, suelo: 0 }, ajustes: { alto: .84, fuerza: .62, suelo: 0 }
+  proceso: { alto: .52, fuerza: .55, suelo: .30 }, fin: { alto: .74, fuerza: 1.15, suelo: 0 }, mezcla: { alto: .66, fuerza: .7, suelo: 0 }, editor: { alto: .9, fuerza: .3, suelo: 0 }, letra: { alto: .84, fuerza: .4, suelo: 0 }, proyectos: { alto: .84, fuerza: .62, suelo: 0 }, guardados: { alto: .84, fuerza: .62, suelo: 0 }, ajustes: { alto: .84, fuerza: .62, suelo: 0 }, saludo: { alto: .84, fuerza: .4, suelo: 0 }
 };
 const aire = { ...PORTE.inicio };
 let activo = false, ultimo = 0, reloj = 40, pulso = 0, tema = 'boreal';
@@ -103,8 +103,9 @@ function cuadroCielo(ms) {
   for (const k in aire) aire[k] += (q[k] - aire[k]) * s;
   reloj += dt * (vista === 'proceso' ? 1.7 : 1);
   pintar({ t: reloj, paleta: tema, ...aire, suelo: aire.suelo < .02 ? 0 : aire.suelo });
+  cuadroNoche(ms);
 }
-function cieloFijo() { if (pintar) pintar({ t: 40, paleta: tema, ...PORTE[vista] }); }
+function cieloFijo() { if (pintar) pintar({ t: 40, paleta: tema, ...PORTE[vista] }); nocheFija(); }
 function alFrente() { nativo('frente', {}); } // se cerró lo que hubiera encima, aunque la app no se haya dejado de ver
 function enPantalla(si) {
   if (!si) nativo('oculta', {}); else { nativo('visible', {}); if (vista === 'proceso') vigilar(); }
@@ -117,12 +118,12 @@ function margenes(a, b) { const s = document.documentElement.style; s.setPropert
 
 function ponerTema(t) {
   if (!TEMAS[t]) t = 'boreal'; tema = t; guardar('tema', t);
-  const s = document.documentElement.style; for (const k in TEMAS[t]) s.setProperty('--' + k, TEMAS[t][k]);
+  const s = document.documentElement.style; for (const k in TEMAS[t]) s.setProperty('--' + k, TEMAS[t][k]); verAnio();
   if (quieto) cieloFijo();
 }
 
 // ---------- navegación ----------
-const PESTANAS = ['inicio', 'proyectos', 'guardados', 'ajustes'], VISTAS = [...PESTANAS, 'armar', 'comparar', 'separar', 'proceso', 'fin', 'mezcla', 'editor', 'letra'];
+const PESTANAS = ['inicio', 'proyectos', 'guardados', 'ajustes'], VISTAS = [...PESTANAS, 'armar', 'comparar', 'separar', 'proceso', 'fin', 'mezcla', 'editor', 'letra', 'saludo'];
 const alEntrar = {}, alSalir = {}, volverDe = {};
 function mostrar(v) { for (const id of VISTAS) $(id).hidden = id !== v; $(v).scrollTop = 0; $('pestanas').hidden = !PESTANAS.includes(v); $('pestanas').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v ? 'page' : 'false')); }
 function ir(v) {
